@@ -197,7 +197,14 @@ export function CoursesPage() {
                 </TableCell>
                 <TableCell>{formatDateTime(course.updatedAt)}</TableCell>
                 <TableCell>
-                  <div className="flex justify-end">
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      tone="secondary"
+                      aria-label={`Bài học của Khóa học ${course.title}`}
+                      onClick={() => void navigate(`/courses/${course.courseId}/lessons`)}
+                    >
+                      Bài học
+                    </Button>
                     <Button
                       tone="secondary"
                       aria-label={`Sửa Khóa học ${course.title}`}

@@ -18,6 +18,7 @@ import { CategoriesPage } from './routes/categories-page';
 import { ChangePasswordPage } from './routes/change-password-page';
 import { CourseFormPage } from './routes/course-form-page';
 import { CoursesPage } from './routes/courses-page';
+import { LessonsPage } from './routes/lessons-page';
 import { InstructorProfilePage } from './routes/instructor-profile-page';
 import { InstructorProfileEditPage } from './routes/instructor-profile-edit-page';
 import { InstructorsPage } from './routes/instructors-page';
@@ -48,6 +49,7 @@ function createAppRouter() {
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/courses/new" element={<CourseFormPage />} />
           <Route path="/courses/:courseId" element={<CourseFormPage />} />
+          <Route path="/courses/:courseId/lessons" element={<LessonsPage />} />
           <Route path="/instructors" element={<InstructorsPage />} />
           <Route path="/instructors/:instructorProfileId" element={<InstructorProfileEditPage />} />
           {SIDEBAR_ITEMS.filter(

@@ -72,8 +72,8 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 - [x] T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại — epic: Course; phụ thuộc: T29
 - [x] T31 Truy vấn công khai: danh sách, lọc Category, sắp xếp, chi tiết kèm Hồ sơ Instructor (Dapper) — epic: Course; phụ thuộc: T06, T22, T30
 - [x] T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp — epic: Course; phụ thuộc: T31
-- [~] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
-- [ ] T34 App quản trị: Bài học (thêm/sửa/xóa, kéo thả, Xem thử) — epic: Course; phụ thuộc: T27, T33
+- [x] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
+- [x] T34 App quản trị: Bài học (thêm/sửa/xóa, kéo thả, Xem thử) — epic: Course; phụ thuộc: T27, T33
 - [ ] T35 App quản trị: luồng duyệt khóa học (Gửi duyệt, badge trạng thái, banner Lý do từ chối, Gửi lại, hàng đợi Duyệt/Từ chối) — epic: Course; phụ thuộc: T20, T29, T34
 - [ ] T36 Web học viên: Danh sách khóa học (lọc, sắp xếp, tìm kiếm) — epic: Course; phụ thuộc: T08, T09, T32
 - [ ] T37 Web học viên: Chi tiết khóa học (SEO, nhãn Xem thử) — epic: Course; phụ thuộc: T09, T31
@@ -461,8 +461,10 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Course · **FR/NFR:** FR-20, FR-45, NFR-23 · **Phụ thuộc:** T27, T33
 - **Mô tả:** Quản lý Bài học trong khóa, kéo thả sắp xếp, bật Xem thử.
 - **Acceptance criteria:**
-  - Kéo thả đổi thứ tự và giữ sau khi tải lại
-  - Bật Xem thử hiện nhãn Xem thử
+  - [x] Kéo thả đổi thứ tự và giữ sau khi tải lại — UI `lessons-page.test.tsx` (`saves the new order once after dragging a lesson onto another`, nút lên/xuống, hoàn lại thứ tự khi lưu lỗi); unit `lesson-api.test.ts` (`reorderLessons`, `moveLesson`); e2e `admin-app-lessons.spec.ts` (`keeps the dragged order after leaving and reopening the lessons`, API giả, mở lại màn hình trong app vì phiên đăng nhập giả không sống qua tải lại trang); lưu thật ở backend đã có integration T27 `Reorder_FullNewOrder_StoresAndListReturnsItAsync`
+  - [x] Bật Xem thử hiện nhãn Xem thử — UI `lessons-page.test.tsx` (`marks a lesson as preview and shows the badge`, `shows the Xem thử badge only on lessons marked as preview`); e2e `shows the Xem thử badge after marking a lesson and keeps it after reopening`
+  - [x] (mở rộng) Thêm, sửa, xóa Bài học: thêm vào cuối khóa, sửa Tiêu đề bài học trên dòng, xóa qua modal rồi nạp lại thứ tự đã dồn, lỗi từng trường dưới đúng ô — `lessons-page.test.tsx`, `lesson-api.test.ts`, e2e `adds a lesson at the end of the list`
+  - Không có thay đổi backend/`openapi.json`: dùng nguyên API T27; màn hình `/courses/:courseId/lessons`, nút "Bài học" ở bảng Khóa học ([log](decision-logs/2026-11-30-keo-tha-bai-hoc-bang-html5-va-man-hinh-rieng.md), `Proposed`)
 
 ### T35 App quản trị: luồng duyệt khóa học (Gửi duyệt, badge trạng thái, banner Lý do từ chối, Gửi lại, hàng đợi Duyệt/Từ chối)
 
