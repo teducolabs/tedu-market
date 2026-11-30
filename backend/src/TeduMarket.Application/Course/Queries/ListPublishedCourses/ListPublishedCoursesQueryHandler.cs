@@ -7,5 +7,5 @@ public sealed class ListPublishedCoursesQueryHandler(IPublishedCourseReader read
     : IQueryHandler<ListPublishedCoursesQuery, PagedResult<PublishedCourseSummaryDto>>
 {
     public async ValueTask<PagedResult<PublishedCourseSummaryDto>> Handle(ListPublishedCoursesQuery query, CancellationToken cancellationToken) =>
-        await reader.ListAsync(query.CategoryId, query.Sort, query.PageNumber, query.PageSize, cancellationToken);
+        await reader.ListAsync(query.CategoryId, PublishedCourseSearch.ToPrefixQuery(query.SearchText), query.Sort, query.PageNumber, query.PageSize, cancellationToken);
 }

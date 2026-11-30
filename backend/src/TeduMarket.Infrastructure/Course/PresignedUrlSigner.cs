@@ -7,7 +7,7 @@ namespace TeduMarket.Infrastructure.Course;
 /// <summary>Ký presigned URL theo AWS Signature Version 4 (tham số trên query, payload <c>UNSIGNED-PAYLOAD</c>) cho kho lưu trữ tương thích S3.</summary>
 public sealed class PresignedUrlSigner(string accessKey, string secretKey, string region)
 {
-    private const string Algorithm = "AWS4-HMAC-SHA256";
+    private const string _algorithm = "AWS4-HMAC-SHA256";
 
     /// <param name="method">GET, HEAD, PUT...</param>
     /// <param name="endpoint">Gốc url (scheme, host, port); host nằm trong chữ ký nên client phải gọi đúng host này.</param>
@@ -35,7 +35,7 @@ public sealed class PresignedUrlSigner(string accessKey, string secretKey, strin
         var headerNames = string.Join(';', headers.Keys);
         var query = new SortedDictionary<string, string>(StringComparer.Ordinal)
         {
-            ["X-Amz-Algorithm"] = Algorithm,
+            ["X-Amz-Algorithm"] = _algorithm,
             ["X-Amz-Credential"] = $"{accessKey}/{scope}",
             ["X-Amz-Date"] = amzDate,
             ["X-Amz-Expires"] = ((int)lifetime.TotalSeconds).ToString(CultureInfo.InvariantCulture),
@@ -47,7 +47,7 @@ public sealed class PresignedUrlSigner(string accessKey, string secretKey, strin
         var canonicalHeaders = string.Concat(headers.Select(pair => $"{pair.Key}:{pair.Value}\n"));
         var canonicalRequest = $"{method}\n{canonicalPath}\n{canonicalQuery}\n{canonicalHeaders}\n{headerNames}\nUNSIGNED-PAYLOAD";
 
-        var stringToSign = $"{Algorithm}\n{amzDate}\n{scope}\n{Hex(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequest)))}";
+        var stringToSign = $"{_algorithm}\n{amzDate}\n{scope}\n{Hex(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequest)))}";
         var signingKey = Hmac(Hmac(Hmac(Hmac(Encoding.UTF8.GetBytes("AWS4" + secretKey), scopeDate), region), "s3"), "aws4_request");
         var signature = Hex(Hmac(signingKey, stringToSign));
 

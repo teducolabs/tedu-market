@@ -12,7 +12,7 @@ public sealed partial class MinioThumbnailStorage(IOptions<MinioOptions> options
 {
     public const string HttpClientName = "minio-storage";
 
-    private static readonly TimeSpan HeadLifetime = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan _headLifetime = TimeSpan.FromMinutes(1);
 
     public ThumbnailUploadTicket CreateUpload(string objectKey, string contentType, long contentLength)
     {
@@ -32,7 +32,7 @@ public sealed partial class MinioThumbnailStorage(IOptions<MinioOptions> options
     {
         var settings = options.Value;
         var url = CreateSigner().Presign(
-            "HEAD", settings.Endpoint, ObjectPath(objectKey), new Dictionary<string, string>(), HeadLifetime, timeProvider.GetUtcNow());
+            "HEAD", settings.Endpoint, ObjectPath(objectKey), new Dictionary<string, string>(), _headLifetime, timeProvider.GetUtcNow());
         using var client = httpClientFactory.CreateClient(HttpClientName);
         using var request = new HttpRequestMessage(HttpMethod.Head, url);
         using var response = await client.SendAsync(request, cancellationToken);
@@ -49,7 +49,7 @@ public sealed partial class MinioThumbnailStorage(IOptions<MinioOptions> options
     {
         var settings = options.Value;
         var url = CreateSigner().Presign(
-            "DELETE", settings.Endpoint, ObjectPath(objectKey), new Dictionary<string, string>(), HeadLifetime, timeProvider.GetUtcNow());
+            "DELETE", settings.Endpoint, ObjectPath(objectKey), new Dictionary<string, string>(), _headLifetime, timeProvider.GetUtcNow());
         try
         {
             using var client = httpClientFactory.CreateClient(HttpClientName);

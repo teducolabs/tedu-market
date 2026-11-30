@@ -1,6 +1,7 @@
 using Mediator;
 using Microsoft.AspNetCore.OutputCaching;
 using TeduMarket.Api.Common;
+using TeduMarket.Application.Common.Paging;
 using TeduMarket.Application.Course;
 using TeduMarket.Application.Course.Commands.AddLesson;
 using TeduMarket.Application.Course.Commands.ApproveCourse;
@@ -20,7 +21,6 @@ using TeduMarket.Application.Course.Queries.GetPublishedCourse;
 using TeduMarket.Application.Course.Queries.ListCourseRejections;
 using TeduMarket.Application.Course.Queries.ListLessons;
 using TeduMarket.Application.Course.Queries.ListPublishedCourses;
-using TeduMarket.Application.Common.Paging;
 
 namespace TeduMarket.Api.Course;
 
@@ -31,13 +31,14 @@ public static class CourseEndpoints
     {
         var group = api.MapGroup("/courses").WithTags("Courses");
 
-        group.MapGet("/", async (Guid? categoryId, string? sort, int? pageNumber, int? pageSize, IMediator mediator, CancellationToken cancellationToken) =>
+        group.MapGet("/", async (Guid? categoryId, string? q, string? sort, int? pageNumber, int? pageSize, IMediator mediator, CancellationToken cancellationToken) =>
                 Results.Ok(await mediator.Send(
                     new ListPublishedCoursesQuery(
                         categoryId,
-                        sort ?? PublishedCourseSorts.Newest,
+                        sort ?? (string.IsNullOrWhiteSpace(q) ? PublishedCourseSorts.Newest : PublishedCourseSorts.Relevance),
                         pageNumber ?? 1,
-                        pageSize ?? ListPublishedCoursesQuery.DefaultPageSize),
+                        pageSize ?? ListPublishedCoursesQuery.DefaultPageSize,
+                        q),
                     cancellationToken)))
             .Produces<PagedResult<PublishedCourseSummaryDto>>()
             .AllowAnonymous()

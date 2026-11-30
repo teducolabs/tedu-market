@@ -1,8 +1,8 @@
 using TeduMarket.Application.Common.Exceptions;
-using TeduMarket.Application.Tests.Course;
-using TeduMarket.Domain.Common;
 using TeduMarket.Application.Identity;
 using TeduMarket.Application.Instructor.Commands.DeleteInstructorProfile;
+using TeduMarket.Application.Tests.Course;
+using TeduMarket.Domain.Common;
 using TeduMarket.Domain.Identity;
 using TeduMarket.Domain.Instructor;
 

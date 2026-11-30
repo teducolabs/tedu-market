@@ -25,7 +25,13 @@ internal sealed class PublishedCourseDapperReader(NpgsqlDataSource dataSource, I
 
     private const string _categoryFilterSql = " AND (@CategoryId::uuid IS NULL OR (v.snapshot->>'categoryId')::uuid = @CategoryId)";
 
-    private const string _countSql = "SELECT COUNT(*) " + _fromSql + _categoryFilterSql;
+    // Cột search_vector (migration AddCourseSearchVector) đã bỏ dấu; chuỗi tsquery (chỉ gồm từ chữ/số nối AND, khớp tiền tố, xem
+    // PublishedCourseSearch) bỏ dấu bằng cùng hàm rồi truyền như tham số, không nối vào SQL.
+    private const string _searchQuerySql = "to_tsquery('simple', f_unaccent(@SearchQuery))";
+
+    private const string _searchFilterSql = " AND (@SearchQuery::text IS NULL OR v.search_vector @@ " + _searchQuerySql + ")";
+
+    private const string _countSql = "SELECT COUNT(*) " + _fromSql + _categoryFilterSql + _searchFilterSql;
 
     private const string _listSelectSql = """
         SELECT c.course_id AS CourseId,
@@ -41,13 +47,16 @@ internal sealed class PublishedCourseDapperReader(NpgsqlDataSource dataSource, I
 
     private const string _page = " LIMIT @PageSize OFFSET @Offset";
 
-    private const string _listNewestSql = _listSelectSql + " " + _fromSql + _categoryFilterSql
+    private const string _listNewestSql = _listSelectSql + " " + _fromSql + _categoryFilterSql + _searchFilterSql
         + " ORDER BY c.created_at DESC, c.course_id DESC" + _page;
 
-    private const string _listPriceAscendingSql = _listSelectSql + " " + _fromSql + _categoryFilterSql
+    private const string _listRelevanceSql = _listSelectSql + " " + _fromSql + _categoryFilterSql + _searchFilterSql
+        + " ORDER BY ts_rank(v.search_vector, " + _searchQuerySql + ") DESC, c.created_at DESC, c.course_id DESC" + _page;
+
+    private const string _listPriceAscendingSql = _listSelectSql + " " + _fromSql + _categoryFilterSql + _searchFilterSql
         + " ORDER BY (v.snapshot->>'price')::numeric ASC, c.created_at DESC, c.course_id DESC" + _page;
 
-    private const string _listPriceDescendingSql = _listSelectSql + " " + _fromSql + _categoryFilterSql
+    private const string _listPriceDescendingSql = _listSelectSql + " " + _fromSql + _categoryFilterSql + _searchFilterSql
         + " ORDER BY (v.snapshot->>'price')::numeric DESC, c.created_at DESC, c.course_id DESC" + _page;
 
     private const string _detailSql = """
@@ -72,20 +81,21 @@ internal sealed class PublishedCourseDapperReader(NpgsqlDataSource dataSource, I
         """;
 
     public async Task<PagedResult<PublishedCourseSummaryDto>> ListAsync(
-        Guid? categoryId, string sort, int pageNumber, int pageSize, CancellationToken cancellationToken)
+        Guid? categoryId, string? searchQuery, string sort, int pageNumber, int pageSize, CancellationToken cancellationToken)
     {
         var listSql = sort switch
         {
             PublishedCourseSorts.PriceAscending => _listPriceAscendingSql,
             PublishedCourseSorts.PriceDescending => _listPriceDescendingSql,
+            PublishedCourseSorts.Relevance when searchQuery is not null => _listRelevanceSql,
             _ => _listNewestSql,
         };
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         var totalCount = await connection.ExecuteScalarAsync<int>(
-            new CommandDefinition(_countSql, new { CategoryId = categoryId }, cancellationToken: cancellationToken));
+            new CommandDefinition(_countSql, new { CategoryId = categoryId, SearchQuery = searchQuery }, cancellationToken: cancellationToken));
         var rows = await connection.QueryAsync<SummaryRow>(new CommandDefinition(
             listSql,
-            new { CategoryId = categoryId, PageSize = pageSize, Offset = (pageNumber - 1) * pageSize },
+            new { CategoryId = categoryId, SearchQuery = searchQuery, PageSize = pageSize, Offset = (pageNumber - 1) * pageSize },
             cancellationToken: cancellationToken));
         var items = rows.Select(row => new PublishedCourseSummaryDto(
             row.CourseId,

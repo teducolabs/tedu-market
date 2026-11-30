@@ -71,12 +71,14 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 - [~] T29 Vòng đời duyệt khóa học: Gửi duyệt, Gửi lại, Duyệt, Từ chối kèm Lý do từ chối, Admin đăng không cần duyệt — epic: Course; phụ thuộc: T27
 - [~] T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại — epic: Course; phụ thuộc: T29
 - [~] T31 Truy vấn công khai: danh sách, lọc Category, sắp xếp, chi tiết kèm Hồ sơ Instructor (Dapper) — epic: Course; phụ thuộc: T06, T22, T30
-- [ ] T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp — epic: Course; phụ thuộc: T31
+- [~] T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp — epic: Course; phụ thuộc: T31
 - [ ] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
 - [ ] T34 App quản trị: Bài học (thêm/sửa/xóa, kéo thả, Xem thử) — epic: Course; phụ thuộc: T27, T33
 - [ ] T35 App quản trị: luồng duyệt khóa học (Gửi duyệt, badge trạng thái, banner Lý do từ chối, Gửi lại, hàng đợi Duyệt/Từ chối) — epic: Course; phụ thuộc: T20, T29, T34
 - [ ] T36 Web học viên: Danh sách khóa học (lọc, sắp xếp, tìm kiếm) — epic: Course; phụ thuộc: T08, T09, T32
 - [ ] T37 Web học viên: Chi tiết khóa học (SEO, nhãn Xem thử) — epic: Course; phụ thuộc: T09, T31
+- [~] T80 Tìm kiếm theo tiền tố và xếp hạng theo độ liên quan — epic: Course; phụ thuộc: T32
+- [~] T81 Sửa lỗi `dotnet format` (IDE1006) ở code Thumbnail — epic: Course; phụ thuộc: T28
 
 ### Phase 4 — Video: tải lên và xử lý
 
@@ -437,8 +439,10 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Course · **FR/NFR:** FR-44, NFR-01 · **Phụ thuộc:** T31
 - **Mô tả:** Cột search vector (GIN) với `unaccent` và `websearch_to_tsquery` có tham số; tìm trong tiêu đề, mô tả, nội dung khóa.
 - **Acceptance criteria:**
-  - Gõ "lap trinh" khớp khóa "Lập trình"
-  - Chuỗi chứa ký tự SQL không gây lỗi hay injection
+  - [x] Gõ "lap trinh" khớp khóa "Lập trình" — `GET /api/v1/courses?q=` — integration `Course/PublishedCourseTests.cs` (`List_SearchWithOrWithoutDiacritics_MatchesAccentedTitleAsync` (có/không dấu, hoa/thường), `List_SearchTextWithD_MatchesWordWithStrokedDAsync` ("do hoa" khớp "Đồ họa"), `List_SearchMatchesDescriptionAndLessonTitleAsync`, `List_SearchWithCategoryFilterAndPaging_...`, `List_SearchOnUnpublishedAndNoMatch_ReturnsEmptyAsync`, `List_SearchAfterAdminEdit_...`); unit `PublishedCourseQueryTests` (chuẩn hóa `SearchText`, validator ≤ 200 ký tự); migration `AddCourseSearchVector` (cột sinh `search_vector` + GIN + `unaccent`) ([log](decision-logs/2026-11-30-tim-kiem-fulltext-unaccent-tren-snapshot.md), `Proposed`)
+  - [x] Chuỗi chứa ký tự SQL không gây lỗi hay injection — `List_SearchWithSqlOrTsQuerySyntax_ReturnsOkAndKeepsDataAsync` (`'; DROP TABLE courses; --`, `" OR 1=1 --`, `& | ! ( ) : *`, dấu nháy không đóng...: trả 200, bảng còn nguyên); `SearchText` luôn là tham số Dapper, `websearch_to_tsquery` không ném lỗi cú pháp (từ T80 thay bằng tách từ chữ/số rồi `to_tsquery`, test vẫn pass); quá 200 ký tự → 400 (`List_SearchTextTooLong_ReturnsBadRequestAsync`)
+  - [x] (mở rộng) `packages/api-client/openapi.json` có tham số `q` của `GET /courses` — sinh từ host test tạm
+  - [ ] NFR-01 (p95 ≤ 300 ms ở 100 request/giây) — chưa đo: có index GIN trên cột sinh, một câu SQL, Output Cache 60 giây (vary theo query); load test thuộc T74
 
 ### T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng)
 
@@ -894,6 +898,25 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
   - [x] Instructor khác (không phải chủ khóa) xem lịch sử bị 403 — `Rejections_InstructorOfOtherCourse_...`
   - [x] Từ chối thất bại (thiếu lý do) không ghi Lần từ chối — `Reject_WithoutReason_...`
 
+### T80 Tìm kiếm theo tiền tố và xếp hạng theo độ liên quan
+
+- **Epic:** Course · **FR/NFR:** FR-44, NFR-01 · **Phụ thuộc:** T32
+- **Mô tả:** Việc phát sinh từ T32. Từ khóa tìm kiếm khớp tiền tố từng từ (gõ dở "lap" ra "Lập trình") và có cách sắp xếp `relevance` theo `ts_rank`, là mặc định khi có `q` mà không truyền `sort`. Từ khóa tách thành từ ở phía Application (chỉ chữ và số), từ khóa vẫn là tham số.
+- **Acceptance criteria:**
+  - [x] Gõ dở từ vẫn khớp ("lap tri" ra "Lập trình") — `List_SearchPrefix_MatchesWordStartAsync`, `List_SearchPrefixInMiddleOfWord_DoesNotMatchAsync`, `List_SearchTextWithoutAnyWord_ReturnsEmptyAsync`; unit `PublishedCourseSearchTests`
+  - [x] `sort=relevance` đưa khóa khớp tốt hơn lên trước, mặc định khi có `q` — `List_SearchDefaultOrRelevanceSort_PutsBetterMatchBeforeNewerCourseAsync`, `List_SearchWithNewestSort_KeepsNewestFirstAsync`, `List_RelevanceSortWithoutSearchText_ReturnsNewestFirstAsync`
+  - [x] Chuỗi chứa ký tự SQL/tsquery vẫn không lỗi — `List_SearchWithSqlOrTsQuerySyntax_ReturnsOkAndKeepsDataAsync` chạy lại pass, không còn cú pháp `websearch` (dấu nháy, `OR`, `-`) ([log](decision-logs/2026-11-30-tim-kiem-tien-to-va-xep-hang-lien-quan.md), `Proposed`)
+  - [x] (mở rộng) `packages/api-client/openapi.json` — `sort` vẫn là chuỗi, `q` đã có từ T32, nên file không đổi
+  - [ ] NFR-01 — chưa đo, thuộc T74
+
+### T81 Sửa lỗi `dotnet format` (IDE1006) ở code Thumbnail
+
+- **Epic:** Course · **FR/NFR:** — · **Phụ thuộc:** T28
+- **Mô tả:** Việc phát sinh từ T32: `dotnet format --verify-no-changes` báo IDE1006 (thiếu tiền tố `_`) ở hằng/biến tĩnh private của T28. Đổi tên cho đúng conventions.md §1, không đổi hành vi.
+- **Acceptance criteria:**
+  - [x] `dotnet format --verify-no-changes` không còn lỗi IDE1006 ở `ThumbnailRules`, `PresignedUrlSigner`, `MinioThumbnailStorage`, `ThumbnailCommandValidatorTests`
+  - [x] Test Thumbnail vẫn pass (không đổi chuỗi hằng như `X-Amz-Algorithm`)
+
 ## Đối chiếu FR/NFR → thẻ
 
 | Mã | Thẻ |
@@ -941,7 +964,7 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 | FR-41 | T14 |
 | FR-42 | T15, T20 |
 | FR-43 | T22, T24, T31 |
-| FR-44 | T32, T36 |
+| FR-44 | T32, T36, T80 |
 | FR-45 | T27, T34 |
 | FR-46 | T56, T58 |
 | FR-47 | T61 |

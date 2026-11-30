@@ -8,7 +8,7 @@ using TeduMarket.Domain.Identity;
 
 namespace TeduMarket.Api.IntegrationTests.Course;
 
-/// <summary>Luồng: Khách mở danh sách và Chi tiết khóa học, chỉ thấy khóa Đã đăng theo Bản đã duyệt gần nhất (T31, FR-01, FR-02, FR-18, FR-43).</summary>
+/// <summary>Luồng: Khách mở danh sách và Chi tiết khóa học, chỉ thấy khóa Đã đăng theo Bản đã duyệt gần nhất (T31, FR-01, FR-02, FR-18, FR-43) và tìm theo từ khóa (T32, FR-44).</summary>
 [Trait("Category", "Integration")]
 [Collection(PostgresTestGroup.Name)]
 public sealed class PublishedCourseTests(PostgresFixture postgres) : IAsyncLifetime, IDisposable
@@ -116,6 +116,250 @@ public sealed class PublishedCourseTests(PostgresFixture postgres) : IAsyncLifet
 
         // Act
         var response = await guest.GetAsync($"/api/v1/courses?{query}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("lap trinh")]
+    [InlineData("Lập trình")]
+    [InlineData("LAP TRINH")]
+    [InlineData("lập trinh")]
+    public async Task List_SearchWithOrWithoutDiacritics_MatchesAccentedTitleAsync(string searchText)
+    {
+        // Arrange
+        var match = await CreateCourseAsync("Lập trình C# căn bản", 100, Lifecycle.Published);
+        await CreateCourseAsync("Thiết kế đồ họa", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var page = await guest.GetFromJsonAsync<JsonElement>($"/api/v1/courses?q={Uri.EscapeDataString(searchText)}");
+
+        // Assert
+        Assert.Equal([match.CourseId], ItemIds(page));
+        Assert.Equal(1, page.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task List_SearchTextWithD_MatchesWordWithStrokedDAsync()
+    {
+        // Arrange
+        var match = await CreateCourseAsync("Đồ họa", 100, Lifecycle.Published);
+        await CreateCourseAsync("Lập trình", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var page = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=do%20hoa");
+
+        // Assert
+        Assert.Equal([match.CourseId], ItemIds(page));
+    }
+
+    [Fact]
+    public async Task List_SearchMatchesDescriptionAndLessonTitleAsync()
+    {
+        // Arrange
+        var byDescription = await CreateCourseAsync("Khóa A", 100, Lifecycle.Draft);
+        (await byDescription.Owner.PutAsJsonAsync(
+            $"/api/v1/courses/{byDescription.CourseId}",
+            new { categoryId = byDescription.CategoryId, title = "Khóa A", description = "Giới thiệu về Kiến trúc phần mềm", price = 100 })).EnsureSuccessStatusCode();
+        await AddLessonAsync(byDescription.Owner, byDescription.CourseId, "Bài 1");
+        await SubmitAndApproveAsync(byDescription);
+        var byLesson = await CreateCourseAsync("Khóa B", 100, Lifecycle.Draft);
+        await AddLessonAsync(byLesson.Owner, byLesson.CourseId, "Cơ sở dữ liệu quan hệ");
+        await SubmitAndApproveAsync(byLesson);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var descriptionPage = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=kien%20truc");
+        var lessonPage = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=co%20so%20du%20lieu");
+
+        // Assert
+        Assert.Equal([byDescription.CourseId], ItemIds(descriptionPage));
+        Assert.Equal([byLesson.CourseId], ItemIds(lessonPage));
+    }
+
+    [Fact]
+    public async Task List_SearchWithCategoryFilterAndPaging_AppliesAllTogetherAsync()
+    {
+        // Arrange
+        var inCategory = await CreateCourseAsync("Lập trình web", 100, Lifecycle.Published);
+        await CreateCourseAsync("Lập trình mobile", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var filtered = await guest.GetFromJsonAsync<JsonElement>($"/api/v1/courses?q=lap%20trinh&categoryId={inCategory.CategoryId}");
+        var secondPage = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=lap%20trinh&pageNumber=2&pageSize=1");
+
+        // Assert
+        Assert.Equal([inCategory.CourseId], ItemIds(filtered));
+        Assert.Equal(2, secondPage.GetProperty("totalCount").GetInt32());
+        Assert.Single(ItemIds(secondPage));
+    }
+
+    [Fact]
+    public async Task List_SearchOnUnpublishedAndNoMatch_ReturnsEmptyAsync()
+    {
+        // Arrange
+        await CreateCourseAsync("Lập trình nháp", 100, Lifecycle.Draft);
+        await CreateCourseAsync("Lập trình chờ", 100, Lifecycle.Pending);
+        await CreateCourseAsync("Lập trình đã đăng", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var noMatch = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=khong%20co%20khoa%20nay");
+        var unpublishedOnly = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=nhap");
+
+        // Assert
+        Assert.Empty(ItemIds(noMatch));
+        Assert.Empty(ItemIds(unpublishedOnly));
+        Assert.Equal(0, noMatch.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task List_SearchAfterAdminEdit_FindsNewTitleAndNotOldAsync()
+    {
+        // Arrange
+        var course = await CreateCourseAsync("Tên cũ", 100, Lifecycle.Published);
+        using var admin = await CreateAuthorizedClientAsync(await Host.CreateUserAsync(RoleNames.Admin));
+        (await admin.PutAsJsonAsync($"/api/v1/courses/{course.CourseId}", new { categoryId = course.CategoryId, title = "Tên mới", price = 100 })).EnsureSuccessStatusCode();
+        using var guest = Host.CreateClient();
+
+        // Act
+        var byNew = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=ten%20moi");
+        var byOld = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=ten%20cu");
+
+        // Assert
+        Assert.Equal([course.CourseId], ItemIds(byNew));
+        Assert.Empty(ItemIds(byOld));
+    }
+
+    [Theory]
+    [InlineData("'; DROP TABLE courses; --")]
+    [InlineData("\" OR 1=1 --")]
+    [InlineData("a' OR '1'='1")]
+    [InlineData("lap & | ! ( ) : * <-> trinh")]
+    [InlineData("\"unterminated quote")]
+    [InlineData("-")]
+    [InlineData("%_\\")]
+    public async Task List_SearchWithSqlOrTsQuerySyntax_ReturnsOkAndKeepsDataAsync(string searchText)
+    {
+        // Arrange
+        var course = await CreateCourseAsync("Lập trình", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var response = await guest.GetAsync($"/api/v1/courses?q={Uri.EscapeDataString(searchText)}");
+        var all = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal([course.CourseId], ItemIds(all));
+    }
+
+    [Theory]
+    [InlineData("lap")]
+    [InlineData("lap tri")]
+    [InlineData("LẬP TR")]
+    public async Task List_SearchPrefix_MatchesWordStartAsync(string searchText)
+    {
+        // Arrange
+        var match = await CreateCourseAsync("Lập trình C# căn bản", 100, Lifecycle.Published);
+        await CreateCourseAsync("Thiết kế đồ họa", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var page = await guest.GetFromJsonAsync<JsonElement>($"/api/v1/courses?q={Uri.EscapeDataString(searchText)}");
+
+        // Assert
+        Assert.Equal([match.CourseId], ItemIds(page));
+    }
+
+    [Fact]
+    public async Task List_SearchPrefixInMiddleOfWord_DoesNotMatchAsync()
+    {
+        // Arrange
+        await CreateCourseAsync("Lập trình", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var page = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=rinh");
+
+        // Assert
+        Assert.Empty(ItemIds(page));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("&sort=relevance")]
+    public async Task List_SearchDefaultOrRelevanceSort_PutsBetterMatchBeforeNewerCourseAsync(string sortQuery)
+    {
+        // Arrange
+        var better = await CreateCourseAsync("Python Python nâng cao Python", 100, Lifecycle.Published);
+        var newer = await CreateCourseAsync("Python căn bản", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var page = await guest.GetFromJsonAsync<JsonElement>($"/api/v1/courses?q=python{sortQuery}");
+
+        // Assert
+        Assert.Equal([better.CourseId, newer.CourseId], ItemIds(page));
+    }
+
+    [Fact]
+    public async Task List_SearchWithNewestSort_KeepsNewestFirstAsync()
+    {
+        // Arrange
+        await CreateCourseAsync("Python Python nâng cao Python", 100, Lifecycle.Published);
+        var newer = await CreateCourseAsync("Python căn bản", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var page = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=python&sort=newest");
+
+        // Assert
+        Assert.Equal(newer.CourseId, ItemIds(page)[0]);
+    }
+
+    [Fact]
+    public async Task List_RelevanceSortWithoutSearchText_ReturnsNewestFirstAsync()
+    {
+        // Arrange
+        await CreateCourseAsync("Cũ", 100, Lifecycle.Published);
+        var newer = await CreateCourseAsync("Mới", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var page = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?sort=relevance");
+
+        // Assert
+        Assert.Equal(newer.CourseId, ItemIds(page)[0]);
+    }
+
+    [Fact]
+    public async Task List_SearchTextWithoutAnyWord_ReturnsEmptyAsync()
+    {
+        // Arrange
+        await CreateCourseAsync("Lập trình", 100, Lifecycle.Published);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var page = await guest.GetFromJsonAsync<JsonElement>("/api/v1/courses?q=!!!");
+
+        // Assert
+        Assert.Empty(ItemIds(page));
+        Assert.Equal(0, page.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task List_SearchTextTooLong_ReturnsBadRequestAsync()
+    {
+        // Arrange
+        using var guest = Host.CreateClient();
+
+        // Act
+        var response = await guest.GetAsync($"/api/v1/courses?q={new string('a', 201)}");
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

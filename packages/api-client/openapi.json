@@ -233,6 +233,7 @@
         "tags": ["Courses"],
         "parameters": [
           { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
           { "name": "sort", "in": "query", "schema": { "type": "string" } },
           {
             "name": "pageNumber",

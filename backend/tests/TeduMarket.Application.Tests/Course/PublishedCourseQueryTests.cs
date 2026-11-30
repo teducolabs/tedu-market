@@ -11,11 +11,11 @@ public sealed class PublishedCourseQueryTests
 {
     private sealed class FakePublishedCourseReader(PublishedCourseDetailDto? detail = null) : IPublishedCourseReader
     {
-        public (Guid? CategoryId, string Sort, int PageNumber, int PageSize)? ListCall { get; private set; }
+        public (Guid? CategoryId, string? SearchQuery, string Sort, int PageNumber, int PageSize)? ListCall { get; private set; }
 
-        public Task<PagedResult<PublishedCourseSummaryDto>> ListAsync(Guid? categoryId, string sort, int pageNumber, int pageSize, CancellationToken cancellationToken)
+        public Task<PagedResult<PublishedCourseSummaryDto>> ListAsync(Guid? categoryId, string? searchQuery, string sort, int pageNumber, int pageSize, CancellationToken cancellationToken)
         {
-            ListCall = (categoryId, sort, pageNumber, pageSize);
+            ListCall = (categoryId, searchQuery, sort, pageNumber, pageSize);
             return Task.FromResult(new PagedResult<PublishedCourseSummaryDto>([], pageNumber, pageSize, 0));
         }
 
@@ -31,11 +31,30 @@ public sealed class PublishedCourseQueryTests
         var handler = new ListPublishedCoursesQueryHandler(reader);
 
         // Act
-        var result = await handler.Handle(new ListPublishedCoursesQuery(categoryId, PublishedCourseSorts.PriceAscending, 2, 5), CancellationToken.None);
+        var result = await handler.Handle(new ListPublishedCoursesQuery(categoryId, PublishedCourseSorts.PriceAscending, 2, 5, "lap trinh"), CancellationToken.None);
 
         // Assert
-        Assert.Equal((categoryId, PublishedCourseSorts.PriceAscending, 2, 5), reader.ListCall);
+        Assert.Equal((categoryId, "lap:* & trinh:*", PublishedCourseSorts.PriceAscending, 2, 5), reader.ListCall);
         Assert.Equal(2, result.PageNumber);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData("  lap trinh ", "lap:* & trinh:*")]
+    [InlineData("!!! --", "")]
+    public async Task Handle_ListQuery_ConvertsSearchTextToPrefixQueryBeforeCallingReaderAsync(string? searchText, string? expected)
+    {
+        // Arrange
+        var reader = new FakePublishedCourseReader();
+        var handler = new ListPublishedCoursesQueryHandler(reader);
+
+        // Act
+        await handler.Handle(new ListPublishedCoursesQuery(null, PublishedCourseSorts.Newest, 1, 12, searchText), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(expected, reader.ListCall!.Value.SearchQuery);
     }
 
     [Fact]
@@ -78,6 +97,16 @@ public sealed class PublishedCourseQueryTests
     }
 
     [Fact]
+    public void Validate_RelevanceSort_Passes()
+    {
+        // Act
+        var result = new ListPublishedCoursesQueryValidator().Validate(new ListPublishedCoursesQuery(null, PublishedCourseSorts.Relevance, 1, 12, "lap"));
+
+        // Assert
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
     public void Validate_UnknownSort_FailsOnSort()
     {
         // Act
@@ -109,5 +138,27 @@ public sealed class PublishedCourseQueryTests
 
         // Assert
         Assert.Contains(result.Errors, error => error.PropertyName == nameof(ListPublishedCoursesQuery.PageSize));
+    }
+
+    [Fact]
+    public void Validate_SearchTextAtMaxLength_Passes()
+    {
+        // Act
+        var result = new ListPublishedCoursesQueryValidator().Validate(
+            new ListPublishedCoursesQuery(null, PublishedCourseSorts.Newest, 1, 12, new string('a', ListPublishedCoursesQuery.MaxSearchTextLength)));
+
+        // Assert
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void Validate_SearchTextTooLong_FailsOnSearchText()
+    {
+        // Act
+        var result = new ListPublishedCoursesQueryValidator().Validate(
+            new ListPublishedCoursesQuery(null, PublishedCourseSorts.Newest, 1, 12, new string('a', ListPublishedCoursesQuery.MaxSearchTextLength + 1)));
+
+        // Assert
+        Assert.Contains(result.Errors, error => error.PropertyName == nameof(ListPublishedCoursesQuery.SearchText));
     }
 }

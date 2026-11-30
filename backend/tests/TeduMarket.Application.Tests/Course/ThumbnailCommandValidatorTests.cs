@@ -6,7 +6,7 @@ namespace TeduMarket.Application.Tests.Course;
 [Trait("Category", "Unit")]
 public sealed class ThumbnailCommandValidatorTests
 {
-    private const long MaxLength = 2 * 1024 * 1024;
+    private const long _maxLength = 2 * 1024 * 1024;
 
     private static readonly Guid _courseId = Guid.NewGuid();
 
@@ -43,14 +43,14 @@ public sealed class ThumbnailCommandValidatorTests
     public void Validate_UploadAtMaxLength_ReturnsValid()
     {
         // Arrange / Act
-        var result = new CreateThumbnailUploadCommandValidator().Validate(new CreateThumbnailUploadCommand(_courseId, "image/png", MaxLength));
+        var result = new CreateThumbnailUploadCommandValidator().Validate(new CreateThumbnailUploadCommand(_courseId, "image/png", _maxLength));
 
         // Assert
         Assert.True(result.IsValid);
     }
 
     [Theory]
-    [InlineData(MaxLength + 1)]
+    [InlineData(_maxLength + 1)]
     [InlineData(0L)]
     [InlineData(-5L)]
     [InlineData(null)]
