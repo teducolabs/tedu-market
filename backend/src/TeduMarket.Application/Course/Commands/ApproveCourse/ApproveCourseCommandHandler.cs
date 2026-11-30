@@ -10,6 +10,7 @@ namespace TeduMarket.Application.Course.Commands.ApproveCourse;
 public sealed class ApproveCourseCommandHandler(
     ICurrentUser currentUser,
     ICourseRepository courseRepository,
+    CourseVersioning courseVersioning,
     IUnitOfWork unitOfWork,
     IThumbnailStorage thumbnailStorage,
     TimeProvider timeProvider)
@@ -25,6 +26,7 @@ public sealed class ApproveCourseCommandHandler(
         var course = await courseRepository.FindAsync(command.CourseId, cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy Khóa học");
         course.Approve(timeProvider.GetUtcNow());
+        await courseVersioning.CaptureAsync(course, lessons: null, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return CourseAccess.ToDto(course, thumbnailStorage);
     }

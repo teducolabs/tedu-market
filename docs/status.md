@@ -69,7 +69,7 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 - [x] T27 Bài học: thêm, sửa, xóa, sắp xếp lại, đánh dấu Xem thử — epic: Course; phụ thuộc: T26
 - [x] T28 Thumbnail khóa học: MinIO, presigned URL — epic: Course; phụ thuộc: T03, T26
 - [~] T29 Vòng đời duyệt khóa học: Gửi duyệt, Gửi lại, Duyệt, Từ chối kèm Lý do từ chối, Admin đăng không cần duyệt — epic: Course; phụ thuộc: T27
-- [ ] T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại — epic: Course; phụ thuộc: T29
+- [~] T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại — epic: Course; phụ thuộc: T29
 - [ ] T31 Truy vấn công khai: danh sách, lọc Category, sắp xếp, chi tiết kèm Hồ sơ Instructor (Dapper) — epic: Course; phụ thuộc: T06, T22, T30
 - [ ] T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp — epic: Course; phụ thuộc: T31
 - [ ] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
@@ -414,8 +414,11 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Course · **FR/NFR:** FR-22, FR-49 · **Phụ thuộc:** T29
 - **Mô tả:** Lưu snapshot bản đã duyệt; Instructor sửa khóa Đã đăng thì khóa về Chờ duyệt (khóa học); Admin sửa không cần duyệt; xóa cache công khai khi duyệt.
 - **Acceptance criteria:**
-  - Instructor sửa khóa Đã đăng làm khách không còn thấy khóa đó
-  - Bản công khai và Học viên đã mua luôn đọc từ LastApprovedVersion
+  - [x] Instructor sửa khóa Đã đăng làm khách không còn thấy khóa đó — khóa về Chờ duyệt (khóa học): `Update_InstructorOnPublishedCourse_ReturnsToPendingAndPublicVersionKeepsOldContentAsync`, `AddLesson_InstructorOnPublishedCourse_...`; chưa có danh sách công khai nên việc lọc `Published` thuộc T31
+  - [x] Bản công khai và Học viên đã mua luôn đọc từ LastApprovedVersion — snapshot ghi khi Duyệt, Admin đăng, Admin sửa; Instructor sửa không đụng snapshot (`Approve_AfterInstructorEdit_...`, `Update_AdminOnPublishedCourse_...`); nơi đọc snapshot là T31 và T56 (`ILastApprovedVersionRepository`, `LastApprovedVersion.ReadSnapshot`)
+  - [x] (mở rộng) Admin sửa không cần duyệt — `AddLesson_AdminOnPublishedCourse_SnapshotIncludesNewLessonAsync`, `DeleteLesson_AdminOnPublishedCourse_...`
+  - [x] (mở rộng) Xóa cache công khai khi duyệt — `Approve_Course_EvictsCatalogOutputCacheAsync`, `Update_InstructorOnPublishedCourse_EvictsCatalogOutputCacheAsync`
+  - [x] (mở rộng) Thay thumbnail không xóa ảnh còn nằm trong snapshot — `SetThumbnail_InstructorReplacesImageStillInSnapshot_KeepsOldObjectAsync`
 
 ### T31 Truy vấn công khai: danh sách, lọc Category, sắp xếp, chi tiết kèm Hồ sơ Instructor (Dapper)
 

@@ -134,6 +134,14 @@ public sealed class Course
         UpdatedAt = updatedAt;
     }
 
+    /// <summary>Instructor sửa khóa Đã đăng: khóa về Chờ duyệt (khóa học), khách không thấy cho đến khi Admin duyệt lại (FR-22).</summary>
+    public void ReturnToPendingApproval(DateTimeOffset updatedAt)
+    {
+        EnsureStatus(CourseStatus.Published, "Chỉ khóa Đã đăng mới chuyển lại Chờ duyệt được");
+        Status = CourseStatus.PendingApproval;
+        UpdatedAt = updatedAt;
+    }
+
     private void EnsureStatus(CourseStatus expected, string message)
     {
         if (Status != expected)

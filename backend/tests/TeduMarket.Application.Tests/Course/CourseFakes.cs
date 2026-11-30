@@ -69,3 +69,15 @@ internal sealed class FakeCourseRejectionRepository : ICourseRejectionRepository
 
     public void Add(CourseRejection rejection) => Added.Add(rejection);
 }
+
+internal sealed class FakeLastApprovedVersionRepository(LastApprovedVersion? existing = null) : ILastApprovedVersionRepository
+{
+    public List<LastApprovedVersion> Added { get; } = [];
+
+    public LastApprovedVersion? Current => existing ?? Added.SingleOrDefault();
+
+    public void Add(LastApprovedVersion version) => Added.Add(version);
+
+    public Task<LastApprovedVersion?> FindByCourseAsync(Guid courseId, CancellationToken cancellationToken) =>
+        Task.FromResult(Current is { } version && version.CourseId == courseId ? version : null);
+}

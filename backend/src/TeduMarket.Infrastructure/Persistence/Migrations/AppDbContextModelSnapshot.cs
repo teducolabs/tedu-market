@@ -557,6 +557,26 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("course_rejections", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Course.LastApprovedVersion", b =>
+                {
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTimeOffset>("ApprovedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("approved_at");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot");
+
+                    b.HasKey("CourseId");
+
+                    b.ToTable("last_approved_versions", (string)null);
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Course.Lesson", b =>
                 {
                     b.Property<Guid>("LessonId")
@@ -950,6 +970,16 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_course_rejections_courses_course_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Course.LastApprovedVersion", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Course.Course", null)
+                        .WithOne()
+                        .HasForeignKey("TeduMarket.Domain.Course.LastApprovedVersion", "CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_last_approved_versions_courses_course_id");
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Course.Lesson", b =>

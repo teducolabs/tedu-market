@@ -1,4 +1,5 @@
 using Mediator;
+using Microsoft.AspNetCore.OutputCaching;
 using TeduMarket.Api.Common;
 using TeduMarket.Application.Course;
 using TeduMarket.Application.Course.Commands.AddLesson;
@@ -37,16 +38,21 @@ public static class CourseEndpoints
             .Produces<CourseDto>(StatusCodes.Status201Created)
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapPut("/{courseId:guid}", async (Guid courseId, UpdateCourseRequest request, IMediator mediator, CancellationToken cancellationToken) =>
-                Results.Ok(await mediator.Send(
+        group.MapPut("/{courseId:guid}", async (Guid courseId, UpdateCourseRequest request, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
+            {
+                var result = await mediator.Send(
                     new UpdateCourseCommand(courseId, request.CategoryId, request.Title, request.Description, request.Price),
-                    cancellationToken)))
+                    cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
+                return Results.Ok(result);
+            })
             .Produces<CourseDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapDelete("/{courseId:guid}", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
+        group.MapDelete("/{courseId:guid}", async (Guid courseId, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
             {
                 await mediator.Send(new DeleteCourseCommand(courseId), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
                 return Results.NoContent();
             })
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
@@ -56,13 +62,21 @@ public static class CourseEndpoints
             .Produces<ThumbnailUploadDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapPut("/{courseId:guid}/thumbnail", async (Guid courseId, SetThumbnailRequest request, IMediator mediator, CancellationToken cancellationToken) =>
-                Results.Ok(await mediator.Send(new SetCourseThumbnailCommand(courseId, request.ObjectKey), cancellationToken)))
+        group.MapPut("/{courseId:guid}/thumbnail", async (Guid courseId, SetThumbnailRequest request, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
+            {
+                var result = await mediator.Send(new SetCourseThumbnailCommand(courseId, request.ObjectKey), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
+                return Results.Ok(result);
+            })
             .Produces<CourseDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapPost("/{courseId:guid}/submission", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
-                Results.Ok(await mediator.Send(new SubmitCourseCommand(courseId), cancellationToken)))
+        group.MapPost("/{courseId:guid}/submission", async (Guid courseId, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
+            {
+                var result = await mediator.Send(new SubmitCourseCommand(courseId), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
+                return Results.Ok(result);
+            })
             .Produces<CourseDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
@@ -71,8 +85,12 @@ public static class CourseEndpoints
             .Produces<CourseDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapPost("/{courseId:guid}/approval", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
-                Results.Ok(await mediator.Send(new ApproveCourseCommand(courseId), cancellationToken)))
+        group.MapPost("/{courseId:guid}/approval", async (Guid courseId, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
+            {
+                var result = await mediator.Send(new ApproveCourseCommand(courseId), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
+                return Results.Ok(result);
+            })
             .Produces<CourseDto>()
             .RequireAuthorization(AuthorizationPolicies.Admin);
 
@@ -91,32 +109,46 @@ public static class CourseEndpoints
             .Produces<IReadOnlyList<LessonDto>>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapPost("/{courseId:guid}/lessons", async (Guid courseId, LessonRequest request, IMediator mediator, CancellationToken cancellationToken) =>
+        group.MapPost("/{courseId:guid}/lessons", async (Guid courseId, LessonRequest request, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
             {
                 var lesson = await mediator.Send(new AddLessonCommand(courseId, request.LessonTitle), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
                 return Results.Created($"/api/v1/courses/{courseId}/lessons/{lesson.LessonId}", lesson);
             })
             .Produces<LessonDto>(StatusCodes.Status201Created)
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapPut("/{courseId:guid}/lessons/order", async (Guid courseId, ReorderLessonsRequest request, IMediator mediator, CancellationToken cancellationToken) =>
-                Results.Ok(await mediator.Send(new ReorderLessonsCommand(courseId, request.LessonIds), cancellationToken)))
+        group.MapPut("/{courseId:guid}/lessons/order", async (Guid courseId, ReorderLessonsRequest request, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
+            {
+                var result = await mediator.Send(new ReorderLessonsCommand(courseId, request.LessonIds), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
+                return Results.Ok(result);
+            })
             .Produces<IReadOnlyList<LessonDto>>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapPut("/{courseId:guid}/lessons/{lessonId:guid}", async (Guid courseId, Guid lessonId, LessonRequest request, IMediator mediator, CancellationToken cancellationToken) =>
-                Results.Ok(await mediator.Send(new UpdateLessonCommand(courseId, lessonId, request.LessonTitle), cancellationToken)))
+        group.MapPut("/{courseId:guid}/lessons/{lessonId:guid}", async (Guid courseId, Guid lessonId, LessonRequest request, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
+            {
+                var result = await mediator.Send(new UpdateLessonCommand(courseId, lessonId, request.LessonTitle), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
+                return Results.Ok(result);
+            })
             .Produces<LessonDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapPut("/{courseId:guid}/lessons/{lessonId:guid}/preview", async (Guid courseId, Guid lessonId, LessonPreviewRequest request, IMediator mediator, CancellationToken cancellationToken) =>
-                Results.Ok(await mediator.Send(new SetLessonPreviewCommand(courseId, lessonId, request.IsPreview), cancellationToken)))
+        group.MapPut("/{courseId:guid}/lessons/{lessonId:guid}/preview", async (Guid courseId, Guid lessonId, LessonPreviewRequest request, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
+            {
+                var result = await mediator.Send(new SetLessonPreviewCommand(courseId, lessonId, request.IsPreview), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
+                return Results.Ok(result);
+            })
             .Produces<LessonDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapDelete("/{courseId:guid}/lessons/{lessonId:guid}", async (Guid courseId, Guid lessonId, IMediator mediator, CancellationToken cancellationToken) =>
+        group.MapDelete("/{courseId:guid}/lessons/{lessonId:guid}", async (Guid courseId, Guid lessonId, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
             {
                 await mediator.Send(new DeleteLessonCommand(courseId, lessonId), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
                 return Results.NoContent();
             })
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);

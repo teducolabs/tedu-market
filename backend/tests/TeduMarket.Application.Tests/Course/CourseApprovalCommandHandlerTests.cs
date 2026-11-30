@@ -17,7 +17,7 @@ public sealed class CourseApprovalCommandHandlerTests
     private readonly FakeTimeProvider _time = new();
 
     private SubmitCourseCommandHandler SubmitHandler(string role, bool owner = true, FakeLessonRepository? lessons = null) =>
-        new(new FakeCategoryCurrentUser(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, lessons ?? _scenario.LessonRepository,
+        new(new FakeCategoryCurrentUser(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, lessons ?? _scenario.LessonRepository, _scenario.VersioningFor(role),
             _scenario.UnitOfWork, new FakeThumbnailStorage(), _time);
 
     private ResubmitCourseCommandHandler ResubmitHandler(string role, bool owner = true) =>
@@ -25,7 +25,7 @@ public sealed class CourseApprovalCommandHandlerTests
             _scenario.UnitOfWork, new FakeThumbnailStorage(), _time);
 
     private ApproveCourseCommandHandler ApproveHandler(string role) =>
-        new(new FakeCategoryCurrentUser(role), _scenario.Courses, _scenario.UnitOfWork, new FakeThumbnailStorage(), _time);
+        new(new FakeCategoryCurrentUser(role), _scenario.Courses, _scenario.VersioningFor(role), _scenario.UnitOfWork, new FakeThumbnailStorage(), _time);
 
     private readonly FakeCourseRejectionRepository _rejections = new();
 
@@ -182,7 +182,7 @@ public sealed class CourseApprovalCommandHandlerTests
     {
         // Arrange
         var handler = new ApproveCourseCommandHandler(
-            new FakeCategoryCurrentUser(RoleNames.Admin), new FakeCourseRepository(), _scenario.UnitOfWork, new FakeThumbnailStorage(), _time);
+            new FakeCategoryCurrentUser(RoleNames.Admin), new FakeCourseRepository(), _scenario.VersioningFor(RoleNames.Admin), _scenario.UnitOfWork, new FakeThumbnailStorage(), _time);
 
         // Act
         var act = async () => await handler.Handle(new ApproveCourseCommand(Guid.NewGuid()), CancellationToken.None);

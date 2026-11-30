@@ -50,6 +50,8 @@ internal sealed class LessonScenario
 
     public FakeCategoryUnitOfWork UnitOfWork { get; } = new();
 
+    public FakeLastApprovedVersionRepository Versions { get; set; } = new();
+
     public DateTimeOffset Now { get; } = new(2026, 11, 27, 0, 0, 0, TimeSpan.Zero);
 
     public LessonScenario()
@@ -59,6 +61,9 @@ internal sealed class LessonScenario
         Courses = new FakeCourseRepository(Course);
         LessonRepository = new FakeLessonRepository(Lessons);
     }
+
+    public CourseVersioning VersioningFor(string role) =>
+        new(new FakeCategoryCurrentUser(role), LessonRepository, Versions, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(Now));
 
     public FakeCourseProfileReader ProfileReaderFor(bool owner) =>
         new(null, owner ? OwnerProfile : OtherProfile);

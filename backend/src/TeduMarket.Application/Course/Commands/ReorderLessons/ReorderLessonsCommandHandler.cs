@@ -12,12 +12,13 @@ public sealed class ReorderLessonsCommandHandler(
     IInstructorProfileReader instructorProfileReader,
     ICourseRepository courseRepository,
     ILessonRepository lessonRepository,
+    CourseVersioning courseVersioning,
     IUnitOfWork unitOfWork)
     : ICommandHandler<ReorderLessonsCommand, IReadOnlyList<LessonDto>>
 {
     public async ValueTask<IReadOnlyList<LessonDto>> Handle(ReorderLessonsCommand command, CancellationToken cancellationToken)
     {
-        await LessonAccess.FindCourseForModifyAsync(currentUser, instructorProfileReader, courseRepository, command.CourseId, cancellationToken);
+        var course = await LessonAccess.FindCourseForModifyAsync(currentUser, instructorProfileReader, courseRepository, command.CourseId, cancellationToken);
         var lessons = await lessonRepository.ListByCourseAsync(command.CourseId, cancellationToken);
         var requestedIds = command.LessonIds!;
         var currentIds = lessons.Select(lesson => lesson.LessonId).ToHashSet();
@@ -35,6 +36,7 @@ public sealed class ReorderLessonsCommandHandler(
             byId[requestedIds[index]].MoveTo(index + 1);
         }
 
+        await courseVersioning.OnContentChangedAsync(course, lessons, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return [.. lessons.OrderBy(lesson => lesson.LessonOrder).Select(LessonAccess.ToDto)];
     }

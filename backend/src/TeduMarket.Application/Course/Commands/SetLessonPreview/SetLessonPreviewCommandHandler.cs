@@ -11,15 +11,17 @@ public sealed class SetLessonPreviewCommandHandler(
     IInstructorProfileReader instructorProfileReader,
     ICourseRepository courseRepository,
     ILessonRepository lessonRepository,
+    CourseVersioning courseVersioning,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<SetLessonPreviewCommand, LessonDto>
 {
     public async ValueTask<LessonDto> Handle(SetLessonPreviewCommand command, CancellationToken cancellationToken)
     {
-        await LessonAccess.FindCourseForModifyAsync(currentUser, instructorProfileReader, courseRepository, command.CourseId, cancellationToken);
+        var course = await LessonAccess.FindCourseForModifyAsync(currentUser, instructorProfileReader, courseRepository, command.CourseId, cancellationToken);
         var lesson = await LessonAccess.FindLessonOfCourseAsync(lessonRepository, command.CourseId, command.LessonId, cancellationToken);
         lesson.SetPreview(command.IsPreview!.Value, timeProvider.GetUtcNow());
+        await courseVersioning.OnContentChangedAsync(course, lessons: null, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return LessonAccess.ToDto(lesson);
     }

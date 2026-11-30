@@ -19,19 +19,19 @@ public sealed class LessonCommandHandlerTests
     private static FakeCategoryCurrentUser UserOf(string role) => new(role);
 
     private AddLessonCommandHandler AddHandler(string role, bool owner = true) =>
-        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.UnitOfWork, _time);
+        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.VersioningFor(role), _scenario.UnitOfWork, _time);
 
     private UpdateLessonCommandHandler UpdateHandler(string role, bool owner = true) =>
-        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.UnitOfWork, _time);
+        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.VersioningFor(role), _scenario.UnitOfWork, _time);
 
     private DeleteLessonCommandHandler DeleteHandler(string role, bool owner = true) =>
-        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.UnitOfWork);
+        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.VersioningFor(role), _scenario.UnitOfWork);
 
     private ReorderLessonsCommandHandler ReorderHandler(string role, bool owner = true) =>
-        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.UnitOfWork);
+        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.VersioningFor(role), _scenario.UnitOfWork);
 
     private SetLessonPreviewCommandHandler PreviewHandler(string role, bool owner = true) =>
-        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.UnitOfWork, _time);
+        new(UserOf(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, _scenario.LessonRepository, _scenario.VersioningFor(role), _scenario.UnitOfWork, _time);
 
     [Fact]
     public async Task Add_OwnerInstructor_AppendsLessonAtEndAndSavesOnceAsync()
@@ -97,7 +97,7 @@ public sealed class LessonCommandHandlerTests
     {
         // Arrange
         var handler = new AddLessonCommandHandler(
-            UserOf(RoleNames.Admin), _scenario.ProfileReaderFor(true), new FakeCourseRepository(), _scenario.LessonRepository, _scenario.UnitOfWork, _time);
+            UserOf(RoleNames.Admin), _scenario.ProfileReaderFor(true), new FakeCourseRepository(), _scenario.LessonRepository, _scenario.VersioningFor(RoleNames.Admin), _scenario.UnitOfWork, _time);
 
         // Act
         var act = async () => await handler.Handle(new AddLessonCommand(Guid.NewGuid(), "A"), CancellationToken.None);
@@ -159,7 +159,7 @@ public sealed class LessonCommandHandlerTests
         var foreign = TeduMarket.Domain.Course.Lesson.Create(Guid.NewGuid(), "Của khóa khác", 1, _scenario.Now);
         var repository = new FakeLessonRepository([foreign]);
         var handler = new UpdateLessonCommandHandler(
-            UserOf(RoleNames.Admin), _scenario.ProfileReaderFor(true), _scenario.Courses, repository, _scenario.UnitOfWork, _time);
+            UserOf(RoleNames.Admin), _scenario.ProfileReaderFor(true), _scenario.Courses, repository, _scenario.VersioningFor(RoleNames.Admin), _scenario.UnitOfWork, _time);
 
         // Act
         var act = async () => await handler.Handle(new UpdateLessonCommand(_scenario.Course.CourseId, foreign.LessonId, "Chiếm"), CancellationToken.None);

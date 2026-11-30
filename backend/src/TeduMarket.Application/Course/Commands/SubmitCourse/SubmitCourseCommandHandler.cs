@@ -12,6 +12,7 @@ public sealed class SubmitCourseCommandHandler(
     IInstructorProfileReader instructorProfileReader,
     ICourseRepository courseRepository,
     ILessonRepository lessonRepository,
+    CourseVersioning courseVersioning,
     IUnitOfWork unitOfWork,
     IThumbnailStorage thumbnailStorage,
     TimeProvider timeProvider)
@@ -22,6 +23,11 @@ public sealed class SubmitCourseCommandHandler(
         var course = await LessonAccess.FindCourseForModifyAsync(currentUser, instructorProfileReader, courseRepository, command.CourseId, cancellationToken);
         var lessons = await lessonRepository.ListByCourseAsync(course.CourseId, cancellationToken);
         course.Submit(lessons.Count, currentUser.IsInRole(RoleNames.Admin), timeProvider.GetUtcNow());
+        if (course.Status == CourseStatus.Published)
+        {
+            await courseVersioning.CaptureAsync(course, lessons, cancellationToken);
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return CourseAccess.ToDto(course, thumbnailStorage);
     }

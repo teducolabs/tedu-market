@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using TeduMarket.Application.Common.Exceptions;
+using TeduMarket.Application.Course;
 using TeduMarket.Application.Course.Commands.CreateThumbnailUpload;
 using TeduMarket.Application.Course.Commands.SetCourseThumbnail;
 using TeduMarket.Application.Instructor;
@@ -12,6 +13,7 @@ namespace TeduMarket.Application.Tests.Course;
 public sealed class ThumbnailCommandHandlerTests
 {
     private readonly FakeCategoryUnitOfWork _unitOfWork = new();
+    private readonly FakeLastApprovedVersionRepository _versions = new();
     private readonly InstructorProfileDto _ownerProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
     private readonly CourseAggregate _course;
 
@@ -22,7 +24,8 @@ public sealed class ThumbnailCommandHandlerTests
         new(new FakeCategoryCurrentUser(role), new FakeCourseProfileReader(null, byUserId), new FakeCourseRepository(course), storage);
 
     private SetCourseThumbnailCommandHandler CreateSetHandler(string role, InstructorProfileDto? byUserId, FakeThumbnailStorage storage, CourseAggregate? course) =>
-        new(new FakeCategoryCurrentUser(role), new FakeCourseProfileReader(null, byUserId), new FakeCourseRepository(course), _unitOfWork, storage, new FakeTimeProvider());
+        new(new FakeCategoryCurrentUser(role), new FakeCourseProfileReader(null, byUserId), new FakeCourseRepository(course),
+            new CourseVersioning(new FakeCategoryCurrentUser(role), new FakeLessonRepository(), _versions, new FakeTimeProvider()), _unitOfWork, storage, new FakeTimeProvider());
 
     private string NewKey() => $"{_course.CourseId:N}/{Guid.NewGuid():N}.png";
 

@@ -11,6 +11,7 @@ public sealed class SetCourseThumbnailCommandHandler(
     ICurrentUser currentUser,
     IInstructorProfileReader instructorProfileReader,
     ICourseRepository courseRepository,
+    CourseVersioning courseVersioning,
     IUnitOfWork unitOfWork,
     IThumbnailStorage thumbnailStorage,
     TimeProvider timeProvider)
@@ -30,9 +31,12 @@ public sealed class SetCourseThumbnailCommandHandler(
         }
 
         var previousKey = course.ThumbnailKey;
+        var previousKeyStillPublic = previousKey is not null
+            && await courseVersioning.IsThumbnailInLastApprovedVersionAsync(course.CourseId, previousKey, cancellationToken);
         course.SetThumbnail(command.ObjectKey, timeProvider.GetUtcNow());
+        await courseVersioning.OnContentChangedAsync(course, lessons: null, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        if (previousKey is not null && previousKey != command.ObjectKey)
+        if (previousKey is not null && previousKey != command.ObjectKey && !previousKeyStillPublic)
         {
             await thumbnailStorage.DeleteAsync(previousKey, cancellationToken);
         }

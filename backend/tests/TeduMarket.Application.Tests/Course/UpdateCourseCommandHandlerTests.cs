@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using TeduMarket.Application.Common.Exceptions;
+using TeduMarket.Application.Course;
 using TeduMarket.Application.Course.Commands.UpdateCourse;
 using TeduMarket.Application.Instructor;
 using TeduMarket.Domain.Course;
@@ -15,6 +16,7 @@ public sealed class UpdateCourseCommandHandlerTests
     private readonly Category _category = Category.Create("Lập trình", new FakeTimeProvider().GetUtcNow());
     private readonly InstructorProfileDto _ownerProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
     private readonly CourseAggregate _course;
+    private readonly FakeLastApprovedVersionRepository _versions = new();
 
     public UpdateCourseCommandHandlerTests() =>
         _course = CourseAggregate.Create(_ownerProfile.InstructorProfileId, _category.CategoryId, "Cũ", "cu", null, 1m, new FakeTimeProvider().GetUtcNow());
@@ -25,6 +27,7 @@ public sealed class UpdateCourseCommandHandlerTests
             new FakeCourseProfileReader(null, byUserId),
             new FakeCategoryRepository(categoryExists ? _category : null),
             new FakeCourseRepository(course),
+            new CourseVersioning(new FakeCategoryCurrentUser(role), new FakeLessonRepository(), _versions, new FakeTimeProvider()),
             _unitOfWork,
             new FakeThumbnailStorage(),
             new FakeTimeProvider());

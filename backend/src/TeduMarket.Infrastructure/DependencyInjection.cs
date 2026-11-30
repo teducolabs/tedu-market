@@ -65,6 +65,8 @@ public static class DependencyInjection
         services.AddScoped<IInstructorCourseGate, InstructorCourseGate>();
         services.AddScoped<ILessonRepository, LessonRepository>();
         services.AddScoped<ILessonReader, LessonDapperReader>();
+        services.AddScoped<ILastApprovedVersionRepository, LastApprovedVersionRepository>();
+        services.AddScoped<CourseVersioning>();
         services.AddScoped<ICourseRejectionRepository, CourseRejectionRepository>();
         services.AddScoped<ICourseRejectionReader, CourseRejectionDapperReader>();
         services.AddScoped<IInstructorProfileRepository, InstructorProfileRepository>();
