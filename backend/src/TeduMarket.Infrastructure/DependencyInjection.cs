@@ -61,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<IUserReader, UserDapperReader>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ICategoryReader, CategoryDapperReader>();
+        services.AddScoped<IPublishedCourseReader, PublishedCourseDapperReader>();
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<IInstructorCourseGate, InstructorCourseGate>();
         services.AddScoped<ILessonRepository, LessonRepository>();

@@ -229,6 +229,41 @@
       }
     },
     "/api/v1/courses": {
+      "get": {
+        "tags": ["Courses"],
+        "parameters": [
+          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string" } },
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PagedResultOfPublishedCourseSummaryDto" }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": ["Courses"],
         "requestBody": {
@@ -242,6 +277,24 @@
             "description": "Created",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/CourseDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courses/{slug}": {
+      "get": {
+        "tags": ["Courses"],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PublishedCourseDetailDto" }
+              }
             }
           }
         }
@@ -890,6 +943,31 @@
           }
         }
       },
+      "PagedResultOfPublishedCourseSummaryDto": {
+        "required": ["items", "pageNumber", "pageSize", "totalCount"],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PublishedCourseSummaryDto" }
+          },
+          "pageNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          }
+        }
+      },
       "PagedResultOfUserDto": {
         "required": ["items", "pageNumber", "pageSize", "totalCount"],
         "type": "object",
@@ -911,6 +989,133 @@
             "format": "int32"
           }
         }
+      },
+      "PublishedCourseDetailDto": {
+        "required": [
+          "courseId",
+          "title",
+          "slug",
+          "description",
+          "price",
+          "thumbnailUrl",
+          "categoryId",
+          "categoryName",
+          "instructor",
+          "lessons"
+        ],
+        "type": "object",
+        "properties": {
+          "courseId": { "type": "string", "description": "Id Khóa học.", "format": "uuid" },
+          "title": { "type": "string", "description": "Tiêu đề khóa học." },
+          "slug": { "type": "string", "description": "Slug của khóa." },
+          "description": { "type": ["null", "string"], "description": "Mô tả khóa học." },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "description": "Giá niêm yết.",
+            "format": "double"
+          },
+          "thumbnailUrl": {
+            "type": ["null", "string"],
+            "description": "Url thumbnail; `null` khi chưa có."
+          },
+          "categoryId": { "type": "string", "description": "Id Category.", "format": "uuid" },
+          "categoryName": {
+            "type": "string",
+            "description": "Tên Category; rỗng khi Category của bản đã duyệt đã bị xóa."
+          },
+          "instructor": {
+            "description": "Hồ sơ Instructor của khóa.",
+            "$ref": "#/components/schemas/PublishedCourseInstructorDto"
+          },
+          "lessons": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PublishedLessonDto" },
+            "description": "Bài học theo thứ tự."
+          }
+        },
+        "description": "Chi tiết khóa học công khai: thông tin, giá, Bài học theo thứ tự và Instructor."
+      },
+      "PublishedCourseInstructorDto": {
+        "required": ["instructorProfileId", "displayName", "biography", "avatarUrl"],
+        "type": "object",
+        "properties": {
+          "instructorProfileId": {
+            "type": "string",
+            "description": "Id Hồ sơ Instructor.",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": ["null", "string"],
+            "description": "Tên hiển thị; `null` khi chưa cập nhật lần nào."
+          },
+          "biography": { "type": ["null", "string"], "description": "Giới thiệu." },
+          "avatarUrl": { "type": ["null", "string"], "description": "Url ảnh đại diện." }
+        },
+        "description": "Hồ sơ Instructor hiển thị trên Chi tiết khóa học."
+      },
+      "PublishedCourseSummaryDto": {
+        "required": [
+          "courseId",
+          "title",
+          "slug",
+          "price",
+          "thumbnailUrl",
+          "categoryId",
+          "categoryName",
+          "instructorProfileId",
+          "instructorDisplayName"
+        ],
+        "type": "object",
+        "properties": {
+          "courseId": { "type": "string", "description": "Id Khóa học.", "format": "uuid" },
+          "title": { "type": "string", "description": "Tiêu đề khóa học." },
+          "slug": { "type": "string", "description": "Slug dùng trong `/courses/[slug]`." },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "description": "Giá niêm yết.",
+            "format": "double"
+          },
+          "thumbnailUrl": {
+            "type": ["null", "string"],
+            "description": "Url thumbnail; `null` khi chưa có."
+          },
+          "categoryId": { "type": "string", "description": "Id Category.", "format": "uuid" },
+          "categoryName": {
+            "type": "string",
+            "description": "Tên Category; rỗng khi Category của bản đã duyệt đã bị xóa."
+          },
+          "instructorProfileId": {
+            "type": "string",
+            "description": "Id Hồ sơ Instructor của khóa.",
+            "format": "uuid"
+          },
+          "instructorDisplayName": {
+            "type": ["null", "string"],
+            "description": "Tên hiển thị của Instructor; `null` khi chưa cập nhật lần nào."
+          }
+        },
+        "description": "Khóa học Đã đăng trong danh sách công khai; mọi giá trị đọc từ Bản đã duyệt gần nhất, riêng Hồ sơ Instructor luôn là bản mới nhất."
+      },
+      "PublishedLessonDto": {
+        "required": ["lessonId", "lessonTitle", "lessonOrder", "isPreview"],
+        "type": "object",
+        "properties": {
+          "lessonId": { "type": "string", "description": "Id Bài học.", "format": "uuid" },
+          "lessonTitle": { "type": "string", "description": "Tiêu đề bài học." },
+          "lessonOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "description": "Thứ tự trong khóa, từ 1.",
+            "format": "int32"
+          },
+          "isPreview": {
+            "type": "boolean",
+            "description": "Có phải Bài học xem thử hay không (hiện nhãn Xem thử)."
+          }
+        },
+        "description": "Bài học trong Chi tiết khóa học; chỉ có thông tin hiển thị, không có video."
       },
       "RejectCourseRequest": {
         "required": ["rejectionReason"],

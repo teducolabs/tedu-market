@@ -1,4 +1,5 @@
 using Mediator;
+using Microsoft.AspNetCore.OutputCaching;
 using TeduMarket.Api.Common;
 using TeduMarket.Application.Instructor;
 using TeduMarket.Application.Instructor.Commands.DeleteInstructorProfile;
@@ -25,9 +26,13 @@ public static class InstructorProfileEndpoints
             .Produces<InstructorProfileDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
-        group.MapPut("/{instructorProfileId:guid}", async (Guid instructorProfileId, UpdateInstructorProfileRequest request, IMediator mediator, CancellationToken cancellationToken) =>
-                Results.Ok(await mediator.Send(
-                    new UpdateInstructorProfileCommand(instructorProfileId, request.DisplayName, request.Biography, request.AvatarUrl), cancellationToken)))
+        group.MapPut("/{instructorProfileId:guid}", async (Guid instructorProfileId, UpdateInstructorProfileRequest request, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>
+            {
+                var profile = await mediator.Send(
+                    new UpdateInstructorProfileCommand(instructorProfileId, request.DisplayName, request.Biography, request.AvatarUrl), cancellationToken);
+                await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
+                return Results.Ok(profile);
+            })
             .Produces<InstructorProfileDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 

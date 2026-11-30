@@ -522,6 +522,11 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_courses_slug");
 
+                    b.HasIndex("CreatedAt", "CourseId")
+                        .IsDescending()
+                        .HasDatabaseName("ix_courses_published_created_at")
+                        .HasFilter("status = 'Published'");
+
                     b.ToTable("courses", (string)null);
                 });
 

@@ -25,6 +25,7 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<CourseAggre
         builder.Property(course => course.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamptz");
         builder.HasIndex(course => course.Slug).IsUnique().HasDatabaseName("ux_courses_slug");
         builder.HasIndex(course => course.InstructorProfileId).HasDatabaseName("ix_courses_instructor_profile_id");
+        builder.HasIndex(course => new { course.CreatedAt, course.CourseId }).IsDescending().HasFilter("status = 'Published'").HasDatabaseName("ix_courses_published_created_at");
         builder.HasOne<Category>().WithMany().HasForeignKey(course => course.CategoryId).OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_courses_categories_category_id");
     }

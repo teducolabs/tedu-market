@@ -16,8 +16,11 @@ using TeduMarket.Application.Course.Commands.SetLessonPreview;
 using TeduMarket.Application.Course.Commands.SubmitCourse;
 using TeduMarket.Application.Course.Commands.UpdateCourse;
 using TeduMarket.Application.Course.Commands.UpdateLesson;
+using TeduMarket.Application.Course.Queries.GetPublishedCourse;
 using TeduMarket.Application.Course.Queries.ListCourseRejections;
 using TeduMarket.Application.Course.Queries.ListLessons;
+using TeduMarket.Application.Course.Queries.ListPublishedCourses;
+using TeduMarket.Application.Common.Paging;
 
 namespace TeduMarket.Api.Course;
 
@@ -27,6 +30,24 @@ public static class CourseEndpoints
     public static IEndpointRouteBuilder MapCourseEndpoints(this IEndpointRouteBuilder api)
     {
         var group = api.MapGroup("/courses").WithTags("Courses");
+
+        group.MapGet("/", async (Guid? categoryId, string? sort, int? pageNumber, int? pageSize, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(
+                    new ListPublishedCoursesQuery(
+                        categoryId,
+                        sort ?? PublishedCourseSorts.Newest,
+                        pageNumber ?? 1,
+                        pageSize ?? ListPublishedCoursesQuery.DefaultPageSize),
+                    cancellationToken)))
+            .Produces<PagedResult<PublishedCourseSummaryDto>>()
+            .AllowAnonymous()
+            .CacheOutput(ApiPolicies.CatalogCachePolicy);
+
+        group.MapGet("/{slug}", async (string slug, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new GetPublishedCourseQuery(slug), cancellationToken)))
+            .Produces<PublishedCourseDetailDto>()
+            .AllowAnonymous()
+            .CacheOutput(ApiPolicies.CatalogCachePolicy);
 
         group.MapPost("/", async (CreateCourseRequest request, IMediator mediator, CancellationToken cancellationToken) =>
             {

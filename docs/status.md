@@ -70,7 +70,7 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 - [x] T28 Thumbnail khóa học: MinIO, presigned URL — epic: Course; phụ thuộc: T03, T26
 - [~] T29 Vòng đời duyệt khóa học: Gửi duyệt, Gửi lại, Duyệt, Từ chối kèm Lý do từ chối, Admin đăng không cần duyệt — epic: Course; phụ thuộc: T27
 - [~] T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại — epic: Course; phụ thuộc: T29
-- [ ] T31 Truy vấn công khai: danh sách, lọc Category, sắp xếp, chi tiết kèm Hồ sơ Instructor (Dapper) — epic: Course; phụ thuộc: T06, T22, T30
+- [~] T31 Truy vấn công khai: danh sách, lọc Category, sắp xếp, chi tiết kèm Hồ sơ Instructor (Dapper) — epic: Course; phụ thuộc: T06, T22, T30
 - [ ] T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp — epic: Course; phụ thuộc: T31
 - [ ] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
 - [ ] T34 App quản trị: Bài học (thêm/sửa/xóa, kéo thả, Xem thử) — epic: Course; phụ thuộc: T27, T33
@@ -334,7 +334,7 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Mô tả:** API sửa/xóa Hồ sơ Instructor; Instructor chỉ sửa hồ sơ của chính mình.
 - **Acceptance criteria:**
   - [x] Instructor sửa hồ sơ người khác bị từ chối — test `InstructorProfileTests` (`Update_InstructorEditsOtherInstructorProfile_ReturnsForbiddenAndKeepsProfileAsync`, `Get_InstructorReadsOtherInstructorProfile_ReturnsForbiddenAsync`), unit `UpdateInstructorProfileCommandHandlerTests` ([log](decision-logs/2026-11-26-noi-dung-ho-so-instructor-va-nghia-cua-xoa.md))
-  - [ ] Hồ sơ sửa xong hiển thị đúng trên khóa học liên quan — chưa kiểm chứng được: module Course chưa có; T22 mới có API đọc lại hồ sơ sau khi sửa (`Update_OwnerInstructor_ReturnsUpdatedProfileAndReadBackMatchesAsync`), phần hiển thị trên khóa theo dõi ở T31; chặn xóa khi còn khóa học ở T26
+  - [x] Hồ sơ sửa xong hiển thị đúng trên khóa học liên quan — T22 có API đọc lại hồ sơ sau khi sửa (`Update_OwnerInstructor_ReturnsUpdatedProfileAndReadBackMatchesAsync`); hiển thị trên khóa kiểm chứng ở T31 (`Detail_InstructorProfileUpdated_ListAndDetailShowNewProfileAfterCacheWarmAsync`); chặn xóa khi còn khóa học ở T26
 
 ### T23 App quản trị: Instructor (danh sách, Duyệt Instructor, sửa/xóa Hồ sơ Instructor)
 
@@ -407,7 +407,7 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
   - [x] Gửi lại khóa Bị từ chối đưa khóa về Chờ duyệt (khóa học) — `Reject_ThenResubmit_...`
   - [x] Từ chối không có lý do trả 400 theo trường — `Reject_WithoutReason_...`
   - [x] (mở rộng) `packages/api-client/openapi.json` có `/submission`, `/resubmission`, `/approval`, `/rejection`, `/rejections` — sinh từ host test tạm
-  - [ ] Khóa chưa Duyệt không xuất hiện ở danh sách công khai — chưa có danh sách công khai (T31); T29 chỉ đặt trạng thái, T31 phải lọc `Published`
+  - [x] Khóa chưa Duyệt không xuất hiện ở danh sách công khai — T31 lọc `Published` (`List_GuestWithCoursesInEveryStatus_ReturnsOnlyPublishedAsync`)
 
 ### T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại
 
@@ -425,9 +425,12 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Course · **FR/NFR:** FR-01, FR-02, FR-18, FR-43, NFR-01 · **Phụ thuộc:** T06, T22, T30
 - **Mô tả:** Một câu SQL Dapper cho danh sách phân trang và chi tiết (kèm Bài học, Instructor), chỉ khóa Đã đăng, index, Output Cache 30-60 giây. Trả Tên hiển thị, Giới thiệu, Ảnh đại diện của Hồ sơ Instructor cùng khóa học; sửa hồ sơ xong thì khóa liên quan hiện thông tin mới (không qua `LastApprovedVersion`, vì hồ sơ không thuộc nội dung khóa cần duyệt lại — cần xác nhận bằng decision log).
 - **Acceptance criteria:**
-  - `/api/v1/courses` chỉ trả khóa Đã đăng, phân trang, lọc, sắp xếp theo giá/ngày
-  - Khóa chờ duyệt lại hoặc bị từ chối không xuất hiện
-  - Hồ sơ sửa xong hiển thị đúng trên khóa học liên quan (AC thứ hai của T22)
+  - [x] `/api/v1/courses` chỉ trả khóa Đã đăng, phân trang, lọc, sắp xếp theo giá/ngày — integration `Course/PublishedCourseTests.cs` (`List_GuestWithCoursesInEveryStatus_...`, `List_FilterByCategory_...`, `List_SortOrder_...` (newest/priceAsc/priceDesc), `List_SecondPage_...`, `List_InvalidQuery_...`); unit `PublishedCourseQueryTests`; "ngày" = ngày tạo khóa ([log](decision-logs/2026-11-30-truy-van-cong-khai-doc-snapshot-va-ho-so-moi-nhat.md), `Proposed`)
+  - [x] Khóa chờ duyệt lại hoặc bị từ chối không xuất hiện — `List_InstructorEditsPublishedCourse_CourseLeavesListAfterCacheWarmAsync`, `Detail_InstructorEditsPublishedCourse_ReturnsNotFoundAfterCacheWarmAsync`, `Detail_CourseNotPublished_ReturnsNotFoundAsync` (Draft, Pending, Rejected)
+  - [x] Hồ sơ sửa xong hiển thị đúng trên khóa học liên quan (AC thứ hai của T22) — `Detail_InstructorProfileUpdated_ListAndDetailShowNewProfileAfterCacheWarmAsync` (hồ sơ không qua `LastApprovedVersion`, `PUT /instructor-profiles/{id}` xóa cache tag `catalog`)
+  - [x] (mở rộng) Chi tiết `GET /api/v1/courses/{slug}` kèm Bài học (cờ xem thử) và Hồ sơ Instructor — `Detail_PublishedCourse_ReturnsLessonsWithPreviewFlagAndInstructorAsync`; Bài học xem thử trên chi tiết công khai (chốt ở T27)
+  - [x] (mở rộng) `packages/api-client/openapi.json` có `GET /courses`, `GET /courses/{slug}` — sinh từ host test tạm
+  - [ ] NFR-01 (p95 ≤ 300 ms ở 100 request/giây) — chưa đo: có một câu SQL, index, Output Cache 60 giây; load test thuộc T74
 
 ### T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp
 
