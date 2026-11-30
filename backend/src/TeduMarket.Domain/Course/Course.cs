@@ -7,6 +7,7 @@ public sealed class Course
     public const int DescriptionMaxLength = 5000;
     public const int SlugMaxLength = 120;
     public const int ThumbnailKeyMaxLength = 200;
+    public const int RejectionReasonMaxLength = 1000;
 
     /// <summary>Giá lớn nhất lưu được trong cột <c>numeric(18,0)</c>.</summary>
     public const decimal PriceMax = 999_999_999_999_999_999m;
@@ -35,6 +36,9 @@ public sealed class Course
     public string? ThumbnailKey { get; private set; }
 
     public CourseStatus Status { get; private set; }
+
+    /// <summary>Lý do Admin từ chối; có giá trị khi <see cref="CourseStatus.Rejected"/>, <c>null</c> ở trạng thái khác.</summary>
+    public string? RejectionReason { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -83,6 +87,67 @@ public sealed class Course
 
         ThumbnailKey = thumbnailKey;
         UpdatedAt = updatedAt;
+    }
+
+    /// <summary>
+    /// Gửi duyệt khóa Chưa đăng: cần ít nhất 1 Bài học (FR-21). Instructor → Chờ duyệt; Admin tự đăng nên bỏ qua bước duyệt → Đã đăng (FR-36).
+    /// </summary>
+    public void Submit(int lessonCount, bool publishedDirectly, DateTimeOffset updatedAt)
+    {
+        EnsureStatus(CourseStatus.Draft, "Chỉ khóa Chưa đăng mới gửi duyệt được");
+        EnsureHasLesson(lessonCount);
+        Status = publishedDirectly ? CourseStatus.Published : CourseStatus.PendingApproval;
+        UpdatedAt = updatedAt;
+    }
+
+    /// <summary>Gửi lại khóa Bị từ chối: về Chờ duyệt (khóa học) (FR-51).</summary>
+    public void Resubmit(int lessonCount, DateTimeOffset updatedAt)
+    {
+        EnsureStatus(CourseStatus.Rejected, "Chỉ khóa Bị từ chối mới gửi lại được");
+        EnsureHasLesson(lessonCount);
+        Status = CourseStatus.PendingApproval;
+        RejectionReason = null;
+        UpdatedAt = updatedAt;
+    }
+
+    /// <summary>Admin duyệt khóa đang chờ: khóa thành Đã đăng (FR-36).</summary>
+    public void Approve(DateTimeOffset updatedAt)
+    {
+        EnsureStatus(CourseStatus.PendingApproval, "Chỉ khóa Chờ duyệt mới duyệt được");
+        Status = CourseStatus.Published;
+        RejectionReason = null;
+        UpdatedAt = updatedAt;
+    }
+
+    /// <summary>Admin từ chối khóa đang chờ, Lý do từ chối bắt buộc (FR-49).</summary>
+    public void Reject(string? rejectionReason, DateTimeOffset updatedAt)
+    {
+        EnsureStatus(CourseStatus.PendingApproval, "Chỉ khóa Chờ duyệt mới từ chối được");
+        var trimmed = rejectionReason?.Trim();
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > RejectionReasonMaxLength)
+        {
+            throw new Common.DomainException("INVALID_COURSE", $"Lý do từ chối bắt buộc, tối đa {RejectionReasonMaxLength} ký tự");
+        }
+
+        Status = CourseStatus.Rejected;
+        RejectionReason = trimmed;
+        UpdatedAt = updatedAt;
+    }
+
+    private void EnsureStatus(CourseStatus expected, string message)
+    {
+        if (Status != expected)
+        {
+            throw new Common.DomainException("INVALID_COURSE_STATUS", message);
+        }
+    }
+
+    private static void EnsureHasLesson(int lessonCount)
+    {
+        if (lessonCount < 1)
+        {
+            throw new Common.DomainException("COURSE_HAS_NO_LESSON", "Khóa học cần ít nhất 1 Bài học mới gửi duyệt được");
+        }
     }
 
     private void Apply(Guid categoryId, string? title, string? description, decimal price)

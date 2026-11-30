@@ -58,6 +58,7 @@ _T21 rồi T22; T23-T24 sau T20._
 - [ ] T100 Kiểm tra magic bytes của thumbnail đã tải lên MinIO — epic: Course; phụ thuộc: T28
 - [ ] T101 Test tự động với MinIO thật (Testcontainers) cho thumbnail — epic: Course; phụ thuộc: T28
 - [ ] T102 Dọn thumbnail trong MinIO khi xóa Khóa học — epic: Course; phụ thuộc: T28
+- [~] T103 Lưu lịch sử các Lần từ chối khóa học — epic: Course; phụ thuộc: T29
 
 ### Phase 3 — Course và catalog
 
@@ -66,8 +67,8 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 - [x] T25 Category: CRUD API và App quản trị — epic: Course; phụ thuộc: T13, T20
 - [x] T26 Khóa học: tạo/sửa ở trạng thái Chưa đăng, kiểm tra sở hữu, chặn xóa Hồ sơ Instructor còn khóa — epic: Course; phụ thuộc: T21, T22, T25
 - [x] T27 Bài học: thêm, sửa, xóa, sắp xếp lại, đánh dấu Xem thử — epic: Course; phụ thuộc: T26
-- [~] T28 Thumbnail khóa học: MinIO, presigned URL — epic: Course; phụ thuộc: T03, T26
-- [ ] T29 Vòng đời duyệt khóa học: Gửi duyệt, Gửi lại, Duyệt, Từ chối kèm Lý do từ chối, Admin đăng không cần duyệt — epic: Course; phụ thuộc: T27
+- [x] T28 Thumbnail khóa học: MinIO, presigned URL — epic: Course; phụ thuộc: T03, T26
+- [~] T29 Vòng đời duyệt khóa học: Gửi duyệt, Gửi lại, Duyệt, Từ chối kèm Lý do từ chối, Admin đăng không cần duyệt — epic: Course; phụ thuộc: T27
 - [ ] T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại — epic: Course; phụ thuộc: T29
 - [ ] T31 Truy vấn công khai: danh sách, lọc Category, sắp xếp, chi tiết kèm Hồ sơ Instructor (Dapper) — epic: Course; phụ thuộc: T06, T22, T30
 - [ ] T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp — epic: Course; phụ thuộc: T31
@@ -402,10 +403,11 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Course · **FR/NFR:** FR-21, FR-36, FR-49, FR-51 · **Phụ thuộc:** T27
 - **Mô tả:** Gửi duyệt khóa có ≥ 1 Bài học thì sang Chờ duyệt (khóa học); khóa Bị từ chối bấm Gửi lại thì về Chờ duyệt (khóa học); Admin Duyệt thì khóa thành Đã đăng, Từ chối bắt buộc có Lý do từ chối; Admin tự đăng thì bỏ qua bước duyệt.
 - **Acceptance criteria:**
-  - Gửi duyệt khóa chưa có Bài học bị từ chối kèm lý do
-  - Gửi lại khóa Bị từ chối đưa khóa về Chờ duyệt (khóa học)
-  - Từ chối không có lý do trả 400 theo trường
-  - Khóa chưa Duyệt không xuất hiện ở danh sách công khai
+  - [x] Gửi duyệt khóa chưa có Bài học bị từ chối kèm lý do — `Submit_CourseWithoutLesson_...`
+  - [x] Gửi lại khóa Bị từ chối đưa khóa về Chờ duyệt (khóa học) — `Reject_ThenResubmit_...`
+  - [x] Từ chối không có lý do trả 400 theo trường — `Reject_WithoutReason_...`
+  - [x] (mở rộng) `packages/api-client/openapi.json` có `/submission`, `/resubmission`, `/approval`, `/rejection`, `/rejections` — sinh từ host test tạm
+  - [ ] Khóa chưa Duyệt không xuất hiện ở danh sách công khai — chưa có danh sách công khai (T31); T29 chỉ đặt trạng thái, T31 phải lọc `Published`
 
 ### T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại
 
@@ -877,6 +879,15 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
   - [ ] Xóa khóa có thumbnail thì ảnh bị xóa khỏi MinIO
   - [ ] Lỗi xóa ảnh không làm hỏng việc xóa khóa
 
+### T103 Lưu lịch sử các Lần từ chối khóa học
+
+- **Epic:** Course · **FR/NFR:** FR-49 · **Phụ thuộc:** T29 · **Thẻ gốc:** T29 (theo yêu cầu của người dùng)
+- **Mô tả:** Mỗi lần Admin Từ chối khóa ghi thêm một Lần từ chối (Lý do từ chối, người từ chối, thời điểm), giữ lại sau khi Gửi lại; Instructor chủ khóa và Admin xem danh sách qua `GET /api/v1/courses/{courseId}/rejections`, mới nhất trước.
+- **Acceptance criteria:**
+  - [x] Từ chối hai lần (có Gửi lại ở giữa) thì còn đủ hai Lần từ chối — `Reject_TwiceWithResubmitBetween_KeepsBothRejectionsNewestFirstAsync`
+  - [x] Instructor khác (không phải chủ khóa) xem lịch sử bị 403 — `Rejections_InstructorOfOtherCourse_...`
+  - [x] Từ chối thất bại (thiếu lý do) không ghi Lần từ chối — `Reject_WithoutReason_...`
+
 ## Đối chiếu FR/NFR → thẻ
 
 | Mã | Thẻ |
@@ -929,7 +940,7 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 | FR-46 | T56, T58 |
 | FR-47 | T61 |
 | FR-48 | T62 |
-| FR-49 | T29, T30, T35 |
+| FR-49 | T29, T30, T35, T103 |
 | FR-50 | T57, T58 |
 | FR-51 | T29, T35 |
 | FR-52 | T48 |

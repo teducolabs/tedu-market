@@ -479,6 +479,11 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,0)")
                         .HasColumnName("price");
 
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("rejection_reason");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -518,6 +523,38 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ux_courses_slug");
 
                     b.ToTable("courses", (string)null);
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Course.CourseRejection", b =>
+                {
+                    b.Property<Guid>("CourseRejectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_rejection_id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTimeOffset>("RejectedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("rejected_at");
+
+                    b.Property<Guid>("RejectedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rejected_by_user_id");
+
+                    b.Property<string>("RejectionReason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("rejection_reason");
+
+                    b.HasKey("CourseRejectionId");
+
+                    b.HasIndex("CourseId", "RejectedAt")
+                        .HasDatabaseName("ix_course_rejections_course_id_rejected_at");
+
+                    b.ToTable("course_rejections", (string)null);
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Course.Lesson", b =>
@@ -903,6 +940,16 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_courses_categories_category_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Course.CourseRejection", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Course.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_course_rejections_courses_course_id");
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Course.Lesson", b =>

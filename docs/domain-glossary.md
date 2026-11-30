@@ -50,6 +50,7 @@ Nơi chốt DUY NHẤT 1 tên cho mỗi khái niệm nghiệp vụ, và là bả
 | Duyệt khóa học | `CourseApproval` | Admin duyệt khóa đang chờ để đăng, hoặc từ chối kèm lý do bắt buộc. | phê duyệt khóa, publish | Chờ duyệt (khóa học), Bị từ chối |
 | Lý do từ chối | `RejectionReason` | Nội dung bắt buộc Admin nhập khi từ chối khóa; Instructor xem được. | ghi chú duyệt, feedback | Bị từ chối |
 | Gửi lại | `Resubmit` | Instructor đưa khóa bị từ chối trở lại trạng thái chờ duyệt. | nộp lại, submit lại | Bị từ chối |
+| Lần từ chối | `CourseRejection` | Bản ghi một lần Admin từ chối khóa (Lý do từ chối, người từ chối, thời điểm); giữ lại sau khi Gửi lại; Instructor chủ khóa và Admin xem được, mới nhất trước. | lịch sử duyệt, log từ chối, rejection log | Bị từ chối, Lý do từ chối, Gửi lại |
 | Bản đã duyệt gần nhất | `LastApprovedVersion` | Phiên bản khóa đã được duyệt; Học viên đã có Enrollment vẫn học bản này khi khóa chờ duyệt lại hoặc bị từ chối. | bản cũ, bản công khai | Enrollment, Chờ duyệt (khóa học) |
 | Duyệt Instructor | `InstructorApproval` | Admin gán role Instructor cho người đã đăng ký; hồ sơ Instructor được tạo. | cấp quyền Instructor, nâng cấp tài khoản | Instructor, Hồ sơ Instructor |
 

@@ -344,6 +344,122 @@
         }
       }
     },
+    "/api/v1/courses/{courseId}/submission": {
+      "post": {
+        "tags": ["Courses"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CourseDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courses/{courseId}/resubmission": {
+      "post": {
+        "tags": ["Courses"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CourseDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courses/{courseId}/approval": {
+      "post": {
+        "tags": ["Courses"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CourseDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courses/{courseId}/rejection": {
+      "post": {
+        "tags": ["Courses"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RejectCourseRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CourseDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courses/{courseId}/rejections": {
+      "get": {
+        "tags": ["Courses"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/CourseRejectionDto" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses/{courseId}/lessons": {
       "get": {
         "tags": ["Courses"],
@@ -601,7 +717,8 @@
           "description",
           "price",
           "status",
-          "thumbnailUrl"
+          "thumbnailUrl",
+          "rejectionReason"
         ],
         "type": "object",
         "properties": {
@@ -624,10 +741,50 @@
             "description": "Giá (đồng, số nguyên).",
             "format": "double"
           },
-          "status": { "type": "string", "description": "Tên trạng thái vòng đời (`Draft`...)." },
+          "status": {
+            "type": "string",
+            "description": "Tên trạng thái vòng đời (`Draft`, `PendingApproval`, `Published`, `Rejected`)."
+          },
           "thumbnailUrl": {
             "type": ["null", "string"],
             "description": "Url ảnh thumbnail; `null` khi chưa có."
+          },
+          "rejectionReason": {
+            "type": ["null", "string"],
+            "description": "Lý do từ chối; `null` khi khóa không ở trạng thái `Rejected`."
+          }
+        }
+      },
+      "CourseRejectionDto": {
+        "required": [
+          "courseRejectionId",
+          "courseId",
+          "rejectionReason",
+          "rejectedByUserId",
+          "rejectedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "courseRejectionId": {
+            "type": "string",
+            "description": "Id Lần từ chối.",
+            "format": "uuid"
+          },
+          "courseId": {
+            "type": "string",
+            "description": "Id Khóa học bị từ chối.",
+            "format": "uuid"
+          },
+          "rejectionReason": { "type": "string", "description": "Lý do từ chối." },
+          "rejectedByUserId": {
+            "type": "string",
+            "description": "Id người dùng Admin đã từ chối.",
+            "format": "uuid"
+          },
+          "rejectedAt": {
+            "type": "string",
+            "description": "Thời điểm từ chối.",
+            "format": "date-time"
           }
         }
       },
@@ -752,6 +909,16 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": ["integer", "string"],
             "format": "int32"
+          }
+        }
+      },
+      "RejectCourseRequest": {
+        "required": ["rejectionReason"],
+        "type": "object",
+        "properties": {
+          "rejectionReason": {
+            "type": ["null", "string"],
+            "description": "Lý do từ chối (bắt buộc, tối đa 1000 ký tự)."
           }
         }
       },

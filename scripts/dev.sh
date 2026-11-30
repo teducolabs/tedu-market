@@ -20,7 +20,9 @@ set +a
 compose=(docker compose --env-file .env.local -f docker-compose.dev.yml)
 
 echo "==> Hạ tầng (PostgreSQL, MinIO, Seq)"
-"${compose[@]}" up -d --wait
+# --wait coi container đã thoát là lỗi, nên chỉ chờ service chạy liên tục; service khởi tạo MinIO chạy riêng.
+"${compose[@]}" up -d --wait postgres minio seq
+"${compose[@]}" up minio-policy --quiet-pull >/dev/null
 
 echo "==> Cài phụ thuộc frontend"
 pnpm install --frozen-lockfile

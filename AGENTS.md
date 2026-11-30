@@ -84,6 +84,15 @@ Task chạm mục [CẦN LÀM RÕ], [CẦN XÁC NHẬN], [ĐỀ XUẤT - CẦN D
 
 Không implement thêm FR hay việc ngoài thẻ hiện tại, dù "tiện làm luôn".
 
+## 12. Cập nhật `openapi.json` (api-client)
+
+Thêm/đổi endpoint hoặc DTO thì sinh lại `packages/api-client/openapi.json` bằng host test tạm, không chờ backend chạy tay và không sửa file sinh bằng tay:
+
+1. Tạo file tạm `backend/tests/TeduMarket.Api.IntegrationTests/TmpOpenApiDump.cs`: test xunit trong `[Collection(PostgresTestGroup.Name)]`, dựng `IdentityTestHost` từ `postgres.CreateDatabaseAsync()`, `GET /openapi/v1.json` rồi ghi vào đường dẫn lấy từ biến môi trường `OPENAPI_OUT`.
+2. Build rồi chạy: `OPENAPI_OUT=<file raw> dotnet test tests/TeduMarket.Api.IntegrationTests --no-build --filter "FullyQualifiedName~TmpOpenApiDump"` (cần Docker cho Postgres).
+3. Xóa khóa `servers` khỏi JSON, ghi vào `packages/api-client/openapi.json`, chạy `npx prettier --write openapi.json` (cùng cách `schema:fetch`), rồi `pnpm generate` để kiểm tra client sinh được.
+4. XÓA `TmpOpenApiDump.cs` trước khi báo xong; không commit file này. Ghi vào thẻ "sinh từ host test tạm".
+
 ## Tài liệu nạp sẵn
 
 @docs/domain-glossary.md

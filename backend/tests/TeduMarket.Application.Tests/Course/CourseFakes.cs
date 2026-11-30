@@ -62,3 +62,10 @@ internal sealed class FakeThumbnailStorage(bool exists = true) : IThumbnailStora
 
     public string GetPublicUrl(string objectKey) => $"https://storage.test/thumbnails/{objectKey}";
 }
+
+internal sealed class FakeCourseRejectionRepository : ICourseRejectionRepository
+{
+    public List<CourseRejection> Added { get; } = [];
+
+    public void Add(CourseRejection rejection) => Added.Add(rejection);
+}

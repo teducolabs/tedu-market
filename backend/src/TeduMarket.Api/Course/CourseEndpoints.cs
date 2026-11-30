@@ -2,15 +2,20 @@ using Mediator;
 using TeduMarket.Api.Common;
 using TeduMarket.Application.Course;
 using TeduMarket.Application.Course.Commands.AddLesson;
+using TeduMarket.Application.Course.Commands.ApproveCourse;
 using TeduMarket.Application.Course.Commands.CreateCourse;
 using TeduMarket.Application.Course.Commands.CreateThumbnailUpload;
 using TeduMarket.Application.Course.Commands.DeleteCourse;
 using TeduMarket.Application.Course.Commands.DeleteLesson;
+using TeduMarket.Application.Course.Commands.RejectCourse;
 using TeduMarket.Application.Course.Commands.ReorderLessons;
+using TeduMarket.Application.Course.Commands.ResubmitCourse;
 using TeduMarket.Application.Course.Commands.SetCourseThumbnail;
 using TeduMarket.Application.Course.Commands.SetLessonPreview;
+using TeduMarket.Application.Course.Commands.SubmitCourse;
 using TeduMarket.Application.Course.Commands.UpdateCourse;
 using TeduMarket.Application.Course.Commands.UpdateLesson;
+using TeduMarket.Application.Course.Queries.ListCourseRejections;
 using TeduMarket.Application.Course.Queries.ListLessons;
 
 namespace TeduMarket.Api.Course;
@@ -54,6 +59,31 @@ public static class CourseEndpoints
         group.MapPut("/{courseId:guid}/thumbnail", async (Guid courseId, SetThumbnailRequest request, IMediator mediator, CancellationToken cancellationToken) =>
                 Results.Ok(await mediator.Send(new SetCourseThumbnailCommand(courseId, request.ObjectKey), cancellationToken)))
             .Produces<CourseDto>()
+            .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
+
+        group.MapPost("/{courseId:guid}/submission", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new SubmitCourseCommand(courseId), cancellationToken)))
+            .Produces<CourseDto>()
+            .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
+
+        group.MapPost("/{courseId:guid}/resubmission", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new ResubmitCourseCommand(courseId), cancellationToken)))
+            .Produces<CourseDto>()
+            .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
+
+        group.MapPost("/{courseId:guid}/approval", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new ApproveCourseCommand(courseId), cancellationToken)))
+            .Produces<CourseDto>()
+            .RequireAuthorization(AuthorizationPolicies.Admin);
+
+        group.MapPost("/{courseId:guid}/rejection", async (Guid courseId, RejectCourseRequest request, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new RejectCourseCommand(courseId, request.RejectionReason), cancellationToken)))
+            .Produces<CourseDto>()
+            .RequireAuthorization(AuthorizationPolicies.Admin);
+
+        group.MapGet("/{courseId:guid}/rejections", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new ListCourseRejectionsQuery(courseId), cancellationToken)))
+            .Produces<IReadOnlyList<CourseRejectionDto>>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
         group.MapGet("/{courseId:guid}/lessons", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
@@ -123,3 +153,6 @@ public sealed record ThumbnailUploadRequest(string? ContentType, long? ContentLe
 
 /// <param name="ObjectKey">Khóa ảnh do <c>thumbnail-upload</c> trả về, ảnh đã tải lên xong (bắt buộc).</param>
 public sealed record SetThumbnailRequest(string? ObjectKey);
+
+/// <param name="RejectionReason">Lý do từ chối (bắt buộc, tối đa 1000 ký tự).</param>
+public sealed record RejectCourseRequest(string? RejectionReason);
