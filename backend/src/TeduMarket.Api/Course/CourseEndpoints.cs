@@ -17,9 +17,11 @@ using TeduMarket.Application.Course.Commands.SetLessonPreview;
 using TeduMarket.Application.Course.Commands.SubmitCourse;
 using TeduMarket.Application.Course.Commands.UpdateCourse;
 using TeduMarket.Application.Course.Commands.UpdateLesson;
+using TeduMarket.Application.Course.Queries.GetCourse;
 using TeduMarket.Application.Course.Queries.GetPublishedCourse;
 using TeduMarket.Application.Course.Queries.ListCourseRejections;
 using TeduMarket.Application.Course.Queries.ListLessons;
+using TeduMarket.Application.Course.Queries.ListManagedCourses;
 using TeduMarket.Application.Course.Queries.ListPublishedCourses;
 
 namespace TeduMarket.Api.Course;
@@ -49,6 +51,11 @@ public static class CourseEndpoints
             .Produces<PublishedCourseDetailDto>()
             .AllowAnonymous()
             .CacheOutput(ApiPolicies.CatalogCachePolicy);
+
+        group.MapGet("/{courseId:guid}", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new GetCourseQuery(courseId), cancellationToken)))
+            .Produces<CourseDto>()
+            .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
         group.MapPost("/", async (CreateCourseRequest request, IMediator mediator, CancellationToken cancellationToken) =>
             {
@@ -173,6 +180,14 @@ public static class CourseEndpoints
                 await cacheStore.EvictByTagAsync(ApiPolicies.CatalogCacheTag, cancellationToken);
                 return Results.NoContent();
             })
+            .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
+
+        var managed = api.MapGroup("/managed-courses").WithTags("Courses");
+
+        managed.MapGet("/", async (int? pageNumber, int? pageSize, string? status, string? q, string? sort, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(
+                    new ListManagedCoursesQuery(pageNumber ?? 1, pageSize ?? ListManagedCoursesQuery.DefaultPageSize, status, q, sort ?? ManagedCourseSorts.Newest), cancellationToken)))
+            .Produces<PagedResult<ManagedCourseSummaryDto>>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
         return api;

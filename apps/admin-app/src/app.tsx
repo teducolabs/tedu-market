@@ -1,7 +1,14 @@
 import { Toaster } from '@tedu-market/ui';
 import type { UserManager } from 'oidc-client-ts';
 import { AuthProvider } from 'react-oidc-context';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { useMemo } from 'react';
+import {
+  Navigate,
+  Route,
+  RouterProvider,
+  createBrowserRouter,
+  createRoutesFromElements,
+} from 'react-router';
 import { AuthenticatedLayout } from './components/authenticated-layout';
 import { ErrorBoundary } from './components/error-boundary';
 import { AUTH_CALLBACK_PATH, SIGN_IN_PATH } from './lib/auth/auth-settings';
@@ -9,6 +16,8 @@ import { SIDEBAR_ITEMS } from './lib/sidebar-items';
 import { AuthCallbackPage } from './routes/auth-callback-page';
 import { CategoriesPage } from './routes/categories-page';
 import { ChangePasswordPage } from './routes/change-password-page';
+import { CourseFormPage } from './routes/course-form-page';
+import { CoursesPage } from './routes/courses-page';
 import { InstructorProfilePage } from './routes/instructor-profile-page';
 import { InstructorProfileEditPage } from './routes/instructor-profile-edit-page';
 import { InstructorsPage } from './routes/instructors-page';
@@ -24,35 +33,44 @@ function keepRouterInControl(): void {
   // Cố ý để trống: thư viện vẫn giữ nguyên URL callback cho tới khi AuthCallbackPage điều hướng.
 }
 
+/** Router dữ liệu (không phải `BrowserRouter`) để form dùng được `useBlocker` hỏi khi rời trang chưa lưu. */
+function createAppRouter() {
+  return createBrowserRouter(
+    createRoutesFromElements(
+      <>
+        <Route path={SIGN_IN_PATH} element={<SignInPage />} />
+        <Route path={AUTH_CALLBACK_PATH} element={<AuthCallbackPage />} />
+        <Route element={<AuthenticatedLayout />}>
+          <Route index element={<Navigate to="/revenue" replace />} />
+          <Route path="/change-password" element={<ChangePasswordPage />} />
+          <Route path="/instructor-profile" element={<InstructorProfilePage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/courses" element={<CoursesPage />} />
+          <Route path="/courses/new" element={<CourseFormPage />} />
+          <Route path="/courses/:courseId" element={<CourseFormPage />} />
+          <Route path="/instructors" element={<InstructorsPage />} />
+          <Route path="/instructors/:instructorProfileId" element={<InstructorProfileEditPage />} />
+          {SIDEBAR_ITEMS.filter(
+            (item) =>
+              item.path !== '/instructors' &&
+              item.path !== '/instructor-profile' &&
+              item.path !== '/categories' &&
+              item.path !== '/courses',
+          ).map((item) => (
+            <Route key={item.path} path={item.path} element={<PlaceholderPage />} />
+          ))}
+        </Route>
+      </>,
+    ),
+  );
+}
+
 export function App({ userManager }: AppProps) {
+  const router = useMemo(createAppRouter, []);
   return (
     <ErrorBoundary>
       <AuthProvider userManager={userManager} onSigninCallback={keepRouterInControl}>
-        <BrowserRouter>
-          <Routes>
-            <Route path={SIGN_IN_PATH} element={<SignInPage />} />
-            <Route path={AUTH_CALLBACK_PATH} element={<AuthCallbackPage />} />
-            <Route element={<AuthenticatedLayout />}>
-              <Route index element={<Navigate to="/revenue" replace />} />
-              <Route path="/change-password" element={<ChangePasswordPage />} />
-              <Route path="/instructor-profile" element={<InstructorProfilePage />} />
-              <Route path="/categories" element={<CategoriesPage />} />
-              <Route path="/instructors" element={<InstructorsPage />} />
-              <Route
-                path="/instructors/:instructorProfileId"
-                element={<InstructorProfileEditPage />}
-              />
-              {SIDEBAR_ITEMS.filter(
-                (item) =>
-                  item.path !== '/instructors' &&
-                  item.path !== '/instructor-profile' &&
-                  item.path !== '/categories',
-              ).map((item) => (
-                <Route key={item.path} path={item.path} element={<PlaceholderPage />} />
-              ))}
-            </Route>
-          </Routes>
-        </BrowserRouter>
+        <RouterProvider router={router} />
         <Toaster />
       </AuthProvider>
     </ErrorBoundary>

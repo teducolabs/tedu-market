@@ -46,15 +46,17 @@ export type SaveProfileResult =
   | { isSuccess: false; fieldErrors: InstructorProfileFieldErrors; message: string | null };
 
 export const USERS_PAGE_SIZE = 20;
+export const USERS_MAX_PAGE_SIZE = 100;
 const GENERIC_SAVE_ERROR = 'Có sự cố khi lưu hồ sơ. Bạn thử lại sau ít phút.';
 
 /** Gọi `GET /api/v1/users` (Admin): danh sách người dùng, lọc theo vai trò, 20 dòng mỗi trang. */
 export async function listUsers(
   role: UserRoleFilter | null,
   pageNumber: number,
+  pageSize: number = USERS_PAGE_SIZE,
 ): Promise<LoadResult<UserPage>> {
   const { data, response } = await getApiV1Users({
-    query: { pageNumber, pageSize: USERS_PAGE_SIZE, ...(role === null ? {} : { role }) },
+    query: { pageNumber, pageSize, ...(role === null ? {} : { role }) },
   });
   if (response?.ok !== true || data === undefined) {
     return { isSuccess: false };

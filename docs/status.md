@@ -68,17 +68,17 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 - [x] T26 Khóa học: tạo/sửa ở trạng thái Chưa đăng, kiểm tra sở hữu, chặn xóa Hồ sơ Instructor còn khóa — epic: Course; phụ thuộc: T21, T22, T25
 - [x] T27 Bài học: thêm, sửa, xóa, sắp xếp lại, đánh dấu Xem thử — epic: Course; phụ thuộc: T26
 - [x] T28 Thumbnail khóa học: MinIO, presigned URL — epic: Course; phụ thuộc: T03, T26
-- [~] T29 Vòng đời duyệt khóa học: Gửi duyệt, Gửi lại, Duyệt, Từ chối kèm Lý do từ chối, Admin đăng không cần duyệt — epic: Course; phụ thuộc: T27
-- [~] T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại — epic: Course; phụ thuộc: T29
-- [~] T31 Truy vấn công khai: danh sách, lọc Category, sắp xếp, chi tiết kèm Hồ sơ Instructor (Dapper) — epic: Course; phụ thuộc: T06, T22, T30
-- [~] T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp — epic: Course; phụ thuộc: T31
-- [ ] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
+- [x] T29 Vòng đời duyệt khóa học: Gửi duyệt, Gửi lại, Duyệt, Từ chối kèm Lý do từ chối, Admin đăng không cần duyệt — epic: Course; phụ thuộc: T27
+- [x] T30 LastApprovedVersion (snapshot JSONB) và sửa khóa Đã đăng phải duyệt lại — epic: Course; phụ thuộc: T29
+- [x] T31 Truy vấn công khai: danh sách, lọc Category, sắp xếp, chi tiết kèm Hồ sơ Instructor (Dapper) — epic: Course; phụ thuộc: T06, T22, T30
+- [x] T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp — epic: Course; phụ thuộc: T31
+- [~] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
 - [ ] T34 App quản trị: Bài học (thêm/sửa/xóa, kéo thả, Xem thử) — epic: Course; phụ thuộc: T27, T33
 - [ ] T35 App quản trị: luồng duyệt khóa học (Gửi duyệt, badge trạng thái, banner Lý do từ chối, Gửi lại, hàng đợi Duyệt/Từ chối) — epic: Course; phụ thuộc: T20, T29, T34
 - [ ] T36 Web học viên: Danh sách khóa học (lọc, sắp xếp, tìm kiếm) — epic: Course; phụ thuộc: T08, T09, T32
 - [ ] T37 Web học viên: Chi tiết khóa học (SEO, nhãn Xem thử) — epic: Course; phụ thuộc: T09, T31
-- [~] T80 Tìm kiếm theo tiền tố và xếp hạng theo độ liên quan — epic: Course; phụ thuộc: T32
-- [~] T81 Sửa lỗi `dotnet format` (IDE1006) ở code Thumbnail — epic: Course; phụ thuộc: T28
+- [x] T80 Tìm kiếm theo tiền tố và xếp hạng theo độ liên quan — epic: Course; phụ thuộc: T32
+- [x] T81 Sửa lỗi `dotnet format` (IDE1006) ở code Thumbnail — epic: Course; phụ thuộc: T28
 
 ### Phase 4 — Video: tải lên và xử lý
 
@@ -447,10 +447,14 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 ### T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng)
 
 - **Epic:** Course · **FR/NFR:** FR-19, FR-22, FR-23, NFR-23 · **Phụ thuộc:** T20, T26, T28, T30
-- **Mô tả:** Danh sách khóa theo vai trò, form chia nhóm, nút Lưu dính đáy, chọn thumbnail, modal cảnh báo khi sửa khóa Đã đăng.
+- **Mô tả:** Danh sách khóa theo vai trò, form chia nhóm, nút Lưu dính đáy, chọn thumbnail, modal cảnh báo khi sửa khóa Đã đăng. Backend chưa có API đọc quản trị nên thẻ gồm cả `GET /api/v1/managed-courses` và `GET /api/v1/courses/{courseId}` ([log](decision-logs/2026-11-30-api-doc-khoa-hoc-cho-app-quan-tri.md), `Proposed`).
 - **Acceptance criteria:**
-  - Instructor chỉ thấy khóa của mình; khóa mới Chưa đăng
-  - Sửa khóa Đã đăng hiện modal nêu hệ quả rồi mới lưu
+  - [x] Instructor chỉ thấy khóa của mình; khóa mới Chưa đăng — integration `Course/ManagedCourseTests.cs` (`List_Instructor_ReturnsOnlyOwnCoursesInEveryStatusAsync`, `List_Admin_ReturnsEveryInstructorCourseNewestFirstWithPagingAsync`, `List_InstructorSeesRejectedAndPendingCoursesThatPublicListHidesAsync`, `List_StudentOrGuest_IsRejectedAsync`, `Get_OtherInstructor_ReturnsForbiddenAsync`...); unit `ManagedCourseQueryTests` (Instructor chưa có hồ sơ → rỗng, không rơi về mọi khóa); khóa mới Chưa đăng: `Create_Instructor_ReturnsDraftOwnedByOwnProfileAndPersistsItAsync` (T26) và e2e `admin-app-courses.spec.ts` (danh sách hiện "Chưa đăng" ngay sau Lưu); UI `courses-page.test.tsx`, `course-form-page.test.tsx`, `course-api.test.ts`
+  - [x] Sửa khóa Đã đăng hiện modal nêu hệ quả rồi mới lưu — `course-form-page.test.tsx` (Instructor: "Khóa sẽ ẩn với Khách cho đến khi Admin duyệt...", chưa gọi API trước khi xác nhận, "Quay lại" không lưu; Admin: "không cần duyệt lại" theo FR-22) và e2e `admin-app-courses.spec.ts`
+  - [x] (mở rộng) Chọn thumbnail: kiểm tra JPEG/PNG/WebP ≤ 2 MB ngay khi chọn, tải thẳng lên MinIO bằng URL ký sẵn rồi gắn khóa — `course-api.test.ts` (`uploadThumbnail`, `validateThumbnailFile`), `course-form-page.test.tsx`; chưa chạy với MinIO thật (T101)
+  - [x] (mở rộng) `packages/api-client/openapi.json` có `/api/v1/managed-courses` và `GET /api/v1/courses/{courseId}` — sinh từ host test tạm
+  - [x] (mở rộng) Bảng theo ux.md mục 5: sắp xếp theo cột, tìm theo Tiêu đề khóa học, lọc Trạng thái, "Xóa bộ lọc" khi rỗng — integration `ManagedCourseTests` (`List_FilterByStatus_...`, `List_SearchByTitle_MatchesContainedTextIgnoringCaseAndDiacriticsAndWildcardsAsync`, `List_LikeWildcardsInSearchText_AreLiteralNotPatternsAsync`, `List_SortByColumn_OrdersRowsAsync`, `List_UnknownStatusOrSort_ReturnsBadRequestAsync`); unit `ManagedCourseQueryTests`; UI `courses-page.test.tsx`; e2e `admin-app-courses.spec.ts`
+  - [x] (mở rộng) Form kiểm tra khi rời ô và hỏi khi rời trang chưa lưu kể cả điều hướng trong app (`useBlocker`, App chuyển sang router dữ liệu) — `course-form-page.test.tsx`, e2e `admin-app-courses.spec.ts`; ô chọn Instructor của Admin đọc trang 100 dòng
 
 ### T34 App quản trị: Bài học (thêm/sửa/xóa, kéo thả, Xem thử)
 

@@ -39,7 +39,7 @@ Sidebar trái; mục hiển thị theo vai trò (API vẫn kiểm quyền, FR-05
 | Mục sidebar | Vai trò | Màn hình con | FR |
 |---|---|---|---|
 | Doanh thu | Admin, Instructor | Doanh thu theo Instructor và khoảng thời gian; Instructor chỉ thấy của mình kèm Khoản chia và Số dư | FR-25 |
-| Khóa học | Admin, Instructor (của mình) | Danh sách; Sửa khóa (thông tin, giá, thumbnail); Bài học (thêm/sửa/xóa/sắp xếp, upload Video, đánh dấu Xem thử); Gửi duyệt; Gửi lại | FR-19–FR-23, FR-35, FR-45, FR-21, FR-51 |
+| Khóa học | Admin, Instructor (của mình) | Danh sách `/courses` (bảng Tiêu đề, Instructor (chỉ Admin), Category, Giá, Trạng thái, Cập nhật; bấm tiêu đề cột Tiêu đề/Giá/Trạng thái/Cập nhật để sắp xếp tăng → giảm → mặc định; ô tìm theo Tiêu đề khóa học và lọc Trạng thái phía trên, lọc ra rỗng thì "Xóa bộ lọc"; 20 dòng/trang); Tạo `/courses/new` và Sửa `/courses/:courseId` bằng form chia nhóm Thông tin, Giá, Thumbnail (Admin chọn Instructor chủ khóa khi tạo; Giá chỉ nhận số, hiện phân cách nghìn; sửa khóa Đã đăng hiện modal nêu hệ quả; Thumbnail kiểm tra JPEG/PNG/WebP ≤ 2 MB ngay khi chọn; ô bắt buộc kiểm tra khi rời ô; rời form đang có thay đổi chưa lưu, kể cả bằng điều hướng trong app, thì hiện modal "Rời trang mà chưa lưu?"); Bài học (thêm/sửa/xóa/sắp xếp, upload Video, đánh dấu Xem thử); Gửi duyệt; Gửi lại | FR-19–FR-23, FR-35, FR-45, FR-21, FR-51 |
 | Hồ sơ Instructor | Instructor (của mình) | Sửa hồ sơ | FR-43 |
 | Duyệt khóa học | Admin | Hàng đợi Chờ duyệt (khóa học); Duyệt / Từ chối + Lý do từ chối | FR-36, FR-49 |
 | Đơn | Admin | Danh sách, chi tiết, Xử lý đơn | FR-24, FR-33 |

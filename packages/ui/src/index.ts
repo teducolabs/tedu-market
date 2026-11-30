@@ -4,7 +4,7 @@ export { Banner } from './components/banner';
 export { Button, type ButtonProps } from './components/button';
 export { ConfirmDialog, type ConfirmDialogProps } from './components/dialog';
 export { EmptyState, type EmptyStateKind, type EmptyStateProps } from './components/empty-state';
-export { FormField, Input, type FormFieldProps } from './components/form-field';
+export { FormField, Input, Select, Textarea, type FormFieldProps } from './components/form-field';
 export { DelayedSkeleton, Skeleton, SKELETON_DELAY_MS } from './components/skeleton';
 export {
   STATUS_BADGE_STATUSES,

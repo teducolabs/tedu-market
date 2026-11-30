@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FormField, Input } from './form-field';
+import { FormField, Input, Select, Textarea } from './form-field';
 
 describe('FormField', () => {
   it('links the label to the input and writes "(bắt buộc)" for required fields', () => {
@@ -38,5 +38,29 @@ describe('FormField', () => {
     const input = screen.getByLabelText('Tên');
     expect(input).toHaveAttribute('aria-invalid', 'false');
     expect(input).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('renders Textarea and Select with label, required mark and invalid state', () => {
+    // Arrange / Act
+    render(
+      <>
+        <FormField label="Mô tả" error="Mô tả quá dài.">
+          {(control) => <Textarea {...control} />}
+        </FormField>
+        <FormField label="Category" isRequired>
+          {(control) => (
+            <Select {...control}>
+              <option value="">Chọn</option>
+            </Select>
+          )}
+        </FormField>
+      </>,
+    );
+
+    // Assert
+    expect(screen.getByLabelText('Mô tả')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Mô tả')).toHaveAccessibleDescription('Mô tả quá dài.');
+    expect(screen.getByLabelText(/Category/)).toBeRequired();
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
   });
 });

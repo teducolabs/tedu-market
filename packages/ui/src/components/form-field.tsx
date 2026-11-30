@@ -1,7 +1,13 @@
 'use client';
 
 import { AlertCircle } from 'lucide-react';
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { cn } from '../lib/cn';
 
 interface FieldControlProps {
@@ -67,6 +73,30 @@ export function FormField({ label, isRequired = false, error, hint, children }: 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
+      className={cn(
+        'min-h-11 w-full rounded-lg border border-border-input bg-card px-3 text-base text-text md:min-h-9 aria-[invalid=true]:border-error',
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={cn(
+        'min-h-24 w-full rounded-lg border border-border-input bg-card px-3 py-2 text-base text-text aria-[invalid=true]:border-error',
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
       className={cn(
         'min-h-11 w-full rounded-lg border border-border-input bg-card px-3 text-base text-text md:min-h-9 aria-[invalid=true]:border-error',
         className,

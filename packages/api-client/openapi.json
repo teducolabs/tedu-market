@@ -302,6 +302,25 @@
       }
     },
     "/api/v1/courses/{courseId}": {
+      "get": {
+        "tags": ["Courses"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CourseDto" } }
+            }
+          }
+        }
+      },
       "put": {
         "tags": ["Courses"],
         "parameters": [
@@ -679,6 +698,44 @@
         }
       }
     },
+    "/api/v1/managed-courses": {
+      "get": {
+        "tags": ["Courses"],
+        "parameters": [
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          },
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PagedResultOfManagedCourseSummaryDto" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/samples": {
       "post": {
         "tags": ["Sample"],
@@ -941,6 +998,83 @@
           "lessonTitle": {
             "type": ["null", "string"],
             "description": "Tiêu đề bài học (bắt buộc, tối đa 200 ký tự)."
+          }
+        }
+      },
+      "ManagedCourseSummaryDto": {
+        "required": [
+          "courseId",
+          "title",
+          "slug",
+          "price",
+          "status",
+          "thumbnailUrl",
+          "categoryId",
+          "categoryName",
+          "instructorProfileId",
+          "instructorDisplayName",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "courseId": { "type": "string", "description": "Id Khóa học.", "format": "uuid" },
+          "title": { "type": "string", "description": "Tiêu đề khóa học." },
+          "slug": { "type": "string", "description": "Slug khóa học." },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "description": "Giá niêm yết.",
+            "format": "double"
+          },
+          "status": {
+            "type": "string",
+            "description": "Tên trạng thái vòng đời (`Draft`, `PendingApproval`, `Published`, `Rejected`)."
+          },
+          "thumbnailUrl": {
+            "type": ["null", "string"],
+            "description": "Url thumbnail; `null` khi chưa có."
+          },
+          "categoryId": { "type": "string", "description": "Id Category.", "format": "uuid" },
+          "categoryName": { "type": "string", "description": "Tên Category." },
+          "instructorProfileId": {
+            "type": "string",
+            "description": "Id Hồ sơ Instructor sở hữu khóa.",
+            "format": "uuid"
+          },
+          "instructorDisplayName": {
+            "type": ["null", "string"],
+            "description": "Tên hiển thị của Instructor; `null` khi chưa cập nhật lần nào."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Lần sửa gần nhất; chưa sửa lần nào thì là lúc tạo.",
+            "format": "date-time"
+          }
+        },
+        "description": "Dòng của danh sách Khóa học trong App quản trị; đọc từ bản mới nhất của khóa, mọi trạng thái."
+      },
+      "PagedResultOfManagedCourseSummaryDto": {
+        "required": ["items", "pageNumber", "pageSize", "totalCount"],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ManagedCourseSummaryDto" }
+          },
+          "pageNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
           }
         }
       },
