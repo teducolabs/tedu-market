@@ -13,6 +13,7 @@ import {
 } from '@tedu-market/ui';
 import { useEffect, useRef, useState, type ChangeEvent, type SyntheticEvent } from 'react';
 import { useBlocker, useNavigate, useOutletContext, useParams } from 'react-router';
+import { CourseSubmissionPanel } from '../components/course-submission-panel';
 import { listCategories, type CategoryItem } from '../lib/categories/category-api';
 import {
   createCourse,
@@ -442,6 +443,19 @@ export function CourseFormPage() {
       <h1 className="text-2xl font-semibold text-text">
         {isEditing ? 'Sửa khóa học' : 'Tạo khóa học'}
       </h1>
+      {state.kind === 'Success' && state.course !== null ? (
+        <CourseSubmissionPanel
+          course={state.course}
+          role={role}
+          isDirty={isDirty}
+          onCourseChanged={(changed) => {
+            setState({ ...state, course: changed });
+          }}
+          onStale={() => {
+            setReloadCount((count) => count + 1);
+          }}
+        />
+      ) : null}
       {renderBody()}
       <ConfirmDialog
         isOpen={blocker.state === 'blocked'}

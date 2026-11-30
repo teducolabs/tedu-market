@@ -1,6 +1,7 @@
 'use client';
 
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import type { ReactNode } from 'react';
 import { Button } from './button';
 
 export interface ConfirmDialogProps {
@@ -16,6 +17,8 @@ export interface ConfirmDialogProps {
   isDangerous?: boolean;
   isSubmitting?: boolean;
   onConfirm: () => void;
+  /** Trường nhập 1 ô bắt buộc (ví dụ Lý do từ chối), đặt giữa phần mô tả và nút. */
+  children?: ReactNode;
 }
 
 /** Modal xác nhận (ux.md mục 5): Esc và bấm nền đóng, trừ khi đang gửi; Radix giữ focus và trả focus. */
@@ -29,6 +32,7 @@ export function ConfirmDialog({
   isDangerous = false,
   isSubmitting = false,
   onConfirm,
+  children,
 }: ConfirmDialogProps) {
   const guardClose = (event: Event) => {
     if (isSubmitting) event.preventDefault();
@@ -54,6 +58,7 @@ export function ConfirmDialog({
           <DialogPrimitive.Description className="mt-2 text-sm text-text-muted">
             {description}
           </DialogPrimitive.Description>
+          {children === undefined ? null : <div className="mt-4">{children}</div>}
           <div className="mt-6 flex justify-end gap-3">
             <Button
               tone="secondary"

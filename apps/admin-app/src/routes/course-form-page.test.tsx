@@ -12,6 +12,12 @@ import {
   uploadThumbnail,
   type CourseItem,
 } from '../lib/courses/course-api';
+import {
+  listCourseRejections,
+  resubmitCourse,
+  submitCourse,
+} from '../lib/courses/course-approval-api';
+import { listLessons } from '../lib/lessons/lesson-api';
 import type { AdminAppRole } from '../lib/sidebar-items';
 import { CourseFormPage } from './course-form-page';
 
@@ -24,11 +30,20 @@ vi.mock('../lib/courses/course-api', async (importOriginal) => ({
   uploadThumbnail: vi.fn(),
   listInstructorOptions: vi.fn(),
 }));
+vi.mock('../lib/courses/course-approval-api', () => ({
+  submitCourse: vi.fn(),
+  resubmitCourse: vi.fn(),
+  listCourseRejections: vi.fn(),
+}));
+vi.mock('../lib/lessons/lesson-api', () => ({ listLessons: vi.fn() }));
 vi.mock('@tedu-market/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tedu-market/ui')>()),
   showSuccessToast: vi.fn(),
   showErrorToast: vi.fn(),
 }));
+
+// Test đầu file gánh cả thời gian nạp module (jsdom, Radix, react-router) nên chậm khi cả bộ test chạy song song.
+vi.setConfig({ testTimeout: 15_000 });
 
 const savedCourse: CourseItem = {
   courseId: 'c1',
@@ -39,6 +54,7 @@ const savedCourse: CourseItem = {
   price: 499000,
   status: 'Draft',
   thumbnailUrl: null,
+  rejectionReason: null,
 };
 
 const renderPage = (path: string, role: AdminAppRole = 'Instructor') =>
@@ -61,14 +77,18 @@ const renderPage = (path: string, role: AdminAppRole = 'Instructor') =>
   );
 
 const fillRequired = async () => {
-  await userEvent.type(await screen.findByLabelText(/Tiêu đề khóa học/), 'C# cơ bản');
-  await userEvent.selectOptions(screen.getByLabelText(/Category/), 'cat1');
-  await userEvent.type(screen.getByLabelText(/Giá/), '1200000');
+  // Không chờ giữa các phím: gõ từng ký tự có độ trễ làm test quá 5 giây khi cả bộ test chạy song song.
+  const user = userEvent.setup({ delay: null });
+  await user.type(await screen.findByLabelText(/Tiêu đề khóa học/), 'C# cơ bản');
+  await user.selectOptions(screen.getByLabelText(/Category/), 'cat1');
+  await user.type(screen.getByLabelText(/Giá/), '1200000');
 };
 
 describe('CourseFormPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(listLessons).mockResolvedValue({ isSuccess: true, value: [] });
+    vi.mocked(listCourseRejections).mockResolvedValue({ isSuccess: true, value: [] });
     vi.mocked(listCategories).mockResolvedValue({
       isSuccess: true,
       value: [
@@ -466,5 +486,58 @@ describe('CourseFormPage', () => {
     // Assert
     expect(await screen.findByText('Danh sách')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('submits a Draft course for approval from the edit form and shows it as waiting for Admin', async () => {
+    // Arrange
+    vi.mocked(getCourse).mockResolvedValue({ isSuccess: true, value: savedCourse });
+    vi.mocked(listLessons).mockResolvedValue({
+      isSuccess: true,
+      value: [
+        { lessonId: 'l1', courseId: 'c1', lessonTitle: 'Bài 1', lessonOrder: 1, isPreview: false },
+      ],
+    });
+    vi.mocked(submitCourse).mockResolvedValue({
+      isSuccess: true,
+      course: { ...savedCourse, status: 'PendingApproval' },
+    });
+    renderPage('/courses/c1');
+    const button = await screen.findByRole('button', { name: 'Gửi duyệt' });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+
+    // Act
+    await userEvent.click(button);
+
+    // Assert
+    expect(submitCourse).toHaveBeenCalledWith('c1');
+    expect(
+      await screen.findByText('Admin sẽ duyệt khóa này. Bạn không cần làm gì thêm.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gửi duyệt' })).not.toBeInTheDocument();
+  });
+
+  it('shows the Lý do từ chối banner of a Rejected course and resubmits it', async () => {
+    // Arrange
+    vi.mocked(getCourse).mockResolvedValue({
+      isSuccess: true,
+      value: { ...savedCourse, status: 'Rejected', rejectionReason: 'Thiếu mô tả' },
+    });
+    vi.mocked(resubmitCourse).mockResolvedValue({
+      isSuccess: true,
+      course: { ...savedCourse, status: 'PendingApproval' },
+    });
+    renderPage('/courses/c1');
+    expect(await screen.findByText(/Lý do từ chối: Thiếu mô tả/)).toBeInTheDocument();
+
+    // Act
+    await userEvent.click(screen.getByRole('button', { name: 'Gửi lại' }));
+
+    // Assert
+    expect(resubmitCourse).toHaveBeenCalledWith('c1');
+    expect(
+      await screen.findByText('Admin sẽ duyệt khóa này. Bạn không cần làm gì thêm.'),
+    ).toBeInTheDocument();
   });
 });

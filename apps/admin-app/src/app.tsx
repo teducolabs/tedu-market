@@ -16,6 +16,8 @@ import { SIDEBAR_ITEMS } from './lib/sidebar-items';
 import { AuthCallbackPage } from './routes/auth-callback-page';
 import { CategoriesPage } from './routes/categories-page';
 import { ChangePasswordPage } from './routes/change-password-page';
+import { CourseApprovalDetailPage } from './routes/course-approval-detail-page';
+import { CourseApprovalsPage } from './routes/course-approvals-page';
 import { CourseFormPage } from './routes/course-form-page';
 import { CoursesPage } from './routes/courses-page';
 import { LessonsPage } from './routes/lessons-page';
@@ -50,6 +52,8 @@ function createAppRouter() {
           <Route path="/courses/new" element={<CourseFormPage />} />
           <Route path="/courses/:courseId" element={<CourseFormPage />} />
           <Route path="/courses/:courseId/lessons" element={<LessonsPage />} />
+          <Route path="/course-approvals" element={<CourseApprovalsPage />} />
+          <Route path="/course-approvals/:courseId" element={<CourseApprovalDetailPage />} />
           <Route path="/instructors" element={<InstructorsPage />} />
           <Route path="/instructors/:instructorProfileId" element={<InstructorProfileEditPage />} />
           {SIDEBAR_ITEMS.filter(
@@ -57,7 +61,8 @@ function createAppRouter() {
               item.path !== '/instructors' &&
               item.path !== '/instructor-profile' &&
               item.path !== '/categories' &&
-              item.path !== '/courses',
+              item.path !== '/courses' &&
+              item.path !== '/course-approvals',
           ).map((item) => (
             <Route key={item.path} path={item.path} element={<PlaceholderPage />} />
           ))}

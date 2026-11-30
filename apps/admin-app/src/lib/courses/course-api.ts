@@ -33,6 +33,8 @@ export interface CourseItem {
   price: number;
   status: CourseStatus;
   thumbnailUrl: string | null;
+  /** Lý do từ chối mới nhất; chỉ có khi khóa Bị từ chối. */
+  rejectionReason: string | null;
 }
 
 export interface CourseInput {
@@ -95,7 +97,7 @@ const GENERIC_SAVE_ERROR = 'Có sự cố khi lưu Khóa học. Bạn thử lạ
 const THUMBNAIL_FORMAT_MESSAGE = 'Chỉ nhận ảnh JPEG, PNG hoặc WebP, tối đa 2 MB.';
 const THUMBNAIL_ERROR_MESSAGE = 'Không thể tải ảnh lên. Bạn thử lại sau ít phút.';
 
-function toCourseItem(dto: CourseDto): CourseItem {
+export function toCourseItem(dto: CourseDto): CourseItem {
   return {
     courseId: dto.courseId,
     instructorProfileId: dto.instructorProfileId,
@@ -105,6 +107,7 @@ function toCourseItem(dto: CourseDto): CourseItem {
     price: Number(dto.price),
     status: dto.status as CourseStatus,
     thumbnailUrl: dto.thumbnailUrl ?? null,
+    rejectionReason: dto.rejectionReason ?? null,
   };
 }
 

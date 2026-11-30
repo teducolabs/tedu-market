@@ -74,7 +74,7 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 - [x] T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp — epic: Course; phụ thuộc: T31
 - [x] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
 - [x] T34 App quản trị: Bài học (thêm/sửa/xóa, kéo thả, Xem thử) — epic: Course; phụ thuộc: T27, T33
-- [ ] T35 App quản trị: luồng duyệt khóa học (Gửi duyệt, badge trạng thái, banner Lý do từ chối, Gửi lại, hàng đợi Duyệt/Từ chối) — epic: Course; phụ thuộc: T20, T29, T34
+- [x] T35 App quản trị: luồng duyệt khóa học (Gửi duyệt, badge trạng thái, banner Lý do từ chối, Gửi lại, hàng đợi Duyệt/Từ chối) — epic: Course; phụ thuộc: T20, T29, T34
 - [ ] T36 Web học viên: Danh sách khóa học (lọc, sắp xếp, tìm kiếm) — epic: Course; phụ thuộc: T08, T09, T32
 - [ ] T37 Web học viên: Chi tiết khóa học (SEO, nhãn Xem thử) — epic: Course; phụ thuộc: T09, T31
 - [x] T80 Tìm kiếm theo tiền tố và xếp hạng theo độ liên quan — epic: Course; phụ thuộc: T32
@@ -471,10 +471,13 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Course · **FR/NFR:** FR-21, FR-36, FR-49, FR-51 · **Phụ thuộc:** T20, T29, T34
 - **Mô tả:** Phía Instructor: checklist trước Gửi duyệt, badge Chưa đăng/Chờ duyệt (khóa học)/Đã đăng/Bị từ chối, banner Lý do từ chối kèm nút Gửi lại. Phía Admin: màn hình hàng đợi Chờ duyệt (khóa học), xem đủ khóa và Bài học, modal Từ chối bắt buộc Lý do từ chối.
 - **Acceptance criteria:**
-  - Khóa chưa có Bài học hiện lý do chưa Gửi duyệt được
-  - Khóa Bị từ chối hiện banner Lý do từ chối và nút Gửi lại
-  - Từ chối để trống lý do hiện lỗi dưới ô, modal không đóng
-  - Khóa đã được Admin khác xử lý hiện toast lỗi và làm mới hàng
+  - [x] Khóa chưa có Bài học hiện lý do chưa Gửi duyệt được — UI `course-submission-panel.test.tsx` (`explains why a Draft course without lessons cannot be submitted...`, `shows the no-lesson reason when the server rejects with COURSE_HAS_NO_LESSON`, `Gửi duyệt` khóa khi form chưa lưu, Admin đăng ngay); `course-form-page.test.tsx`; unit `course-approval-api.test.ts`; e2e `admin-app-course-approval.spec.ts` (`submits a Draft course...`)
+  - [x] Khóa Bị từ chối hiện banner Lý do từ chối và nút Gửi lại — `course-submission-panel.test.tsx` (`shows the Rejected banner...`), `course-form-page.test.tsx` (`shows the Lý do từ chối banner of a Rejected course and resubmits it`); e2e `shows the Lý do từ chối banner of a Rejected course and resubmits it`
+  - [x] Từ chối để trống lý do hiện lỗi dưới ô, modal không đóng — `course-approvals-page.test.tsx` (`shows an error under the field and keeps the modal open...`); e2e `rejects with a required reason and approves another course from the queue`
+  - [x] Khóa đã được Admin khác xử lý hiện toast lỗi và làm mới hàng — `course-approvals-page.test.tsx` (`toasts an error and refreshes the row when another Admin already handled the course`, bản Từ chối tương tự); unit `course-approval-api.test.ts` (`INVALID_COURSE_STATUS` → `InvalidStatus`)
+  - [x] (mở rộng) Hàng đợi `/course-approvals` và màn hình chi tiết `/course-approvals/:courseId` (đủ thông tin và Bài học, Duyệt/Từ chối) — `course-approvals-page.test.tsx`, `course-approval-detail-page.test.tsx`; `ConfirmDialog` có thêm `children` — `packages/ui` `dialog.test.tsx` ([log](decision-logs/2026-11-30-man-hinh-duyet-khoa-hoc-va-panel-gui-duyet.md), `Proposed`)
+  - [x] (mở rộng) Panel hiện "Lịch sử từ chối" (mọi Lần từ chối, mới nhất trước, dùng `GET /courses/{id}/rejections` của T103) — `course-submission-panel.test.tsx`, `course-approval-api.test.ts`; hàng đợi sắp theo `updatedAt` tăng dần (khóa chờ lâu nhất lên đầu) — `course-approvals-page.test.tsx`
+  - Không có thay đổi backend/`openapi.json`: dùng nguyên API T29. Integration: không thêm vì API đã có integration ở T29 (`Course/CourseApprovalTests`); tầng e2e dùng API giả như T33/T34, chưa chạy với backend thật.
 
 ### T36 Web học viên: Danh sách khóa học (lọc, sắp xếp, tìm kiếm)
 

@@ -64,4 +64,28 @@ describe('ConfirmDialog', () => {
     // Assert
     expect(onConfirm).toHaveBeenCalledOnce();
   });
+
+  it('renders a field passed as children between the description and the buttons', () => {
+    // Arrange / Act
+    render(
+      <ConfirmDialog
+        isOpen
+        onOpenChange={vi.fn()}
+        title="Từ chối khóa học này?"
+        description="Instructor sẽ xem được lý do."
+        confirmLabel="Từ chối khóa"
+        onConfirm={vi.fn()}
+      >
+        <label>
+          Lý do từ chối
+          <input />
+        </label>
+      </ConfirmDialog>,
+    );
+
+    // Assert
+    expect(screen.getByRole('dialog', { name: 'Từ chối khóa học này?' })).toContainElement(
+      screen.getByLabelText('Lý do từ chối'),
+    );
+  });
 });
