@@ -10,9 +10,9 @@ public sealed class ListLessonsQueryHandler(
     IInstructorProfileReader instructorProfileReader,
     ICourseRepository courseRepository,
     ILessonReader lessonReader)
-    : IQueryHandler<ListLessonsQuery, IReadOnlyList<LessonDto>>
+    : IQueryHandler<ListLessonsQuery, IReadOnlyList<LessonListItemDto>>
 {
-    public async ValueTask<IReadOnlyList<LessonDto>> Handle(ListLessonsQuery query, CancellationToken cancellationToken)
+    public async ValueTask<IReadOnlyList<LessonListItemDto>> Handle(ListLessonsQuery query, CancellationToken cancellationToken)
     {
         await LessonAccess.FindCourseForModifyAsync(currentUser, instructorProfileReader, courseRepository, query.CourseId, cancellationToken);
         return await lessonReader.ListByCourseAsync(query.CourseId, cancellationToken);

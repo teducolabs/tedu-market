@@ -28,9 +28,9 @@ internal sealed class FakeLessonRepository(IEnumerable<Lesson>? existing = null)
         Task.FromResult<IReadOnlyList<Lesson>>([.. _stored.Where(lesson => lesson.CourseId == courseId).OrderBy(lesson => lesson.LessonOrder)]);
 }
 
-internal sealed class FakeLessonReader(IReadOnlyList<LessonDto> lessons) : ILessonReader
+internal sealed class FakeLessonReader(IReadOnlyList<LessonListItemDto> lessons) : ILessonReader
 {
-    public Task<IReadOnlyList<LessonDto>> ListByCourseAsync(Guid courseId, CancellationToken cancellationToken) => Task.FromResult(lessons);
+    public Task<IReadOnlyList<LessonListItemDto>> ListByCourseAsync(Guid courseId, CancellationToken cancellationToken) => Task.FromResult(lessons);
 }
 
 /// <summary>Khóa có chủ là <see cref="OwnerProfile"/> cùng 3 Bài học xếp thứ tự 1..3.</summary>

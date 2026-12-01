@@ -21,12 +21,18 @@ vi.mock('@tedu-market/api-client', () => ({
 
 const ok = { ok: true, status: 200 };
 const asResult = (value: unknown) => value as never;
-const dto = (id: string, order: number | string, isPreview = false) => ({
+const dto = (
+  id: string,
+  order: number | string,
+  isPreview = false,
+  videoProcessingStatus?: string | null,
+) => ({
   lessonId: id,
   courseId: 'c1',
   lessonTitle: `Bài ${id}`,
   lessonOrder: order,
   isPreview,
+  ...(videoProcessingStatus === undefined ? {} : { videoProcessingStatus }),
 });
 
 describe('lesson-api', () => {
@@ -37,7 +43,7 @@ describe('lesson-api', () => {
   it('lists lessons sorted by LessonOrder with numeric order', async () => {
     // Arrange
     vi.mocked(apiClient.getApiV1CoursesByCourseIdLessons).mockResolvedValue(
-      asResult({ response: ok, data: [dto('b', '2'), dto('a', 1, true)] }),
+      asResult({ response: ok, data: [dto('b', '2', false, null), dto('a', 1, true, 'Ready')] }),
     );
 
     // Act
@@ -47,8 +53,22 @@ describe('lesson-api', () => {
     expect(result).toEqual({
       isSuccess: true,
       value: [
-        { lessonId: 'a', courseId: 'c1', lessonTitle: 'Bài a', lessonOrder: 1, isPreview: true },
-        { lessonId: 'b', courseId: 'c1', lessonTitle: 'Bài b', lessonOrder: 2, isPreview: false },
+        {
+          lessonId: 'a',
+          courseId: 'c1',
+          lessonTitle: 'Bài a',
+          lessonOrder: 1,
+          isPreview: true,
+          videoProcessingStatus: 'Ready',
+        },
+        {
+          lessonId: 'b',
+          courseId: 'c1',
+          lessonTitle: 'Bài b',
+          lessonOrder: 2,
+          isPreview: false,
+          videoProcessingStatus: null,
+        },
       ],
     });
     expect(apiClient.getApiV1CoursesByCourseIdLessons).toHaveBeenCalledWith({

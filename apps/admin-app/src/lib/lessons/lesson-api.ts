@@ -6,7 +6,9 @@ import {
   putApiV1CoursesByCourseIdLessonsByLessonIdPreview,
   putApiV1CoursesByCourseIdLessonsOrder,
   type LessonDto,
+  type LessonListItemDto,
 } from '@tedu-market/api-client';
+import { toVideoProcessingStatus, type VideoProcessingStatus } from '../videos/video-status';
 
 export interface LessonItem {
   lessonId: string;
@@ -14,6 +16,8 @@ export interface LessonItem {
   lessonTitle: string;
   lessonOrder: number;
   isPreview: boolean;
+  /** Trạng thái xử lý Video; `null` nếu bài chưa có Video hoặc API (thao tác ghi) không trả trạng thái. */
+  videoProcessingStatus: VideoProcessingStatus | null;
 }
 
 export type LoadResult<T> = { isSuccess: true; value: T } | { isSuccess: false };
@@ -26,17 +30,19 @@ export const LESSON_TITLE_MAX_LENGTH = 200;
 
 const GENERIC_SAVE_ERROR = 'Có sự cố khi lưu Bài học. Bạn thử lại sau ít phút.';
 
-function toLessonItem(dto: LessonDto): LessonItem {
+function toLessonItem(dto: LessonDto | LessonListItemDto): LessonItem {
+  const status = 'videoProcessingStatus' in dto ? dto.videoProcessingStatus : null;
   return {
     lessonId: dto.lessonId,
     courseId: dto.courseId,
     lessonTitle: dto.lessonTitle,
     lessonOrder: Number(dto.lessonOrder),
     isPreview: dto.isPreview,
+    videoProcessingStatus: typeof status === 'string' ? toVideoProcessingStatus(status) : null,
   };
 }
 
-function toLessons(dtos: LessonDto[]): LessonItem[] {
+function toLessons(dtos: (LessonDto | LessonListItemDto)[]): LessonItem[] {
   return dtos.map(toLessonItem).sort((a, b) => a.lessonOrder - b.lessonOrder);
 }
 

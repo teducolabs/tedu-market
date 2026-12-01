@@ -91,6 +91,27 @@ public sealed class VideoUploadTests(PostgresFixture postgres) : IAsyncLifetime,
     }
 
     [Fact]
+    public async Task ListLessons_AfterUpload_ShowsVideoProcessingStatusOrNullWithoutVideoAsync()
+    {
+        // Arrange
+        var (owner, courseId, lessonId) = await CreateOwnerWithLessonAsync();
+        using var client = owner;
+        var otherLesson = await client.PostAsJsonAsync($"/api/v1/courses/{courseId}/lessons", new { lessonTitle = "Bài không video" });
+        Assert.Equal(HttpStatusCode.Created, otherLesson.StatusCode);
+        await PutVideoAsync(client, courseId, lessonId, "bai-1.mp4", _mp4Bytes);
+
+        // Act
+        var response = await client.GetAsync($"/api/v1/courses/{courseId}/lessons");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var lessons = (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
+        Assert.Equal(2, lessons.Count);
+        Assert.Equal("Processing", lessons.Single(item => item.GetProperty("lessonId").GetGuid() == lessonId).GetProperty("videoProcessingStatus").GetString());
+        Assert.Equal(JsonValueKind.Null, lessons.Single(item => item.GetProperty("lessonId").GetGuid() != lessonId).GetProperty("videoProcessingStatus").ValueKind);
+    }
+
+    [Fact]
     public async Task Get_LessonWithoutVideo_ReturnsNotFoundAsync()
     {
         // Arrange

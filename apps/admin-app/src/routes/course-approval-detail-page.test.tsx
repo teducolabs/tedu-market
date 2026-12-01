@@ -67,8 +67,16 @@ describe('CourseApprovalDetailPage', () => {
           lessonTitle: 'Giới thiệu',
           lessonOrder: 1,
           isPreview: true,
+          videoProcessingStatus: null,
         },
-        { lessonId: 'l2', courseId: 'c1', lessonTitle: 'Biến', lessonOrder: 2, isPreview: false },
+        {
+          lessonId: 'l2',
+          courseId: 'c1',
+          lessonTitle: 'Biến',
+          lessonOrder: 2,
+          isPreview: false,
+          videoProcessingStatus: null,
+        },
       ],
     });
   });

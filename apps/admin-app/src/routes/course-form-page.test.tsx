@@ -494,7 +494,14 @@ describe('CourseFormPage', () => {
     vi.mocked(listLessons).mockResolvedValue({
       isSuccess: true,
       value: [
-        { lessonId: 'l1', courseId: 'c1', lessonTitle: 'Bài 1', lessonOrder: 1, isPreview: false },
+        {
+          lessonId: 'l1',
+          courseId: 'c1',
+          lessonTitle: 'Bài 1',
+          lessonOrder: 1,
+          isPreview: false,
+          videoProcessingStatus: null,
+        },
       ],
     });
     vi.mocked(submitCourse).mockResolvedValue({

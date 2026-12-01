@@ -10,14 +10,14 @@ public sealed class ListLessonsQueryHandlerTests
 {
     private readonly LessonScenario _scenario = new();
 
-    private ListLessonsQueryHandler CreateHandler(string role, bool owner, IReadOnlyList<LessonDto> lessons) =>
+    private ListLessonsQueryHandler CreateHandler(string role, bool owner, IReadOnlyList<LessonListItemDto> lessons) =>
         new(new FakeCategoryCurrentUser(role), _scenario.ProfileReaderFor(owner), _scenario.Courses, new FakeLessonReader(lessons));
 
     [Fact]
     public async Task Handle_OwnerInstructor_ReturnsLessonsFromReaderAsync()
     {
         // Arrange
-        IReadOnlyList<LessonDto> lessons = [new(Guid.NewGuid(), _scenario.Course.CourseId, "Bài 1", 1, true)];
+        IReadOnlyList<LessonListItemDto> lessons = [new(Guid.NewGuid(), _scenario.Course.CourseId, "Bài 1", 1, true, "Ready")];
         var handler = CreateHandler(RoleNames.Instructor, owner: true, lessons);
 
         // Act

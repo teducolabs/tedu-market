@@ -86,7 +86,7 @@ _Phát video nằm ở Phase 7 vì cần Enrollment._
 
 - [x] T38 Tải lên Video: chỉ mp4 ≤ 1 GB, kiểm tra magic bytes, trạng thái xử lý — epic: Video; phụ thuộc: T17, T27
 - [x] T39 Worker ffmpeg: HLS AES-128, giới hạn song song, Sẵn sàng/Lỗi — epic: Video; phụ thuộc: T38
-- [ ] T40 App quản trị: Upload video (tiến độ %, hủy, kiểm tra khi chọn, badge trạng thái) — epic: Video; phụ thuộc: T34, T38
+- [x] T40 App quản trị: Upload video (tiến độ %, hủy, kiểm tra khi chọn, badge trạng thái) — epic: Video; phụ thuộc: T34, T38
 
 ### Phase 5 — Cart, Coupon và Enrollment nền
 
@@ -130,26 +130,11 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với kế hoạch đầu; T11, T12 đã làm sớm nên nằm ở Phase 0). Mọi thẻ đánh dấu 🚀 (cần deploy thật) phụ thuộc T66._
 
 - [ ] T64 Dựng VPS: Docker, user deploy, Nginx 3 subdomain, TLS, volume Video — epic: Hạ tầng/CI-CD; phụ thuộc: —
-- [ ] T65 docker-compose.prod.yml, `.env.example`, secrets, project `tedu-stg`/`tedu-prod` và ghim image MinIO — epic: Hạ tầng/CI-CD; phụ thuộc: T12, T64
-- [ ] T66 Job `deploy-stg`, bundle migration và smoke test staging — epic: Hạ tầng/CI-CD; phụ thuộc: T65
+- [ ] T65 docker-compose.prod.yml, `.env.example`, secrets, project `tedu-prod` và ghim image MinIO — epic: Hạ tầng/CI-CD; phụ thuộc: T12, T64
 - [ ] T67 Job `deploy-prod` có người duyệt và script rollback — epic: Hạ tầng/CI-CD; phụ thuộc: T66
 - [ ] T68 Backup và restore: pg_dump hằng ngày, đồng bộ Video và MinIO ra ngoài VPS — epic: Hạ tầng/CI-CD; phụ thuộc: T65
-- [ ] T69 Giám sát: probe ngoài VPS, alert, đĩa, TLS, backup — epic: Hạ tầng/CI-CD; phụ thuộc: T66, T68
-- [ ] T70 Web học viên: gia hạn phiên bằng refresh token, toast chào mừng lần đầu và màn hình "Đang đăng nhập…" — epic: Identity; phụ thuộc: T16, T19
-
-### Phase 10 — Chất lượng và go-live (🚀 cần staging)
-
-_Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
-
-- [ ] T71 Bộ test phân quyền API: vai trò, IDOR, URL file video — epic: Chất lượng & vận hành; phụ thuộc: T51, T56, T62
-- [ ] T72 🚀 Bộ E2E và job `e2e` trong CI — epic: Chất lượng & vận hành; phụ thuộc: T11, T50, T53, T58
-- [ ] T73 🚀 Lighthouse SEO và LCP trên staging — epic: Chất lượng & vận hành; phụ thuộc: T36, T37, T66
-- [ ] T74 🚀 Load test: danh sách/chi tiết, 500 người dùng đồng thời, video — epic: Chất lượng & vận hành; phụ thuộc: T31, T56, T66
-- [ ] T75 🚀 Đo Đã thanh toán → Enrollment, cảnh báo Outbox tồn đọng và kiểm tra hạn mức Resend — epic: Chất lượng & vận hành; phụ thuộc: T18, T50, T66
-- [ ] T76 🚀 Diễn tập khôi phục khi mất VPS — epic: Chất lượng & vận hành; phụ thuộc: T67, T68
-- [ ] T77 🚀 Thử nghiệm với ≥ 3 Instructor thật — epic: Chất lượng & vận hành; phụ thuộc: T24, T35, T40, T66
-- [ ] T78 🚀 Xác nhận đăng nhập Google và Admin trên staging — epic: Identity; phụ thuộc: T19, T20, T66
-- [ ] T79 🚀 Go-live production lần đầu — epic: Chất lượng & vận hành; phụ thuộc: T67, T69, T73, T76
+- [ ] T69 Bộ test phân quyền API: vai trò, IDOR, URL file video — epic: Chất lượng & vận hành; phụ thuộc: T51, T56, T62
+- [ ] T70 🚀 Go-live production lần đầu — epic: Chất lượng & vận hành; phụ thuộc: T67, T69, T73, T76
 
 ## Chi tiết thẻ
 
@@ -524,8 +509,9 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Video · **FR/NFR:** FR-35, NFR-23 · **Phụ thuộc:** T34, T38
 - **Mô tả:** Chọn file thì báo lỗi ngay nếu sai định dạng/dung lượng; thanh tiến độ %, nút Hủy, badge Đang xử lý/Sẵn sàng/Lỗi; upload đứt hiện "Tải lên bị gián đoạn" kèm "Tải lại".
 - **Acceptance criteria:**
-  - Chọn file avi hoặc > 1 GB hiện "Chỉ nhận video mp4, tối đa 1 GB." trước khi upload
-  - Sau upload badge Đang xử lý rồi tự đổi sang Sẵn sàng hoặc Lỗi
+  - [x] Chọn file avi hoặc > 1 GB hiện "Chỉ nhận video mp4, tối đa 1 GB." trước khi upload — unit `video-api.test.ts` (`validateVideoFile`), `lesson-video.test.tsx` (avi, > 1 GB, không gọi upload)
+  - [x] Sau upload badge Đang xử lý rồi tự đổi sang Sẵn sàng hoặc Lỗi — `lesson-video.test.tsx` (tiến độ %, Hủy, "Tải lên bị gián đoạn" + "Tải lại", badge Lỗi, polling 5 giây Đang xử lý → Sẵn sàng); `video-api.test.ts` (XHR, token, 400, lỗi mạng/5xx, hủy)
+  - Không có e2e (admin-app chưa có hạ tầng Playwright) và không có integration frontend: API đã có integration ở T38. Upload dùng XHR để có tiến độ ([log](decision-logs/2026-12-01-upload-video-bang-xhr-trong-admin-app.md), `Proposed`). Trạng thái Video lấy từ `GET .../lessons` (thêm `videoProcessingStatus` vào `LessonListItemDto`, integration `ListLessons_AfterUpload_ShowsVideoProcessingStatusOrNullWithoutVideoAsync`, unit `ListLessonsQueryHandlerTests`); `GET .../video` chỉ dùng để thăm dò khi Đang xử lý. `openapi.json` sinh từ host test tạm.
 
 ### T41 Enrollment: thực thể, unique (Học viên, Khóa học), truy vấn sở hữu và Khóa học của tôi
 

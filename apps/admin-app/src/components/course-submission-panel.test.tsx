@@ -48,6 +48,7 @@ const lessons = (count: number) => ({
     lessonTitle: `Bài ${String(index)}`,
     lessonOrder: index + 1,
     isPreview: false,
+    videoProcessingStatus: null,
   })),
 });
 

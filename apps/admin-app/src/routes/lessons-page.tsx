@@ -14,6 +14,7 @@ import {
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { LessonVideo } from '../components/lesson-video';
 import { getCourse } from '../lib/courses/course-api';
 import {
   LESSON_TITLE_MAX_LENGTH,
@@ -330,6 +331,12 @@ export function LessonsPage() {
                 Xóa
               </Button>
             </div>
+            <LessonVideo
+              courseId={courseId}
+              lessonId={lesson.lessonId}
+              lessonTitle={lesson.lessonTitle}
+              initialStatus={lesson.videoProcessingStatus}
+            />
           </>
         )}
       </li>

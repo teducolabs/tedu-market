@@ -31,12 +31,18 @@ vi.mock('@tedu-market/ui', async (importOriginal) => ({
   showErrorToast: vi.fn(),
 }));
 
-const lesson = (id: string, order: number, isPreview = false): LessonItem => ({
+const lesson = (
+  id: string,
+  order: number,
+  isPreview = false,
+  videoProcessingStatus: LessonItem['videoProcessingStatus'] = null,
+): LessonItem => ({
   lessonId: id,
   courseId: 'c1',
   lessonTitle: `Bài ${id}`,
   lessonOrder: order,
   isPreview,
+  videoProcessingStatus,
 });
 const three = [lesson('a', 1), lesson('b', 2), lesson('c', 3)];
 const succeed = <T,>(value: T) => ({ isSuccess: true as const, value });
@@ -61,6 +67,21 @@ describe('LessonsPage', () => {
     vi.resetAllMocks();
     vi.mocked(getCourse).mockResolvedValue(succeed({ title: 'C# cơ bản' } as never));
     vi.mocked(listLessons).mockResolvedValue(succeed(three));
+  });
+
+  it('shows each lesson video status from the lesson list without extra requests', async () => {
+    // Arrange
+    vi.mocked(listLessons).mockResolvedValue(
+      succeed([lesson('a', 1, false, 'Ready'), lesson('b', 2, false, 'Failed'), lesson('c', 3)]),
+    );
+
+    // Act
+    renderPage();
+
+    // Assert
+    expect(await screen.findByText('Sẵn sàng')).toBeInTheDocument();
+    expect(screen.getByText('Lỗi')).toBeInTheDocument();
+    expect(screen.getAllByText('Chưa có Video')).toHaveLength(1);
   });
 
   it('lists lessons in LessonOrder under the course title', async () => {

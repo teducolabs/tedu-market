@@ -135,7 +135,7 @@ public static class CourseEndpoints
 
         group.MapGet("/{courseId:guid}/lessons", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
                 Results.Ok(await mediator.Send(new ListLessonsQuery(courseId), cancellationToken)))
-            .Produces<IReadOnlyList<LessonDto>>()
+            .Produces<IReadOnlyList<LessonListItemDto>>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
 
         group.MapPost("/{courseId:guid}/lessons", async (Guid courseId, LessonRequest request, IMediator mediator, IOutputCacheStore cacheStore, CancellationToken cancellationToken) =>

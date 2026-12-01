@@ -549,7 +549,10 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/LessonDto" } }
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/LessonListItemDto" }
+                }
               }
             }
           }
@@ -1032,6 +1035,37 @@
             "format": "int32"
           },
           "isPreview": { "type": "boolean", "description": "Có phải Bài học xem thử hay không." }
+        }
+      },
+      "LessonListItemDto": {
+        "required": [
+          "lessonId",
+          "courseId",
+          "lessonTitle",
+          "lessonOrder",
+          "isPreview",
+          "videoProcessingStatus"
+        ],
+        "type": "object",
+        "properties": {
+          "lessonId": { "type": "string", "description": "Id Bài học.", "format": "uuid" },
+          "courseId": {
+            "type": "string",
+            "description": "Id Khóa học chứa bài.",
+            "format": "uuid"
+          },
+          "lessonTitle": { "type": "string", "description": "Tiêu đề bài học." },
+          "lessonOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "description": "Thứ tự trong khóa, từ 1.",
+            "format": "int32"
+          },
+          "isPreview": { "type": "boolean", "description": "Có phải Bài học xem thử hay không." },
+          "videoProcessingStatus": {
+            "type": ["null", "string"],
+            "description": "Trạng thái xử lý Video của bài: `Processing`, `Ready` hoặc `Failed`; `null` nếu bài chưa có Video."
+          }
         }
       },
       "LessonPreviewRequest": {
