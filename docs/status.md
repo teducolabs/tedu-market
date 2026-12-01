@@ -55,10 +55,10 @@ _T21 rồi T22; T23-T24 sau T20._
 - [x] T24 App quản trị: Hồ sơ Instructor của mình — epic: Instructor; phụ thuộc: T20, T22
 - [x] T98 Khai báo kiểu phản hồi OpenAPI cho API người dùng và Hồ sơ Instructor — epic: Instructor; phụ thuộc: T21, T22
 - [x] T99 Tên hiển thị trong danh sách người dùng của màn hình Instructor — epic: Instructor; phụ thuộc: T21, T22, T23
-- [ ] T100 Kiểm tra magic bytes của thumbnail đã tải lên MinIO — epic: Course; phụ thuộc: T28
-- [ ] T101 Test tự động với MinIO thật (Testcontainers) cho thumbnail — epic: Course; phụ thuộc: T28
-- [ ] T102 Dọn thumbnail trong MinIO khi xóa Khóa học — epic: Course; phụ thuộc: T28
-- [~] T103 Lưu lịch sử các Lần từ chối khóa học — epic: Course; phụ thuộc: T29
+- [x] T100 Kiểm tra magic bytes của thumbnail đã tải lên MinIO — epic: Course; phụ thuộc: T28
+- [x] T101 Test tự động với MinIO thật (Testcontainers) cho thumbnail — epic: Course; phụ thuộc: T28
+- [x] T102 Dọn thumbnail trong MinIO khi xóa Khóa học — epic: Course; phụ thuộc: T28
+- [x] T103 Lưu lịch sử các Lần từ chối khóa học — epic: Course; phụ thuộc: T29
 
 ### Phase 3 — Course và catalog
 
@@ -92,7 +92,7 @@ _Phát video nằm ở Phase 7 vì cần Enrollment._
 
 - [x] T41 Enrollment: thực thể, unique (Học viên, Khóa học), truy vấn sở hữu và Khóa học của tôi — epic: Enrollment; phụ thuộc: T03, T26
 - [x] T42 Coupon: CRUD cho Admin, tính giá và App quản trị — epic: Cart/Coupon; phụ thuộc: T13, T20, T26
-- [ ] T43 Giỏ hàng: thêm, xóa khóa, áp Coupon, chặn khóa đã mua — epic: Cart/Coupon; phụ thuộc: T41, T42
+- [~] T43 Giỏ hàng: thêm, xóa khóa, áp Coupon, chặn khóa đã mua — epic: Cart/Coupon; phụ thuộc: T41, T42
 - [ ] T44 Web học viên: Giỏ hàng, Coupon, Thêm vào giỏ, Vào học — epic: Cart/Coupon; phụ thuộc: T19, T37, T43
 
 ### Phase 6 — Order và Payment
@@ -538,8 +538,10 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Cart/Coupon · **FR/NFR:** FR-06, FR-07, FR-29, FR-30 · **Phụ thuộc:** T41, T42
 - **Mô tả:** Mỗi Học viên một Giỏ hàng; thêm/xóa khóa; áp Coupon tính Giá cuối; khóa đã có Enrollment bị từ chối.
 - **Acceptance criteria:**
-  - Thêm khóa đã mua bị từ chối
-  - Xóa khóa làm Giá cuối tính lại
+  - [x] Thêm khóa đã mua bị từ chối — integration `CartTests.AddCourse_CourseAlreadyOwned_ReturnsBadRequestAndLeavesCartEmptyAsync` (400 `COURSE_ALREADY_OWNED`, giỏ vẫn trống); unit `CartHandlerTests.Handle_AddOwnedCourse_ThrowsCourseAlreadyOwnedWithoutSavingAsync`
+  - [x] Xóa khóa làm Giá cuối tính lại — integration `CartTests.RemoveCourse_WithCouponApplied_RecalculatesFinalPriceAsync` (270.000 → 90.000 sau khi xóa khóa 200.000, Coupon 10%); unit `CartHandlerTests.Handle_RemoveCourse_RecalculatesFinalPriceWithCouponAsync`
+  - Thêm theo FR-07/FR-30 (nằm trong mô tả thẻ): áp Coupon hết hạn/không áp dụng/không tồn tại → 400 nêu `errorCode` và giỏ giữ nguyên (integration `CartTests.ApplyCoupon_*`, unit `CartHandlerTests`); 401 Khách và 403 Admin cho cả 5 endpoint (`CartTests.Cart_NoTokenOrNotStudent_...`); giỏ chỉ của chính Học viên (`GetCart_TwoStudents_...`). Domain: `CartTests`, `CouponTests.FindIssue_*`.
+  - Không có e2e: chưa có màn hình (T44 làm). Migration `CreateCarts`; `openapi.json` sinh từ host test tạm. Log [Proposed](decision-logs/2026-12-01-gio-hang-luu-ma-coupon-va-tinh-gia-moi-lan-doc.md). AC "Tạo Coupon trong UI rồi áp được ở Giỏ hàng" của T42 vẫn cần T44 (UI Giỏ hàng) để kiểm chứng end-to-end; phía API đã áp được Coupon tạo qua API Admin.
 
 ### T44 Web học viên: Giỏ hàng, Coupon, Thêm vào giỏ, Vào học
 

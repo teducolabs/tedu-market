@@ -417,6 +417,60 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("openiddict_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Cart.Cart", b =>
+                {
+                    b.Property<Guid>("CartId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cart_id");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("coupon_code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("CartId");
+
+                    b.HasIndex("StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_carts_student_id");
+
+                    b.ToTable("carts", (string)null);
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Cart.CartItem", b =>
+                {
+                    b.Property<Guid>("CartId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cart_id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("added_at");
+
+                    b.HasKey("CartId", "CourseId");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_cart_items_course_id");
+
+                    b.ToTable("cart_items", (string)null);
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Coupon.Coupon", b =>
                 {
                     b.Property<Guid>("CouponId")
@@ -1092,6 +1146,33 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.Navigation("Authorization");
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Cart.Cart", b =>
+                {
+                    b.HasOne("TeduMarket.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_carts_users_student_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Cart.CartItem", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Cart.Cart", null)
+                        .WithMany("Items")
+                        .HasForeignKey("CartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cart_items_carts_cart_id");
+
+                    b.HasOne("TeduMarket.Domain.Course.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cart_items_courses_course_id");
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Coupon.CouponCourse", b =>
                 {
                     b.HasOne("TeduMarket.Domain.Coupon.Coupon", null)
@@ -1196,6 +1277,11 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreAuthorization<System.Guid>", b =>
                 {
                     b.Navigation("Tokens");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Cart.Cart", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Coupon.Coupon", b =>

@@ -26,6 +26,8 @@ internal sealed class FakeCouponRepository(Domain.Coupon.Coupon? existing = null
 
     public Task<Domain.Coupon.Coupon?> FindAsync(Guid couponId, CancellationToken cancellationToken) => Task.FromResult(existing);
 
+    public Task<Domain.Coupon.Coupon?> FindByCodeAsync(string code, CancellationToken cancellationToken) => Task.FromResult(existing);
+
     public Task<bool> ExistsWithCodeAsync(string code, Guid? excludedCouponId, CancellationToken cancellationToken)
     {
         CodeSeen = code;

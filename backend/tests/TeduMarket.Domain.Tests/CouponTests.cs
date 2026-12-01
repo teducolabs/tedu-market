@@ -141,6 +141,46 @@ public sealed class CouponTests
     }
 
     [Fact]
+    public void FindIssue_ApplicableAndNotExpired_ReturnsNull()
+    {
+        // Arrange
+        var courseId = Guid.NewGuid();
+        var coupon = CouponAggregate.Create("SALE", 10, _expiresAt, false, [courseId], _now);
+
+        // Act
+        var issue = coupon.FindIssue([new CouponPriceLine(courseId, 100m)], _now);
+
+        // Assert
+        Assert.Null(issue);
+    }
+
+    [Fact]
+    public void FindIssue_AtExpiry_ReturnsExpired()
+    {
+        // Arrange
+        var coupon = CouponAggregate.Create("SALE", 10, _expiresAt, true, null, _now);
+
+        // Act
+        var issue = coupon.FindIssue([new CouponPriceLine(Guid.NewGuid(), 100m)], _expiresAt);
+
+        // Assert
+        Assert.Equal(new CouponIssue("COUPON_EXPIRED", "Coupon đã hết hạn"), issue);
+    }
+
+    [Fact]
+    public void FindIssue_NoApplicableCourse_ReturnsNotApplicable()
+    {
+        // Arrange
+        var coupon = CouponAggregate.Create("SALE", 10, _expiresAt, false, [Guid.NewGuid()], _now);
+
+        // Act
+        var issue = coupon.FindIssue([new CouponPriceLine(Guid.NewGuid(), 100m)], _now);
+
+        // Assert
+        Assert.Equal(new CouponIssue("COUPON_NOT_APPLICABLE", "Coupon không áp dụng cho khóa trong giỏ"), issue);
+    }
+
+    [Fact]
     public void CalculatePricing_AllCourses_DiscountsEveryLineRoundingDownPerLine()
     {
         // Arrange

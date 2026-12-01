@@ -228,6 +228,91 @@
         "responses": { "200": { "description": "OK" } }
       }
     },
+    "/api/v1/cart": {
+      "get": {
+        "tags": ["Cart"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CartDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/items": {
+      "post": {
+        "tags": ["Cart"],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AddCartItemRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CartDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/items/{courseId}": {
+      "delete": {
+        "tags": ["Cart"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CartDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/coupon": {
+      "put": {
+        "tags": ["Cart"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApplyCartCouponRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CartDto" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Cart"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CartDto" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/coupons": {
       "get": {
         "tags": ["Coupons"],
@@ -946,6 +1031,84 @@
   },
   "components": {
     "schemas": {
+      "AddCartItemRequest": {
+        "required": ["courseId"],
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "description": "Id Khóa học Đã đăng cần thêm vào giỏ.",
+            "format": "uuid"
+          }
+        }
+      },
+      "ApplyCartCouponRequest": {
+        "required": ["code"],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": ["null", "string"],
+            "description": "Mã Coupon (bắt buộc, không phân biệt hoa thường)."
+          }
+        }
+      },
+      "CartCouponIssueDto": {
+        "required": ["errorCode", "message"],
+        "type": "object",
+        "properties": { "errorCode": { "type": "string" }, "message": { "type": "string" } },
+        "description": "Lý do Coupon đang lưu trong giỏ không còn áp được: `COUPON_NOT_FOUND`, `COUPON_EXPIRED` hoặc `COUPON_NOT_APPLICABLE`."
+      },
+      "CartDto": {
+        "required": [
+          "items",
+          "couponCode",
+          "listTotal",
+          "discountAmount",
+          "finalPrice",
+          "couponIssue"
+        ],
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/CartItemDto" } },
+          "couponCode": { "type": ["null", "string"] },
+          "listTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "discountAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "finalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "couponIssue": {
+            "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/CartCouponIssueDto" }]
+          }
+        },
+        "description": "Giỏ hàng của Học viên kèm Giá cuối; CouponIssue khác `null` khi Coupon đang lưu không còn áp được (giảm 0)."
+      },
+      "CartItemDto": {
+        "required": ["courseId", "title", "slug", "price", "thumbnailUrl", "instructorDisplayName"],
+        "type": "object",
+        "properties": {
+          "courseId": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "thumbnailUrl": { "type": ["null", "string"] },
+          "instructorDisplayName": { "type": ["null", "string"] }
+        },
+        "description": "Một khóa trong giỏ; nội dung và Giá lấy từ Bản đã duyệt gần nhất, mới thêm trước."
+      },
       "CategoryDto": {
         "required": ["categoryId", "name"],
         "type": "object",
@@ -1693,6 +1856,7 @@
     { "name": "Users" },
     { "name": "InstructorProfiles" },
     { "name": "Categories" },
+    { "name": "Cart" },
     { "name": "Coupons" },
     { "name": "Courses" },
     { "name": "Videos" },

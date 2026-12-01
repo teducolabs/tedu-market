@@ -93,11 +93,13 @@ Tên module theo cột Code của glossary; `Identity` và `Notification` là **
 ### Module: Cart
 - Trách nhiệm: `Cart` mỗi `Student` 1 giỏ; thêm/xóa khóa; chặn khóa đã có `Enrollment`.
 - FR: FR-06, 29, 30. Phụ thuộc: `Coupon`, `Enrollment` (đọc), `Course` (đọc giá).
+- API (T43, policy `Student` + Handler kiểm lại role; chỉ thao tác trên giỏ của người gọi, không có tham số định danh Học viên): `GET /api/v1/cart`; `POST /api/v1/cart/items` `{courseId}`; `DELETE /api/v1/cart/items/{courseId}`; `PUT /api/v1/cart/coupon` `{code}`; `DELETE /api/v1/cart/coupon`. Cả 5 trả `CartDto` `{items[{courseId, title, slug, price, thumbnailUrl, instructorDisplayName}], couponCode, listTotal, discountAmount, finalPrice, couponIssue}`, khóa mới thêm trước; nội dung và `Price` đọc từ `LastApprovedVersion` như Danh sách khóa học. Thêm khóa đã có `Enrollment` → 400 `COURSE_ALREADY_OWNED` ("Bạn đã sở hữu khóa này"); khóa không tồn tại hoặc không `Published` → 404; thêm trùng hoặc xóa khóa không có trong giỏ → 200, giỏ giữ nguyên. Áp Coupon lỗi → 400 `COUPON_NOT_FOUND` / `COUPON_EXPIRED` / `COUPON_NOT_APPLICABLE` và giỏ giữ nguyên (`code` trống hoặc quá 32 ký tự → 400 lỗi theo trường `code`). Xóa khóa cuối cùng thì bỏ luôn Coupon.
+- Dữ liệu (T43): `carts` (`student_id` unique `ux_carts_student_id`, FK CASCADE tới `users`; `coupon_code` chỉ lưu mã, không FK tới `coupons`) và `cart_items` (PK `cart_id`+`course_id`; FK CASCADE tới `carts` và `courses`). Giá cuối **tính lại mỗi lần đọc** bằng `Coupon.CalculatePricing` (tìm Coupon qua `ICouponRepository.FindByCodeAsync`); Coupon đã xóa, hết hạn hoặc không còn áp dụng cho khóa trong giỏ thì giảm 0 và `couponIssue` nêu `errorCode` ([log](decision-logs/2026-12-01-gio-hang-luu-ma-coupon-va-tinh-gia-moi-lan-doc.md)). Checkout (T45) phải tính lại Giá cuối lúc tạo `Order`, không tin giá đã hiển thị.
 
 ### Module: Coupon
 - Trách nhiệm: Admin tạo/quản lý `Coupon`; tính giá cuối theo %, thời hạn, giới hạn khóa.
 - FR: FR-07, 31. Phụ thuộc: `Course` (đọc).
-- API (T42): `GET /api/v1/coupons` (mọi `Coupon` kèm Tiêu đề khóa áp dụng, mới tạo trước), `POST`, `PUT`/`DELETE /api/v1/coupons/{couponId}`; chỉ Admin (policy `Admin` + Handler kiểm lại role). Lỗi 400 theo trường `code` (trùng, không phân biệt hoa thường), `discountPercent`, `expiresAt` (tạo mới phải ở tương lai), `courseIds` (rỗng khi giới hạn khóa hoặc có Id không tồn tại). Bảng `coupons` (`code` unique `ux_coupons_code`, `discount_percent` 1-100, `expires_at`, `applies_to_all_courses`) và `coupon_courses` (FK CASCADE tới `coupons` và `courses`). Tính giá: `Coupon.CalculatePricing` (Domain) trả Giá, Số tiền giảm, Giá cuối hoặc `COUPON_EXPIRED` / `COUPON_NOT_APPLICABLE` ([log](decision-logs/2026-12-01-coupon-pham-vi-han-dung-va-tinh-gia.md)); chưa có endpoint áp Coupon, T43 làm.
+- API (T42): `GET /api/v1/coupons` (mọi `Coupon` kèm Tiêu đề khóa áp dụng, mới tạo trước), `POST`, `PUT`/`DELETE /api/v1/coupons/{couponId}`; chỉ Admin (policy `Admin` + Handler kiểm lại role). Lỗi 400 theo trường `code` (trùng, không phân biệt hoa thường), `discountPercent`, `expiresAt` (tạo mới phải ở tương lai), `courseIds` (rỗng khi giới hạn khóa hoặc có Id không tồn tại). Bảng `coupons` (`code` unique `ux_coupons_code`, `discount_percent` 1-100, `expires_at`, `applies_to_all_courses`) và `coupon_courses` (FK CASCADE tới `coupons` và `courses`). Tính giá: `Coupon.CalculatePricing` (Domain) trả Giá, Số tiền giảm, Giá cuối hoặc `COUPON_EXPIRED` / `COUPON_NOT_APPLICABLE` ([log](decision-logs/2026-12-01-coupon-pham-vi-han-dung-va-tinh-gia.md)); Giỏ hàng áp Coupon qua `PUT /api/v1/cart/coupon` (T43, xem module Cart).
 - AdminApp (T42): `/coupons` (bảng Mã Coupon, Phần trăm giảm, Hạn dùng, Khóa học áp dụng; form tạo/sửa ngay trên bảng; chọn Khóa học áp dụng từ các khóa Đã đăng qua `GET /api/v1/managed-courses`).
 
 ### Module: Order
@@ -184,6 +186,7 @@ erDiagram
   User ||--o{ Order : mua
   Order ||--|{ OrderItem : gồm
   Coupon ||--o{ Order : áp_dụng
+  Coupon ||..o{ Cart : mã_đang_áp_không_FK
   Order ||--o{ Payment : nhận_tiền
   Order ||--o{ OutboxMessage : phát_sự_kiện
   User ||--o{ Enrollment : học

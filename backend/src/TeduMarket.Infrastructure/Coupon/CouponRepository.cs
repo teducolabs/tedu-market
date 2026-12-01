@@ -12,6 +12,13 @@ internal sealed class CouponRepository(AppDbContext dbContext) : ICouponReposito
     public Task<CouponAggregate?> FindAsync(Guid couponId, CancellationToken cancellationToken) =>
         dbContext.Set<CouponAggregate>().Include(coupon => coupon.Courses).SingleOrDefaultAsync(coupon => coupon.CouponId == couponId, cancellationToken);
 
+    public Task<CouponAggregate?> FindByCodeAsync(string code, CancellationToken cancellationToken)
+    {
+        var normalizedCode = CouponAggregate.ToNormalizedCode(code);
+        return dbContext.Set<CouponAggregate>().Include(coupon => coupon.Courses)
+            .SingleOrDefaultAsync(coupon => coupon.Code == normalizedCode, cancellationToken);
+    }
+
     public Task<bool> ExistsWithCodeAsync(string code, Guid? excludedCouponId, CancellationToken cancellationToken)
     {
         var normalizedCode = CouponAggregate.ToNormalizedCode(code);

@@ -66,26 +66,37 @@ public sealed partial class Coupon
     public bool AppliesTo(Guid courseId) => AppliesToAllCourses || _courses.Exists(course => course.CourseId == courseId);
 
     /// <summary>
-    /// Tính Giá cuối của giỏ khi áp Coupon: chỉ khóa được áp dụng mới giảm, mỗi khóa giảm
-    /// Giá × Phần trăm giảm làm tròn xuống đồng (FR-07).
+    /// Lý do Coupon không áp được cho giỏ: <c>COUPON_EXPIRED</c> khi đã quá Hạn dùng (kiểm trước), rồi
+    /// <c>COUPON_NOT_APPLICABLE</c> khi không khóa nào trong giỏ được áp dụng; <c>null</c> khi áp được (FR-07).
     /// </summary>
-    /// <exception cref="Common.DomainException"><c>COUPON_EXPIRED</c> khi đã quá Hạn dùng; <c>COUPON_NOT_APPLICABLE</c> khi không khóa nào trong giỏ được áp dụng.</exception>
-    public CouponPricing CalculatePricing(IReadOnlyCollection<CouponPriceLine> lines, DateTimeOffset now)
+    public CouponIssue? FindIssue(IReadOnlyCollection<CouponPriceLine> lines, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(lines);
         if (IsExpiredAt(now))
         {
-            throw new Common.DomainException("COUPON_EXPIRED", "Coupon đã hết hạn");
+            return new CouponIssue("COUPON_EXPIRED", "Coupon đã hết hạn");
         }
 
-        var applicableLines = lines.Where(line => AppliesTo(line.CourseId)).ToList();
-        if (applicableLines.Count == 0)
+        return lines.Any(line => AppliesTo(line.CourseId))
+            ? null
+            : new CouponIssue("COUPON_NOT_APPLICABLE", "Coupon không áp dụng cho khóa trong giỏ");
+    }
+
+    /// <summary>
+    /// Tính Giá cuối của giỏ khi áp Coupon: chỉ khóa được áp dụng mới giảm, mỗi khóa giảm
+    /// Giá × Phần trăm giảm làm tròn xuống đồng (FR-07).
+    /// </summary>
+    /// <exception cref="Common.DomainException">Theo <see cref="FindIssue"/>: <c>COUPON_EXPIRED</c> hoặc <c>COUPON_NOT_APPLICABLE</c>.</exception>
+    public CouponPricing CalculatePricing(IReadOnlyCollection<CouponPriceLine> lines, DateTimeOffset now)
+    {
+        var issue = FindIssue(lines, now);
+        if (issue is not null)
         {
-            throw new Common.DomainException("COUPON_NOT_APPLICABLE", "Coupon không áp dụng cho khóa trong giỏ");
+            throw new Common.DomainException(issue.ErrorCode, issue.Message);
         }
 
         var listTotal = lines.Sum(line => line.Price);
-        var discountAmount = applicableLines.Sum(line => Math.Floor(line.Price * DiscountPercent / 100m));
+        var discountAmount = lines.Where(line => AppliesTo(line.CourseId)).Sum(line => Math.Floor(line.Price * DiscountPercent / 100m));
         return new CouponPricing(listTotal, discountAmount, listTotal - discountAmount);
     }
 
