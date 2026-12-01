@@ -8,7 +8,6 @@ Backlog ban đầu và bảng theo dõi tiến độ. Nguồn: [prd.md](prd.md),
 - Checkbox thẻ ở phần Phase: `[ ]` chưa xong · `[~]` đang ở Review (đạt Definition of Done, chờ người review) · `[x]` Xong (do người review quyết định).
 - Acceptance criteria trong Chi tiết thẻ: tick `[x]` khi đã kiểm chứng; chưa kiểm chứng được thì để `[ ]` và ghi lý do ngay cuối dòng.
 - Thẻ xong khi đạt Definition of Done của dự án và tất cả acceptance criteria quan sát được.
-- Thẻ 🚀 cần môi trường staging thật, nên phụ thuộc T66 (Job `deploy-stg`).
 - Thẻ chỉ bắt đầu khi mọi thẻ phụ thuộc đã Xong.
 - Việc phát sinh trong lúc làm thì thêm thẻ mới ở cuối phase phù hợp, không nhét vào thẻ đang làm.
 
@@ -44,6 +43,7 @@ _T13 trước; T14-T18 song song sau T13/T17; UI T19-T20 sau backend tương ứ
 - [x] T18 Notification: gửi email qua Resend từ Outbox, email chào mừng — epic: Identity; phụ thuộc: T16, T17
 - [x] T19 Web học viên: Đăng nhập bằng Google (OIDC server session) — epic: Identity; phụ thuộc: T09, T16
 - [x] T20 App quản trị: đăng nhập OIDC, sidebar theo vai trò, menu tài khoản, Đổi mật khẩu — epic: Identity; phụ thuộc: T10, T15
+- [~] T104 Web học viên: gia hạn phiên bằng refresh token, toast chào mừng lần đầu và màn hình "Đang đăng nhập…" — epic: Identity; phụ thuộc: T16, T19
 
 ### Phase 2 — Instructor
 
@@ -127,14 +127,14 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
 ### Phase 9 — Hạ tầng và CI/CD
 
-_Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với kế hoạch đầu; T11, T12 đã làm sớm nên nằm ở Phase 0). Mọi thẻ đánh dấu 🚀 (cần deploy thật) phụ thuộc T66._
+_Làm sau khi code các phase trước chạy ổn; chỉ có production, không có staging. T11, T12 đã làm sớm nên nằm ở Phase 0. Ít người mua nên làm gọn, bổ sung sau khi cần._
 
 - [ ] T64 Dựng VPS: Docker, user deploy, Nginx 3 subdomain, TLS, volume Video — epic: Hạ tầng/CI-CD; phụ thuộc: —
 - [ ] T65 docker-compose.prod.yml, `.env.example`, secrets, project `tedu-prod` và ghim image MinIO — epic: Hạ tầng/CI-CD; phụ thuộc: T12, T64
-- [ ] T67 Job `deploy-prod` có người duyệt và script rollback — epic: Hạ tầng/CI-CD; phụ thuộc: T66
+- [ ] T67 Job `deploy-prod` có người duyệt và script rollback — epic: Hạ tầng/CI-CD; phụ thuộc: T65
 - [ ] T68 Backup và restore: pg_dump hằng ngày, đồng bộ Video và MinIO ra ngoài VPS — epic: Hạ tầng/CI-CD; phụ thuộc: T65
 - [ ] T69 Bộ test phân quyền API: vai trò, IDOR, URL file video — epic: Chất lượng & vận hành; phụ thuộc: T51, T56, T62
-- [ ] T70 🚀 Go-live production lần đầu — epic: Chất lượng & vận hành; phụ thuộc: T67, T69, T73, T76
+- [ ] T70 Go-live production lần đầu — epic: Chất lượng & vận hành; phụ thuộc: T67, T68, T69
 
 ## Chi tiết thẻ
 
@@ -417,7 +417,7 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
   - [x] Hồ sơ sửa xong hiển thị đúng trên khóa học liên quan (AC thứ hai của T22) — `Detail_InstructorProfileUpdated_ListAndDetailShowNewProfileAfterCacheWarmAsync` (hồ sơ không qua `LastApprovedVersion`, `PUT /instructor-profiles/{id}` xóa cache tag `catalog`)
   - [x] (mở rộng) Chi tiết `GET /api/v1/courses/{slug}` kèm Bài học (cờ xem thử) và Hồ sơ Instructor — `Detail_PublishedCourse_ReturnsLessonsWithPreviewFlagAndInstructorAsync`; Bài học xem thử trên chi tiết công khai (chốt ở T27)
   - [x] (mở rộng) `packages/api-client/openapi.json` có `GET /courses`, `GET /courses/{slug}` — sinh từ host test tạm
-  - [ ] NFR-01 (p95 ≤ 300 ms ở 100 request/giây) — chưa đo: có một câu SQL, index, Output Cache 60 giây; load test thuộc T74
+  - [ ] NFR-01 (p95 ≤ 300 ms ở 100 request/giây) — chưa đo: có một câu SQL, index, Output Cache 60 giây; chưa có thẻ đo tải (đã bỏ)
 
 ### T32 Tìm kiếm full-text PostgreSQL, gõ không dấu vẫn khớp
 
@@ -427,7 +427,7 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
   - [x] Gõ "lap trinh" khớp khóa "Lập trình" — `GET /api/v1/courses?q=` — integration `Course/PublishedCourseTests.cs` (`List_SearchWithOrWithoutDiacritics_MatchesAccentedTitleAsync` (có/không dấu, hoa/thường), `List_SearchTextWithD_MatchesWordWithStrokedDAsync` ("do hoa" khớp "Đồ họa"), `List_SearchMatchesDescriptionAndLessonTitleAsync`, `List_SearchWithCategoryFilterAndPaging_...`, `List_SearchOnUnpublishedAndNoMatch_ReturnsEmptyAsync`, `List_SearchAfterAdminEdit_...`); unit `PublishedCourseQueryTests` (chuẩn hóa `SearchText`, validator ≤ 200 ký tự); migration `AddCourseSearchVector` (cột sinh `search_vector` + GIN + `unaccent`) ([log](decision-logs/2026-11-30-tim-kiem-fulltext-unaccent-tren-snapshot.md), `Proposed`)
   - [x] Chuỗi chứa ký tự SQL không gây lỗi hay injection — `List_SearchWithSqlOrTsQuerySyntax_ReturnsOkAndKeepsDataAsync` (`'; DROP TABLE courses; --`, `" OR 1=1 --`, `& | ! ( ) : *`, dấu nháy không đóng...: trả 200, bảng còn nguyên); `SearchText` luôn là tham số Dapper, `websearch_to_tsquery` không ném lỗi cú pháp (từ T80 thay bằng tách từ chữ/số rồi `to_tsquery`, test vẫn pass); quá 200 ký tự → 400 (`List_SearchTextTooLong_ReturnsBadRequestAsync`)
   - [x] (mở rộng) `packages/api-client/openapi.json` có tham số `q` của `GET /courses` — sinh từ host test tạm
-  - [ ] NFR-01 (p95 ≤ 300 ms ở 100 request/giây) — chưa đo: có index GIN trên cột sinh, một câu SQL, Output Cache 60 giây (vary theo query); load test thuộc T74
+  - [ ] NFR-01 (p95 ≤ 300 ms ở 100 request/giây) — chưa đo: có index GIN trên cột sinh, một câu SQL, Output Cache 60 giây (vary theo query); chưa có thẻ đo tải (đã bỏ)
 
 ### T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng)
 
@@ -716,36 +716,28 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
 ### T64 Dựng VPS: Docker, user deploy, Nginx 3 subdomain, TLS, volume Video
 
 - **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-09, NFR-14 · **Phụ thuộc:** —
-- **Mô tả:** Cài Docker, tạo user `deploy` không sudo, thư mục `/srv/tedu-market`, Nginx cho www/admin/api và bản `-stg`, chứng chỉ TLS, chuyển HTTP sang HTTPS, location `internal` cho thư mục Video (X-Accel-Redirect), giới hạn upload 1 GB, firewall.
+- **Mô tả:** Cài Docker, tạo user `deploy` không sudo, thư mục `/srv/tedu-market`, Nginx cho www/admin/api, chứng chỉ TLS, chuyển HTTP sang HTTPS, location `internal` cho thư mục Video (X-Accel-Redirect), giới hạn upload 1 GB, firewall.
 - **Acceptance criteria:**
-  - Cả 6 domain trả HTTPS hợp lệ, HTTP chuyển hướng sang HTTPS
+  - Cả 3 domain trả HTTPS hợp lệ, HTTP chuyển hướng sang HTTPS
   - Truy cập trực tiếp đường dẫn thư mục Video từ ngoài trả 404/403
 
-### T65 docker-compose.prod.yml, `.env.example`, secrets, project `tedu-stg`/`tedu-prod` và ghim image MinIO
+### T65 docker-compose.prod.yml, `.env.example`, secrets, project `tedu-prod` và ghim image MinIO
 
 - **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14, NFR-22 · **Phụ thuộc:** T12, T64
-- **Mô tả:** Viết compose chung cho staging/production, healthcheck mỗi service, volume riêng, Seq/MinIO console chỉ bind 127.0.0.1, `.env.example` chỉ chứa tên biến, `.env.stg` đặt trên VPS (`chmod 600`). Gộp từ thẻ MinIO: `minio/minio` và `quay.io/minio/minio` không còn pull được; compose dev tạm dùng `chainguard/minio:latest` (chưa ghim, bên thứ ba duy trì, xem decision log 2026-11-13). Chọn nguồn image chính thức, ghim tag hoặc digest, cập nhật compose và decision log.
+- **Mô tả:** Viết compose production, healthcheck mỗi service, volume riêng, Seq/MinIO console chỉ bind 127.0.0.1, `.env.example` chỉ chứa tên biến, `.env.prod` đặt trên VPS (`chmod 600`). Gộp từ thẻ MinIO: `minio/minio` và `quay.io/minio/minio` không còn pull được; compose dev tạm dùng `chainguard/minio:latest` (chưa ghim, bên thứ ba duy trì, xem decision log 2026-11-13). Chọn nguồn image chính thức, ghim tag hoặc digest, cập nhật compose và decision log.
 - **Acceptance criteria:**
-  - `docker compose -p tedu-stg ... up -d --wait` lên xanh với image SHA
-  - Staging và production dùng DB, volume, secret tách biệt; repo không chứa giá trị secret
-  - Image MinIO của staging/production ghim tag hoặc digest cụ thể, ghi lý do chọn trong decision log
+  - `docker compose -p tedu-prod ... up -d --wait` lên xanh với image SHA
+  - Repo không chứa giá trị secret
+  - Image MinIO của production ghim tag hoặc digest cụ thể, ghi lý do chọn trong decision log
   - Compose dev dùng cùng image đã ghim (hoặc ghi rõ lý do khác)
-
-### T66 Job `deploy-stg`, bundle migration và smoke test staging
-
-- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-09, NFR-14, NFR-16 · **Phụ thuộc:** T65
-- **Mô tả:** Job tự chạy trên `master` sau CI xanh: pre-check, chạy migrator, pull, `up -d --wait`, smoke test (health, danh sách khóa, HTTPS, hook sai token, manifest không token) theo deploy.md mục 6.
-- **Acceptance criteria:**
-  - Merge `master` thì staging chạy đúng SHA mới và smoke test pass
-  - Smoke test fail thì pipeline đỏ và kích hoạt bước rollback
 
 ### T67 Job `deploy-prod` có người duyệt và script rollback
 
-- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** T66
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** T65
 - **Mô tả:** `workflow_dispatch` với Environment `production` bắt buộc reviewer; lưu `.tag-prod.prev`; script rollback quay image trong ≤ 15 phút theo deploy.md mục 7.
 - **Acceptance criteria:**
   - Job không tự chạy, chỉ chạy sau khi reviewer duyệt
-  - Chạy thử rollback trên staging quay về SHA trước và smoke test pass
+  - Chạy thử rollback quay về SHA trước và health check pass
 
 ### T68 Backup và restore: pg_dump hằng ngày, đồng bộ Video và MinIO ra ngoài VPS
 
@@ -753,29 +745,9 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
 - **Mô tả:** Viết `scripts/backup.sh` và `scripts/restore.sh` (kiểm tra `pg_restore --list`), lịch chạy hằng ngày, đồng bộ thư mục Video và MinIO tới `BACKUP_REMOTE`.
 - **Acceptance criteria:**
   - Backup hằng ngày chạy xong và có bản trên nơi lưu ngoài VPS
-  - Restore vào môi trường staging khôi phục đúng dữ liệu mẫu
+  - Restore vào DB/thư mục tạm khôi phục đúng dữ liệu mẫu
 
-### T69 Giám sát: probe ngoài VPS, alert, đĩa, TLS, backup
-
-- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14, NFR-15, NFR-19 · **Phụ thuộc:** T66, T68
-- **Mô tả:** Probe `/health/live` và `/health/ready` mỗi phút từ ngoài VPS, alert khi fail 3 lần, cảnh báo đĩa/CPU/RAM > 80%, TLS còn < 14 ngày, thiếu backup. Kênh alert chưa chốt: hỏi chủ dự án trước khi cấu hình.
-- **Acceptance criteria:**
-  - Tắt container `api` thì alert gửi đi sau 3 lần fail liên tiếp
-  - Thiếu backup trong ngày phát cảnh báo mức production
-
-### T70 Web học viên: gia hạn phiên bằng refresh token, toast chào mừng lần đầu và màn hình "Đang đăng nhập…"
-
-- **Epic:** Identity · **FR/NFR:** FR-03, FR-27, NFR-06 · **Phụ thuộc:** T16, T19
-- **Mô tả:** Việc phát sinh từ T19. Gia hạn phiên: StudentWeb hết phiên khi access token hết hạn (~1 giờ); xin `offline_access`, lưu refresh token trong cookie phiên mã hóa, `proxy.ts` đổi lấy token mới khi access token hết hạn; refresh lỗi thì xóa phiên (về Khách). Lần đầu đăng nhập (theo ux.md luồng Đăng nhập bằng Google): API báo bằng claim `first_sign_in` trong id_token (chỉ lần Học viên vừa được tạo); StudentWeb hiện toast "Chào mừng bạn đến TEDU Market" đúng 1 lần; lúc quay lại từ API hiện toàn trang "Đang đăng nhập…".
-- **Acceptance criteria:**
-  - [x] Access token hết hạn mà còn refresh token: request kế tiếp vẫn đăng nhập, cookie phiên được cập nhật — test `proxy.test.ts` (`renews an expired access token...`, `renews the session on public pages too...`); backend `IdentityFlowTests.TokenEndpoint_RefreshToken_ReturnsNewAccessTokenAsync`
-  - [x] Refresh token bị từ chối: xóa cookie phiên; trang cần đăng nhập chuyển sang Đăng nhập bằng Google, trang công khai hiện như Khách — test `proxy.test.ts` (`clears the session ...` hai ca)
-  - [x] Khách không có cookie không gây lời gọi API nào từ `proxy.ts` — test `proxy.test.ts` (`lets guests through public pages...`)
-  - [x] Lần đăng nhập Google đầu: id_token có `first_sign_in=true`; lần sau và sau khi đổi token (refresh) thì không có — test `GoogleLoginTests.Authorize_GoogleFirstSignIn_IdTokenHasFirstSignInClaimAsync`, `..._GoogleSecondSignIn_...`, `..._SameBrowserAuthorizesAgain...`, `TokenEndpoint_RefreshAfterFirstSignIn_...`
-  - [x] Lần đầu: toast "Chào mừng bạn đến TEDU Market" hiện 1 lần, tải lại trang không hiện lại — test `welcome-toast.test.tsx`, `sign-in-flow.test.ts` (`adds the welcome flag...`)
-  - [x] Lúc quay lại hiện toàn trang "Đang đăng nhập…" cho tới khi về trang cũ — test `signing-in.test.tsx`; e2e chưa chạy được (Chromium thiếu thư viện hệ thống)
-
-### T71 Bộ test phân quyền API: vai trò, IDOR, URL file video
+### T69 Bộ test phân quyền API: vai trò, IDOR, URL file video
 
 - **Epic:** Chất lượng & vận hành · **FR/NFR:** FR-05, NFR-08, NFR-21 · **Phụ thuộc:** T51, T56, T62
 - **Mô tả:** Integration test theo ma trận quyền trong architecture.md mục 4, gọi thẳng API và URL file video.
@@ -783,65 +755,7 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
   - Mọi ô "—" trong ma trận đều bị từ chối
   - 0 lần xem video không xem thử khi chưa có Enrollment
 
-### T72 🚀 Bộ E2E và job `e2e` trong CI
-
-- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-16 · **Phụ thuộc:** T11, T50, T53, T58
-- **Mô tả:** Playwright: đăng nhập → mua → gọi hook → Enrollment → phát video; thêm job `e2e` sau `integration`.
-- **Acceptance criteria:**
-  - Luồng mua trọn vẹn pass trong CI
-  - E2E fail thì không build/deploy
-
-### T73 🚀 Lighthouse SEO và LCP trên staging
-
-- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-03, NFR-11 · **Phụ thuộc:** T36, T37, T66
-- **Mô tả:** Chạy Lighthouse sau `deploy-stg` cho `/courses` và `/courses/[slug]`; dưới ngưỡng thì chặn production.
-- **Acceptance criteria:**
-  - Điểm SEO ≥ 90
-  - LCP ≤ 2,5 giây (p75, mạng di động giả lập)
-
-### T74 🚀 Load test: danh sách/chi tiết, 500 người dùng đồng thời, video
-
-- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-01, NFR-12, NFR-20 · **Phụ thuộc:** T31, T56, T66
-- **Mô tả:** Chạy tải 100 request/giây lên API công khai và 500 phiên đồng thời; đo thời gian bắt đầu phát video.
-- **Acceptance criteria:**
-  - p95 danh sách và chi tiết ≤ 300 ms
-  - Video bắt đầu ≤ 3 giây p95; ghi nhận giới hạn băng thông VPS
-
-### T75 🚀 Đo Đã thanh toán → Enrollment, cảnh báo Outbox tồn đọng và kiểm tra hạn mức Resend
-
-- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-02, NFR-18 · **Phụ thuộc:** T18, T50, T66
-- **Mô tả:** Đo p95 trên staging, thêm cảnh báo Outbox tồn đọng > 30 giây. Xác minh hạn mức thực tế của Resend gói free, thêm cảnh báo khi gần chạm hạn mức.
-- **Acceptance criteria:**
-  - p95 ≤ 30 giây
-  - Chặn consumer thử thì cảnh báo phát ra
-  - Có số hạn mức đối chiếu với dự báo 10.000 tài khoản
-  - Cảnh báo phát ra khi gần hạn mức
-
-### T76 🚀 Diễn tập khôi phục khi mất VPS
-
-- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-19 · **Phụ thuộc:** T67, T68
-- **Mô tả:** Dựng VPS mới từ backup theo deploy.md mục 7 và đo thời gian thực tế.
-- **Acceptance criteria:**
-  - Khôi phục xong trong RTO ≤ 4 giờ, dữ liệu mất ≤ RPO 24 giờ
-  - Ghi lại thời gian thực tế vào tài liệu deploy
-
-### T77 🚀 Thử nghiệm với ≥ 3 Instructor thật
-
-- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-23 · **Phụ thuộc:** T24, T35, T40, T66
-- **Mô tả:** Mỗi Instructor tự làm luồng cập nhật hồ sơ, tạo khóa và Bài học, upload video, Gửi duyệt trên staging.
-- **Acceptance criteria:**
-  - ≥ 3 Instructor hoàn thành ở lần thử đầu, không cần hỗ trợ trực tiếp
-  - Các điểm vướng được ghi lại thành thẻ mới
-
-### T78 🚀 Xác nhận đăng nhập Google và Admin trên staging
-
-- **Epic:** Identity · **FR/NFR:** FR-03, NFR-06, NFR-09 · **Phụ thuộc:** T19, T20, T66
-- **Mô tả:** Đăng ký Google redirect URI cho domain staging, nạp secret, kiểm tra thực tế hai luồng đăng nhập qua HTTPS.
-- **Acceptance criteria:**
-  - Đăng nhập Google thật trên `www-stg` thành công
-  - Admin seed đăng nhập vào `admin-stg` bằng mật khẩu từ `secret.json` trên VPS
-
-### T79 🚀 Go-live production lần đầu
+### T70 Go-live production lần đầu
 
 - **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-09, NFR-14, NFR-22 · **Phụ thuộc:** T67, T69, T73, T76
 - **Mô tả:** Deploy production khi người dùng xác nhận rõ ràng: nạp secret thật, token hook production, đổi mật khẩu Admin seed, kiểm tra uptime.
@@ -899,6 +813,18 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
   - [x] Instructor khác (không phải chủ khóa) xem lịch sử bị 403 — `Rejections_InstructorOfOtherCourse_...`
   - [x] Từ chối thất bại (thiếu lý do) không ghi Lần từ chối — `Reject_WithoutReason_...`
 
+### T104 Web học viên: gia hạn phiên bằng refresh token, toast chào mừng lần đầu và màn hình "Đang đăng nhập…"
+
+- **Epic:** Identity · **FR/NFR:** FR-03, FR-27, NFR-06 · **Phụ thuộc:** T16, T19
+- **Mô tả:** Việc phát sinh từ T19. Gia hạn phiên: StudentWeb hết phiên khi access token hết hạn (~1 giờ); xin `offline_access`, lưu refresh token trong cookie phiên mã hóa, `proxy.ts` đổi lấy token mới khi access token hết hạn; refresh lỗi thì xóa phiên (về Khách). Lần đầu đăng nhập (theo ux.md luồng Đăng nhập bằng Google): API báo bằng claim `first_sign_in` trong id_token (chỉ lần Học viên vừa được tạo); StudentWeb hiện toast "Chào mừng bạn đến TEDU Market" đúng 1 lần; lúc quay lại từ API hiện toàn trang "Đang đăng nhập…".
+- **Acceptance criteria:**
+  - [x] Access token hết hạn mà còn refresh token: request kế tiếp vẫn đăng nhập, cookie phiên được cập nhật — test `proxy.test.ts` (`renews an expired access token...`, `renews the session on public pages too...`); backend `IdentityFlowTests.TokenEndpoint_RefreshToken_ReturnsNewAccessTokenAsync`
+  - [x] Refresh token bị từ chối: xóa cookie phiên; trang cần đăng nhập chuyển sang Đăng nhập bằng Google, trang công khai hiện như Khách — test `proxy.test.ts` (`clears the session ...` hai ca)
+  - [x] Khách không có cookie không gây lời gọi API nào từ `proxy.ts` — test `proxy.test.ts` (`lets guests through public pages...`)
+  - [x] Lần đăng nhập Google đầu: id_token có `first_sign_in=true`; lần sau và sau khi đổi token (refresh) thì không có — test `GoogleLoginTests.Authorize_GoogleFirstSignIn_IdTokenHasFirstSignInClaimAsync`, `..._GoogleSecondSignIn_...`, `..._SameBrowserAuthorizesAgain...`, `TokenEndpoint_RefreshAfterFirstSignIn_...`
+  - [x] Lần đầu: toast "Chào mừng bạn đến TEDU Market" hiện 1 lần, tải lại trang không hiện lại — test `welcome-toast.test.tsx`, `sign-in-flow.test.ts` (`adds the welcome flag...`)
+  - [x] Lúc quay lại hiện toàn trang "Đang đăng nhập…" cho tới khi về trang cũ — test `signing-in.test.tsx`; e2e chưa chạy được (Chromium thiếu thư viện hệ thống)
+
 ### T80 Tìm kiếm theo tiền tố và xếp hạng theo độ liên quan
 
 - **Epic:** Course · **FR/NFR:** FR-44, NFR-01 · **Phụ thuộc:** T32
@@ -908,7 +834,7 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
   - [x] `sort=relevance` đưa khóa khớp tốt hơn lên trước, mặc định khi có `q` — `List_SearchDefaultOrRelevanceSort_PutsBetterMatchBeforeNewerCourseAsync`, `List_SearchWithNewestSort_KeepsNewestFirstAsync`, `List_RelevanceSortWithoutSearchText_ReturnsNewestFirstAsync`
   - [x] Chuỗi chứa ký tự SQL/tsquery vẫn không lỗi — `List_SearchWithSqlOrTsQuerySyntax_ReturnsOkAndKeepsDataAsync` chạy lại pass, không còn cú pháp `websearch` (dấu nháy, `OR`, `-`) ([log](decision-logs/2026-11-30-tim-kiem-tien-to-va-xep-hang-lien-quan.md), `Proposed`)
   - [x] (mở rộng) `packages/api-client/openapi.json` — `sort` vẫn là chuỗi, `q` đã có từ T32, nên file không đổi
-  - [ ] NFR-01 — chưa đo, thuộc T74
+  - [ ] NFR-01 — chưa đo, chưa có thẻ đo tải (đã bỏ)
 
 ### T81 Sửa lỗi `dotnet format` (IDE1006) ở code Thumbnail
 
@@ -924,9 +850,9 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
 |---|---|
 | FR-01 | T31, T36 |
 | FR-02 | T31, T37 |
-| FR-03 | T16, T19, T70, T78 |
+| FR-03 | T16, T19, T104 |
 | FR-04 | T13, T15, T20 |
-| FR-05 | T13, T20, T71 |
+| FR-05 | T13, T20, T69 |
 | FR-06 | T43, T44 |
 | FR-07 | T42, T43, T44 |
 | FR-08 | T45, T53 |
@@ -948,7 +874,7 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
 | FR-24 | T52, T55 |
 | FR-25 | T63 |
 | FR-26 | T02 |
-| FR-27 | T18, T70 |
+| FR-27 | T18, T104 |
 | FR-28 | **chưa có thẻ** |
 | FR-29 | T43, T44 |
 | FR-30 | T43, T44, T45 |
@@ -975,29 +901,29 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
 | FR-51 | T29, T35 |
 | FR-52 | T48 |
 | FR-53 | T49, T53 |
-| NFR-01 | T06, T31, T32, T74 |
-| NFR-02 | T17, T50, T75 |
-| NFR-03 | T09, T36, T37, T73, T101 |
+| NFR-01 | T06, T31, T32 |
+| NFR-02 | T17, T50 |
+| NFR-03 | T09, T36, T37, T101 |
 | NFR-04 | T41, T47, T50 |
 | NFR-05 | T17, T47, T50 |
-| NFR-06 | T13, T19, T20, T70, T78 |
+| NFR-06 | T13, T19, T20, T104 |
 | NFR-07 | T47 |
-| NFR-08 | T13, T26, T56, T71 |
-| NFR-09 | T06, T64, T66, T78, T79 |
+| NFR-08 | T13, T26, T56, T69 |
+| NFR-09 | T06, T64, T70 |
 | NFR-10 | T06, T45, T47 |
-| NFR-11 | T09, T36, T37, T73 |
-| NFR-12 | T02, T03, T74 |
+| NFR-11 | T09, T36, T37 |
+| NFR-12 | T02, T03 |
 | NFR-13 | T01, T02, T08 |
-| NFR-14 | T04, T64, T65, T66, T67, T69, T79 |
+| NFR-14 | T04, T64, T65, T67, T69, T70 |
 | NFR-15 | T04, T69 |
-| NFR-16 | T05, T11, T12, T66, T72 |
+| NFR-16 | T05, T11, T12 |
 | NFR-17 | T01, T02, T03, T09, T10 |
-| NFR-18 | T18, T75 |
-| NFR-19 | T68, T69, T76 |
-| NFR-20 | T39, T56, T58, T74 |
-| NFR-21 | T38, T39, T56, T71 |
-| NFR-22 | T14, T47, T65, T79 |
-| NFR-23 | T07, T10, T24, T33, T34, T40, T77 |
+| NFR-18 | T18 |
+| NFR-19 | T68 |
+| NFR-20 | T39, T56, T58 |
+| NFR-21 | T38, T39, T56, T69 |
+| NFR-22 | T14, T47, T65, T70 |
+| NFR-23 | T07, T10, T24, T33, T34, T40 |
 
 ### FR/NFR chưa có thẻ
 
@@ -1009,7 +935,6 @@ _Làm sau khi code các phase trước chạy ổn (đảo thứ tự so với k
 
 - **T51/T60**: hủy Đơn đã Đã thanh toán thì Khoản chia đã sinh xử lý thế nào (hủy khoản chia chờ duyệt? Số dư có âm?) chưa có quy tắc (architecture.md mục 7). Cần chủ dự án quyết trước khi làm T51.
 - **T47**: payload hook, mã giao dịch ngân hàng và cộng dồn tiền chuyển bù chưa định nghĩa; hiện mỗi lần gọi xét riêng. Cần chốt khi tích hợp đối tác thật.
-- **T69**: kênh nhận alert chưa chốt, hỏi chủ dự án trước khi cấu hình.
 - **T07, T09, T10**: design tokens trong ux.md đã được duyệt ngày 2026-11-17; log chọn Tailwind + shadcn/ui, kiến trúc modular monolith, 1 VPS, Outbox, MinIO, HLS đang `Proposed`.
-- **T40, T74**: 500 người xem video đồng thời phụ thuộc băng thông VPS; upload 1 GB không resume (architecture.md mục 7).
+- **T40**: 500 người xem video đồng thời phụ thuộc băng thông VPS (chưa có thẻ đo tải); upload 1 GB không resume (architecture.md mục 7).
 - `docs/conventions.md` (mục 5) và `CLAUDE.md` chưa có trong repo; Definition of Done chưa được định nghĩa ở nơi nào nên quy ước ở trên chỉ nêu tạm. (Template `CLAUDE.md` đã có ở `docs/prompts/templates/`, còn file ở gốc repo thì chưa tạo.)
