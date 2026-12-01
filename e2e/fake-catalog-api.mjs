@@ -39,9 +39,120 @@ function sendJson(response, body) {
   response.end(JSON.stringify(body));
 }
 
+// Giỏ hàng giả theo từng access token (mỗi test dùng token riêng nên không dùng chung dữ liệu).
+// Token chứa "owner" thì Học viên đã có Enrollment của OWNED_COURSE_SLUG.
+const OWNED_COURSE_SLUG = 'khoa-hoc-2';
+const carts = new Map();
+
+function readCart(token) {
+  if (!carts.has(token)) {
+    carts.set(token, { courseIds: [], couponCode: null });
+  }
+  return carts.get(token);
+}
+
+function toCartDto(cart) {
+  const items = cart.courseIds
+    .map((courseId) => courses.find((course) => course.courseId === courseId))
+    .filter((course) => course !== undefined)
+    .map((course) => ({
+      courseId: course.courseId,
+      title: course.title,
+      slug: course.slug,
+      price: course.price,
+      thumbnailUrl: null,
+      instructorDisplayName: course.instructorDisplayName,
+    }));
+  const listTotal = items.reduce((sum, item) => sum + item.price, 0);
+  const discountAmount = cart.couponCode === null ? 0 : Math.floor(listTotal * 0.1);
+  return {
+    items,
+    couponCode: cart.couponCode,
+    listTotal,
+    discountAmount,
+    finalPrice: listTotal - discountAmount,
+    couponIssue: null,
+  };
+}
+
+function readBody(request) {
+  return new Promise((resolve) => {
+    let raw = '';
+    request.on('data', (chunk) => {
+      raw += chunk;
+    });
+    request.on('end', () => {
+      resolve(raw === '' ? {} : JSON.parse(raw));
+    });
+  });
+}
+
+function sendProblem(response, errorCode) {
+  response.writeHead(400, { 'Content-Type': 'application/problem+json' });
+  response.end(JSON.stringify({ status: 400, errorCode }));
+}
+
+async function handleStudentApi(request, response, url) {
+  if (url.pathname !== '/api/v1/my-courses' && !url.pathname.startsWith('/api/v1/cart')) {
+    return false;
+  }
+  const token = (request.headers.authorization ?? '').replace('Bearer ', '');
+  if (token === '') {
+    response.writeHead(401);
+    response.end();
+    return true;
+  }
+  if (url.pathname === '/api/v1/my-courses') {
+    const owned = courses.filter(
+      (course) => token.includes('owner') && course.slug === OWNED_COURSE_SLUG,
+    );
+    sendJson(
+      response,
+      owned.map((course) => ({
+        courseId: course.courseId,
+        title: course.title,
+        slug: course.slug,
+      })),
+    );
+    return true;
+  }
+  if (!url.pathname.startsWith('/api/v1/cart')) {
+    return false;
+  }
+  const cart = readCart(token);
+  const itemMatch = /^\/api\/v1\/cart\/items\/([^/]+)$/.exec(url.pathname);
+  if (url.pathname === '/api/v1/cart/items' && request.method === 'POST') {
+    const body = await readBody(request);
+    const course = courses.find((item) => item.courseId === body.courseId);
+    if (token.includes('owner') && course?.slug === OWNED_COURSE_SLUG) {
+      sendProblem(response, 'COURSE_ALREADY_OWNED');
+      return true;
+    }
+    if (!cart.courseIds.includes(body.courseId)) {
+      cart.courseIds.push(body.courseId);
+    }
+  } else if (itemMatch !== null && request.method === 'DELETE') {
+    cart.courseIds = cart.courseIds.filter((courseId) => courseId !== itemMatch[1]);
+  } else if (url.pathname === '/api/v1/cart/coupon' && request.method === 'PUT') {
+    const body = await readBody(request);
+    if (String(body.code).toUpperCase() === 'HETHAN') {
+      sendProblem(response, 'COUPON_EXPIRED');
+      return true;
+    }
+    cart.couponCode = String(body.code).toUpperCase();
+  } else if (url.pathname === '/api/v1/cart/coupon' && request.method === 'DELETE') {
+    cart.couponCode = null;
+  }
+  sendJson(response, toCartDto(cart));
+  return true;
+}
+
 http
-  .createServer((request, response) => {
+  .createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', `http://127.0.0.1:${String(PORT)}`);
+    if (await handleStudentApi(request, response, url)) {
+      return;
+    }
     if (url.pathname === '/api/v1/categories') {
       sendJson(response, categories);
       return;

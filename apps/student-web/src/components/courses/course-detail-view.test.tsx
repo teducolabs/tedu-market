@@ -1,6 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CourseDetailView } from './course-detail-view';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('../../lib/cart/cart-actions', () => ({ addCourseToCart: vi.fn() }));
 
 const COURSE = {
   courseId: 'k1',
@@ -74,5 +77,23 @@ describe('CourseDetailView', () => {
     expect(screen.queryByText('Mô tả khóa học')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Instructor' })).not.toBeInTheDocument();
     expect(screen.getByText('Khóa học chưa có bài học.')).toBeInTheDocument();
+  });
+
+  it('shows Thêm vào giỏ for a student who can buy the course', () => {
+    // Arrange / Act
+    render(<CourseDetailView course={COURSE} purchaseState="CanBuy" />);
+
+    // Assert
+    expect(screen.getByRole('button', { name: 'Thêm vào giỏ' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Vào học' })).not.toBeInTheDocument();
+  });
+
+  it('shows Vào học instead of Thêm vào giỏ when the student has an Enrollment', () => {
+    // Arrange / Act
+    render(<CourseDetailView course={COURSE} purchaseState="Owned" />);
+
+    // Assert
+    expect(screen.getByRole('link', { name: 'Vào học' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Thêm vào giỏ' })).not.toBeInTheDocument();
   });
 });

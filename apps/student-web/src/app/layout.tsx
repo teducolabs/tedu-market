@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from 'react';
 import { SignInFailedBanner } from '../components/sign-in-failed-banner';
 import { WelcomeToast } from '../components/welcome-toast';
 import { SiteHeader } from '../components/site-header';
+import { fetchCartCount } from '../lib/cart/fetch-cart';
 import { getSessionUser } from '../lib/session/get-session';
 import { getSiteUrl, SITE_DESCRIPTION, SITE_LOCALE, SITE_NAME } from '../lib/site';
 import './globals.css';
@@ -31,6 +32,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getSessionUser();
+  const cartCount = user === null ? 0 : await fetchCartCount();
   return (
     <html lang="vi" className={inter.variable}>
       <body className="min-h-screen antialiased">
@@ -41,7 +43,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           Bỏ qua điều hướng
         </a>
         <Suspense>
-          <SiteHeader user={user} />
+          <SiteHeader user={user} cartCount={cartCount} />
         </Suspense>
         <main id="main-content" className="mx-auto max-w-7xl px-4 py-6 md:py-12">
           <Suspense>

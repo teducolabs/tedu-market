@@ -13,5 +13,5 @@ export {
   type StatusBadgeStatus,
 } from './components/status-badge';
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './components/table';
-export { Toaster, showErrorToast, showSuccessToast } from './components/toast';
+export { Toaster, showErrorToast, showSuccessToast, type ToastLink } from './components/toast';
 export { ComponentShowcase, type ShowcaseState } from './showcase/component-showcase';

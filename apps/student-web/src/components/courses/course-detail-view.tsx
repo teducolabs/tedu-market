@@ -2,16 +2,23 @@ import { Badge } from '@tedu-market/ui';
 import type { PublishedCourseDetailDto } from '@tedu-market/api-client';
 import Image from 'next/image';
 import { formatPrice } from '../../lib/courses/format-price';
+import { PurchaseAction, type PurchaseState } from '../cart/purchase-action';
 
 /** Chi tiết khóa học: thông tin, Giá, danh sách Bài học (nhãn Xem thử), Hồ sơ Instructor (FR-02). */
-export function CourseDetailView({ course }: { course: PublishedCourseDetailDto }) {
+export function CourseDetailView({
+  course,
+  purchaseState = 'Guest',
+}: {
+  course: PublishedCourseDetailDto;
+  purchaseState?: PurchaseState;
+}) {
   const { instructor } = course;
   const hasInstructorProfile =
     instructor.displayName !== null ||
     instructor.biography !== null ||
     instructor.avatarUrl !== null;
   return (
-    <article className="grid gap-8 lg:grid-cols-3">
+    <article className="grid gap-8 pb-24 sm:pb-0 lg:grid-cols-3">
       <div className="flex flex-col gap-8 lg:col-span-2">
         <header className="flex flex-col gap-3">
           {course.categoryName === '' ? null : (
@@ -73,9 +80,14 @@ export function CourseDetailView({ course }: { course: PublishedCourseDetailDto 
       </div>
 
       <aside className="flex flex-col gap-6 lg:sticky lg:top-6 lg:self-start">
-        <div className="rounded-lg border border-border bg-card p-4">
+        {/* Dưới `sm`: thanh dính đáy có Giá và nút mua (ux.md mục 8). */}
+        <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-3 border-t border-border bg-card p-3 sm:static sm:rounded-lg sm:border sm:p-4">
           <p className="text-2xl font-bold text-primary">{formatPrice(course.price)}</p>
-          {/* Nút Thêm vào giỏ / Vào học nối ở đây ở thẻ T44. */}
+          <PurchaseAction
+            state={purchaseState}
+            courseId={course.courseId}
+            returnPath={`/courses/${course.slug}`}
+          />
         </div>
         {hasInstructorProfile ? (
           <section

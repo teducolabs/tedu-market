@@ -92,8 +92,8 @@ _Phát video nằm ở Phase 7 vì cần Enrollment._
 
 - [x] T41 Enrollment: thực thể, unique (Học viên, Khóa học), truy vấn sở hữu và Khóa học của tôi — epic: Enrollment; phụ thuộc: T03, T26
 - [x] T42 Coupon: CRUD cho Admin, tính giá và App quản trị — epic: Cart/Coupon; phụ thuộc: T13, T20, T26
-- [~] T43 Giỏ hàng: thêm, xóa khóa, áp Coupon, chặn khóa đã mua — epic: Cart/Coupon; phụ thuộc: T41, T42
-- [ ] T44 Web học viên: Giỏ hàng, Coupon, Thêm vào giỏ, Vào học — epic: Cart/Coupon; phụ thuộc: T19, T37, T43
+- [x] T43 Giỏ hàng: thêm, xóa khóa, áp Coupon, chặn khóa đã mua — epic: Cart/Coupon; phụ thuộc: T41, T42
+- [x] T44 Web học viên: Giỏ hàng, Coupon, Thêm vào giỏ, Vào học — epic: Cart/Coupon; phụ thuộc: T19, T37, T43
 
 ### Phase 6 — Order và Payment
 
@@ -548,8 +548,10 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Cart/Coupon · **FR/NFR:** FR-06, FR-07, FR-29, FR-30 · **Phụ thuộc:** T19, T37, T43
 - **Mô tả:** Nút Thêm vào giỏ trên Chi tiết khóa học (Khách bấm thì Đăng nhập bằng Google), Giỏ hàng với ô Coupon, nút Vào học khi đã có Enrollment.
 - **Acceptance criteria:**
-  - Toast "Đã thêm vào giỏ hàng" kèm link, số trên header cập nhật
-  - Khóa đã mua hiện nút Vào học thay nút mua
+  - [x] Toast "Đã thêm vào giỏ hàng" kèm link, số trên header cập nhật — unit `add-to-cart-button.test.tsx`, `fetch-cart.test.ts`, `site-header.test.tsx`; e2e `student-web-cart.spec.ts` (adds a course to the cart, shows the toast with a link and updates the header count)
+  - [x] Khóa đã mua hiện nút Vào học thay nút mua — unit `purchase-action.test.tsx`, `course-detail-view.test.tsx`, `fetch-enrollment.test.ts`; e2e `student-web-cart.spec.ts` (shows Vào học instead of Thêm vào giỏ)
+  - Thêm theo mô tả thẻ: Khách bấm Thêm vào giỏ → Đăng nhập bằng Google (e2e + unit); trang `/cart` với xóa khóa, ô Coupon, "Bỏ Coupon", dòng Số tiền giảm, Giá cuối, lỗi Coupon dưới ô, trạng thái Loading/Empty/Error/Success (unit `cart-view.test.tsx`, `cart-actions.test.ts`; e2e áp Coupon, xóa khóa tính lại Giá cuối, Coupon hết hạn, giỏ trống). Giải trừ AC còn mở của T42 "Tạo Coupon trong UI rồi áp được ở Giỏ hàng" ở mức UI Giỏ hàng + API giả; chưa e2e với backend thật.
+  - Không đổi backend/`openapi.json`. Integration: dùng API T43 đã có integration; Server Action được test với HTTP của `api-client` giả. E2E dùng `e2e/fake-catalog-api.mjs` (thêm Giỏ hàng, Khóa học của tôi giả). Nút Checkout chưa có (T53); Vào học dẫn tới `/my-courses` tới khi có Trang học. Log [Proposed](decision-logs/2026-12-01-gio-hang-web-hoc-vien-server-action-va-vao-hoc-tu-my-courses.md). 4 test e2e `student-web-sign-in.spec.ts` đang fail cả khi chưa có thay đổi của T44 (xem báo cáo).
 
 ### T45 Checkout idempotent → Đơn Mới (hạn 15 phút), chặn khóa đã mua, rate limit
 

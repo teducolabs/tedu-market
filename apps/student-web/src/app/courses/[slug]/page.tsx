@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CourseDetailView } from '../../../components/courses/course-detail-view';
 import { buildMetaDescription } from '../../../lib/courses/course-description';
+import type { PurchaseState } from '../../../components/cart/purchase-action';
 import { fetchCourseDetail } from '../../../lib/courses/fetch-course-detail';
+import { hasEnrollment } from '../../../lib/courses/fetch-enrollment';
+import { getSessionUser } from '../../../lib/session/get-session';
 
 interface CourseDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -35,5 +38,10 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
   if (course === null) {
     notFound();
   }
-  return <CourseDetailView course={course} />;
+  const user = await getSessionUser();
+  let purchaseState: PurchaseState = 'Guest';
+  if (user !== null) {
+    purchaseState = (await hasEnrollment(course.courseId)) ? 'Owned' : 'CanBuy';
+  }
+  return <CourseDetailView course={course} purchaseState={purchaseState} />;
 }

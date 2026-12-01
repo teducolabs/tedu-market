@@ -34,9 +34,25 @@ export function Toaster() {
   );
 }
 
-/** Thành công tự tắt sau 4 giây. */
-export function showSuccessToast(message: string): void {
-  toast.success(message);
+export interface ToastLink {
+  label: string;
+  href: string;
+}
+
+/** Thành công tự tắt sau 4 giây; có thể kèm 1 link (ví dụ "Xem Giỏ hàng"). */
+export function showSuccessToast(message: string, link?: ToastLink): void {
+  if (link === undefined) {
+    toast.success(message);
+    return;
+  }
+  toast.success(
+    <span className="flex flex-wrap items-center gap-x-3">
+      <span>{message}</span>
+      <a href={link.href} className="font-medium text-primary underline">
+        {link.label}
+      </a>
+    </span>,
+  );
 }
 
 /** Lỗi không tự tắt, có nút đóng. */
