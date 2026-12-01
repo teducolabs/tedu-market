@@ -75,7 +75,7 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 - [x] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
 - [x] T34 App quản trị: Bài học (thêm/sửa/xóa, kéo thả, Xem thử) — epic: Course; phụ thuộc: T27, T33
 - [x] T35 App quản trị: luồng duyệt khóa học (Gửi duyệt, badge trạng thái, banner Lý do từ chối, Gửi lại, hàng đợi Duyệt/Từ chối) — epic: Course; phụ thuộc: T20, T29, T34
-- [ ] T36 Web học viên: Danh sách khóa học (lọc, sắp xếp, tìm kiếm) — epic: Course; phụ thuộc: T08, T09, T32
+- [~] T36 Web học viên: Danh sách khóa học (lọc, sắp xếp, tìm kiếm) — epic: Course; phụ thuộc: T08, T09, T32
 - [ ] T37 Web học viên: Chi tiết khóa học (SEO, nhãn Xem thử) — epic: Course; phụ thuộc: T09, T31
 - [x] T80 Tìm kiếm theo tiền tố và xếp hạng theo độ liên quan — epic: Course; phụ thuộc: T32
 - [x] T81 Sửa lỗi `dotnet format` (IDE1006) ở code Thumbnail — epic: Course; phụ thuộc: T28
@@ -484,9 +484,11 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Course · **FR/NFR:** FR-18, FR-43 · **Phụ thuộc:** T08, T09, T32
 - **Mô tả:** Màn hình `/courses` với lưới thẻ responsive, phân trang, lọc Category, sắp xếp, ô tìm kiếm.
 - **Acceptance criteria:**
-  - Lọc/tìm không ra hiện "Không tìm thấy khóa học phù hợp" kèm "Xóa bộ lọc"
-  - Render phía server, LCP đạt ngưỡng trên mạng giả lập
-  - Thẻ khóa hiện Tên hiển thị của Instructor (từ Hồ sơ Instructor)
+  - [x] Lọc/tìm không ra hiện "Không tìm thấy khóa học phù hợp" kèm "Xóa bộ lọc" — `course-list-view.test.tsx` (`shows no-results message and clears filters...`); e2e `student-web-course-list.spec.ts` (`finds courses without diacritics and offers Xóa bộ lọc...`)
+  - [ ] Render phía server, LCP đạt ngưỡng trên mạng giả lập — render phía server đã kiểm (e2e `serves course cards in the server-rendered HTML`); LCP chưa đo được ở local, đo ở T73 (Lighthouse trên staging)
+  - [x] Thẻ khóa hiện Tên hiển thị của Instructor (từ Hồ sơ Instructor) — `course-card.test.tsx`; e2e `renders course cards with Instructor display name on server`
+  - (mở rộng) Lọc Category, sắp xếp, phân trang, skeleton, lỗi + "Thử lại" — `course-list-query.test.ts`, `course-list-view.test.tsx`, `course-list-skeleton.test.tsx`, `fetch-course-list.test.ts`; e2e `filters by Category and paginates` ([log](decision-logs/2026-12-01-danh-sach-khoa-hoc-form-get-va-tham-so-search.md), `Proposed`)
+  - Không đổi backend/`openapi.json`: dùng API T31/T32/T25. Integration: không thêm vì API đã có integration ở T31/T32. E2E dùng API giả `e2e/fake-catalog-api.mjs` (Server Component gọi từ Node nên `page.route` không chặn được), chưa chạy với backend thật.
 
 ### T37 Web học viên: Chi tiết khóa học (SEO, nhãn Xem thử)
 

@@ -23,6 +23,11 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: 'node fake-catalog-api.mjs',
+      url: `${FAKE_API_URL}/api/v1/categories`,
+      reuseExistingServer: true,
+    },
+    {
       command: `pnpm --filter @tedu-market/student-web build && pnpm --filter @tedu-market/student-web exec next start -p ${String(STUDENT_WEB_PORT)}`,
       url: `http://localhost:${String(STUDENT_WEB_PORT)}`,
       env: {
