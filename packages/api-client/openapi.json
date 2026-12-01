@@ -792,6 +792,24 @@
         }
       }
     },
+    "/api/v1/my-courses": {
+      "get": {
+        "tags": ["Enrollments"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/MyCourseDto" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/samples": {
       "post": {
         "tags": ["Sample"],
@@ -1139,6 +1157,26 @@
           }
         },
         "description": "Dòng của danh sách Khóa học trong App quản trị; đọc từ bản mới nhất của khóa, mọi trạng thái."
+      },
+      "MyCourseDto": {
+        "required": [
+          "courseId",
+          "title",
+          "slug",
+          "thumbnailUrl",
+          "instructorDisplayName",
+          "enrolledAt"
+        ],
+        "type": "object",
+        "properties": {
+          "courseId": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "thumbnailUrl": { "type": ["null", "string"] },
+          "instructorDisplayName": { "type": ["null", "string"] },
+          "enrolledAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Một dòng của Khóa học của tôi; nội dung lấy từ Bản đã duyệt gần nhất nên khóa đang chờ duyệt lại hay bị từ chối vẫn hiện."
       },
       "PagedResultOfManagedCourseSummaryDto": {
         "required": ["items", "pageNumber", "pageSize", "totalCount"],
@@ -1517,6 +1555,7 @@
     { "name": "Categories" },
     { "name": "Courses" },
     { "name": "Videos" },
+    { "name": "Enrollments" },
     { "name": "Sample" }
   ]
 }

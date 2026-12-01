@@ -90,7 +90,7 @@ _Phát video nằm ở Phase 7 vì cần Enrollment._
 
 ### Phase 5 — Cart, Coupon và Enrollment nền
 
-- [ ] T41 Enrollment: thực thể, unique (Học viên, Khóa học), truy vấn sở hữu và Khóa học của tôi — epic: Enrollment; phụ thuộc: T03, T26
+- [x] T41 Enrollment: thực thể, unique (Học viên, Khóa học), truy vấn sở hữu và Khóa học của tôi — epic: Enrollment; phụ thuộc: T03, T26
 - [ ] T42 Coupon: CRUD cho Admin, tính giá và App quản trị — epic: Cart/Coupon; phụ thuộc: T13, T20, T26
 - [ ] T43 Giỏ hàng: thêm, xóa khóa, áp Coupon, chặn khóa đã mua — epic: Cart/Coupon; phụ thuộc: T41, T42
 - [ ] T44 Web học viên: Giỏ hàng, Coupon, Thêm vào giỏ, Vào học — epic: Cart/Coupon; phụ thuộc: T19, T37, T43
@@ -518,8 +518,9 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Enrollment · **FR/NFR:** FR-15, NFR-04 · **Phụ thuộc:** T03, T26
 - **Mô tả:** Bảng Enrollment với unique index, truy vấn "đã sở hữu khóa X chưa" và danh sách Khóa học của tôi.
 - **Acceptance criteria:**
-  - Chèn trùng (Học viên, Khóa học) bị chặn bởi unique index
-  - Truy vấn Khóa học của tôi chỉ trả khóa của chính Học viên
+  - [x] Chèn trùng (Học viên, Khóa học) bị chặn bởi unique index — integration `EnrollmentTests.Add_SameStudentAndCourseTwice_IsRejectedByUniqueIndexAsync`; unit `EnrollmentTests` (Domain)
+  - [x] Truy vấn Khóa học của tôi chỉ trả khóa của chính Học viên — integration `MyCourses_StudentWithEnrollments_ReturnsOnlyOwnCoursesNewestFirstAsync`, `Exists_OnlyForOwnedCourse_...` (truy vấn sở hữu), 401/403; unit `ListMyCoursesQueryHandlerTests`
+  - Không có e2e (chưa có màn hình, T54 làm). Thêm theo log T26: xóa khóa đã có Enrollment → 400 `COURSE_HAS_ENROLLMENT` (integration `DeleteCourse_CourseHasEnrollment_...`, unit `DeleteCourseCommandHandlerTests`). Log [Proposed](decision-logs/2026-12-01-enrollment-khoa-ngoai-restrict-va-chan-xoa-khoa.md). `openapi.json` sinh từ host test tạm.
 
 ### T42 Coupon: CRUD cho Admin, tính giá và App quản trị
 

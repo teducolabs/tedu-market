@@ -622,6 +622,36 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("lessons", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Enrollment.Enrollment", b =>
+                {
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("enrollment_id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTimeOffset>("EnrolledAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("enrolled_at");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("EnrollmentId");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_enrollments_course_id");
+
+                    b.HasIndex("StudentId", "CourseId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_enrollments_student_id_course_id");
+
+                    b.ToTable("enrollments", (string)null);
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Instructor.InstructorProfile", b =>
                 {
                     b.Property<Guid>("InstructorProfileId")
@@ -1038,6 +1068,23 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_lessons_courses_course_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Enrollment.Enrollment", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Course.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_enrollments_courses_course_id");
+
+                    b.HasOne("TeduMarket.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_enrollments_users_student_id");
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Instructor.InstructorProfile", b =>

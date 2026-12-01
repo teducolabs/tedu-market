@@ -1,7 +1,10 @@
 using Microsoft.Extensions.Time.Testing;
 using TeduMarket.Application.Common.Exceptions;
 using TeduMarket.Application.Course.Commands.DeleteCourse;
+using TeduMarket.Application.Enrollment;
 using TeduMarket.Application.Instructor;
+using TeduMarket.Application.Tests.Enrollment;
+using TeduMarket.Domain.Common;
 using TeduMarket.Domain.Identity;
 using CourseAggregate = TeduMarket.Domain.Course.Course;
 
@@ -17,8 +20,8 @@ public sealed class DeleteCourseCommandHandlerTests
     public DeleteCourseCommandHandlerTests() =>
         _course = CourseAggregate.Create(_ownerProfile.InstructorProfileId, Guid.NewGuid(), "Xóa tôi", "xoa-toi", null, 1m, new FakeTimeProvider().GetUtcNow());
 
-    private DeleteCourseCommandHandler CreateHandler(string role, FakeCourseRepository courses, InstructorProfileDto? byUserId = null) =>
-        new(new FakeCategoryCurrentUser(role), new FakeCourseProfileReader(null, byUserId), courses, _unitOfWork);
+    private DeleteCourseCommandHandler CreateHandler(string role, FakeCourseRepository courses, InstructorProfileDto? byUserId = null, IEnrollmentReader? enrollments = null) =>
+        new(new FakeCategoryCurrentUser(role), new FakeCourseProfileReader(null, byUserId), courses, enrollments ?? new FakeEnrollmentReader(), _unitOfWork);
 
     [Fact]
     public async Task Handle_OwnerInstructor_RemovesCourseAndSavesOnceAsync()
@@ -92,6 +95,24 @@ public sealed class DeleteCourseCommandHandlerTests
 
         // Assert
         await Assert.ThrowsAsync<NotFoundException>(act);
+        Assert.Equal(0, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task Handle_CourseHasEnrollment_ThrowsDomainExceptionAndKeepsCourseAsync()
+    {
+        // Arrange
+        var courses = new FakeCourseRepository(_course);
+        var enrollments = new FakeEnrollmentReader { CoursesWithEnrollment = { _course.CourseId } };
+        var handler = CreateHandler(RoleNames.Admin, courses, enrollments: enrollments);
+
+        // Act
+        async Task Act() => await handler.Handle(new DeleteCourseCommand(_course.CourseId), CancellationToken.None);
+
+        // Assert
+        var exception = await Assert.ThrowsAsync<DomainException>(Act);
+        Assert.Equal("COURSE_HAS_ENROLLMENT", exception.ErrorCode);
+        Assert.Empty(courses.Removed);
         Assert.Equal(0, _unitOfWork.SaveCount);
     }
 }
