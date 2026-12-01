@@ -66,6 +66,36 @@ http
       });
       return;
     }
+    const detailMatch = /^\/api\/v1\/courses\/([^/]+)$/.exec(url.pathname);
+    if (detailMatch !== null) {
+      const course = courses.find((item) => item.slug === detailMatch[1]);
+      if (course === undefined) {
+        response.writeHead(404);
+        response.end();
+        return;
+      }
+      sendJson(response, {
+        courseId: course.courseId,
+        title: course.title,
+        slug: course.slug,
+        description: `Mô tả riêng của ${course.title}.`,
+        price: course.price,
+        thumbnailUrl: null,
+        categoryId: course.categoryId,
+        categoryName: course.categoryName,
+        instructor: {
+          instructorProfileId: course.instructorProfileId,
+          displayName: course.instructorDisplayName,
+          biography: 'Giảng dạy lập trình hơn 10 năm.',
+          avatarUrl: null,
+        },
+        lessons: [
+          { lessonId: 'l1', lessonTitle: 'Bài mở đầu', lessonOrder: 1, isPreview: true },
+          { lessonId: 'l2', lessonTitle: 'Bài chính', lessonOrder: 2, isPreview: false },
+        ],
+      });
+      return;
+    }
     response.writeHead(404);
     response.end();
   })

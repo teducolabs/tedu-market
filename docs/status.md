@@ -75,8 +75,8 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 - [x] T33 App quản trị: Khóa học (danh sách, form tạo/sửa, thumbnail, modal sửa khóa Đã đăng) — epic: Course; phụ thuộc: T20, T26, T28, T30
 - [x] T34 App quản trị: Bài học (thêm/sửa/xóa, kéo thả, Xem thử) — epic: Course; phụ thuộc: T27, T33
 - [x] T35 App quản trị: luồng duyệt khóa học (Gửi duyệt, badge trạng thái, banner Lý do từ chối, Gửi lại, hàng đợi Duyệt/Từ chối) — epic: Course; phụ thuộc: T20, T29, T34
-- [~] T36 Web học viên: Danh sách khóa học (lọc, sắp xếp, tìm kiếm) — epic: Course; phụ thuộc: T08, T09, T32
-- [ ] T37 Web học viên: Chi tiết khóa học (SEO, nhãn Xem thử) — epic: Course; phụ thuộc: T09, T31
+- [x] T36 Web học viên: Danh sách khóa học (lọc, sắp xếp, tìm kiếm) — epic: Course; phụ thuộc: T08, T09, T32
+- [x] T37 Web học viên: Chi tiết khóa học (SEO, nhãn Xem thử) — epic: Course; phụ thuộc: T09, T31
 - [x] T80 Tìm kiếm theo tiền tố và xếp hạng theo độ liên quan — epic: Course; phụ thuộc: T32
 - [x] T81 Sửa lỗi `dotnet format` (IDE1006) ở code Thumbnail — epic: Course; phụ thuộc: T28
 
@@ -496,8 +496,9 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Mô tả:** Màn hình `/courses/[slug]` với metadata riêng mỗi khóa, thông tin, giá, Bài học (nhãn Xem thử), Instructor, trang không tìm thấy; nút mua nối vào ở T44.
 - **Acceptance criteria:**
   - Mỗi khóa có `<title>` và description riêng trong HTML trả về
-  - Slug không tồn tại hoặc khóa chưa Đã đăng hiện trang không tìm thấy
-  - Chi tiết khóa hiện Hồ sơ Instructor (Tên hiển thị, Giới thiệu, Ảnh đại diện); hồ sơ sửa xong hiển thị đúng trên khóa học liên quan
+  - [x] Slug không tồn tại hoặc khóa chưa Đã đăng hiện trang không tìm thấy — `fetch-course-detail.test.ts` (404 → `null`); e2e `shows the not-found page...` (trạng thái HTTP là 200 do `loading.tsx`, có `noindex`; [log](decision-logs/2026-12-01-chi-tiet-khoa-hoc-tra-200-khi-khong-tim-thay.md), `Proposed`)
+  - [x] Chi tiết khóa hiện Hồ sơ Instructor (Tên hiển thị, Giới thiệu, Ảnh đại diện); hồ sơ sửa xong hiển thị đúng trên khóa học liên quan — `course-detail-view.test.tsx`; e2e `shows price, lessons with Xem thử badge and Instructor profile`; việc đọc bản mới nhất và xóa cache ở API đã có integration ở T31
+  - Không đổi backend/`openapi.json`: dùng API T31. Integration: không thêm vì API đã có integration ở T31. E2E dùng API giả `e2e/fake-catalog-api.mjs`, chưa chạy với backend thật. Nút mua (Thêm vào giỏ/Vào học) nối ở T44.
 
 ### T38 Tải lên Video: chỉ mp4 ≤ 1 GB, kiểm tra magic bytes, trạng thái xử lý
 
