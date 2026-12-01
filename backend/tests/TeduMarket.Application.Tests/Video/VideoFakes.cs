@@ -32,6 +32,8 @@ internal sealed class FakeVideoStorage : IVideoStorage
 
     public List<string> Deleted { get; } = [];
 
+    public List<string> DeletedEncoded { get; } = [];
+
     public Stream OpenSourceWrite(string sourceFileName)
     {
         var stream = new RecordingStream();
@@ -43,6 +45,12 @@ internal sealed class FakeVideoStorage : IVideoStorage
     {
         Deleted.Add(sourceFileName);
         Written.Remove(sourceFileName);
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteEncodedAsync(string sourceFileName, CancellationToken cancellationToken)
+    {
+        DeletedEncoded.Add(sourceFileName);
         return Task.CompletedTask;
     }
 

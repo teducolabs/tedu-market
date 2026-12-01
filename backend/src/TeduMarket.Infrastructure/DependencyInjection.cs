@@ -73,7 +73,12 @@ public static class DependencyInjection
         services.AddScoped<IVideoRepository, VideoRepository>();
         services.AddScoped<IVideoReader, VideoDapperReader>();
         services.Configure<VideoStorageOptions>(configuration.GetSection(VideoStorageOptions.SectionName));
+        services.Configure<VideoEncodingOptions>(configuration.GetSection(VideoEncodingOptions.SectionName));
+        services.AddSingleton<VideoFilePaths>();
         services.AddScoped<IVideoStorage, FileVideoStorage>();
+        services.AddSingleton<IFfmpegRunner, ProcessFfmpegRunner>();
+        services.AddSingleton<VideoEncodingProcessor>();
+        services.AddHostedService<VideoEncodingBackgroundService>();
         services.AddScoped<ILastApprovedVersionRepository, LastApprovedVersionRepository>();
         services.AddScoped<CourseVersioning>();
         services.AddScoped<ICourseRejectionRepository, CourseRejectionRepository>();

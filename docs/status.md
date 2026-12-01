@@ -85,7 +85,7 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 _Phát video nằm ở Phase 7 vì cần Enrollment._
 
 - [x] T38 Tải lên Video: chỉ mp4 ≤ 1 GB, kiểm tra magic bytes, trạng thái xử lý — epic: Video; phụ thuộc: T17, T27
-- [ ] T39 Worker ffmpeg: HLS AES-128, giới hạn song song, Sẵn sàng/Lỗi — epic: Video; phụ thuộc: T38
+- [x] T39 Worker ffmpeg: HLS AES-128, giới hạn song song, Sẵn sàng/Lỗi — epic: Video; phụ thuộc: T38
 - [ ] T40 App quản trị: Upload video (tiến độ %, hủy, kiểm tra khi chọn, badge trạng thái) — epic: Video; phụ thuộc: T34, T38
 
 ### Phase 5 — Cart, Coupon và Enrollment nền
@@ -514,8 +514,10 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Video · **FR/NFR:** FR-35, NFR-20, NFR-21 · **Phụ thuộc:** T38
 - **Mô tả:** BackgroundService gọi ffmpeg bằng danh sách tham số (không qua shell) có timeout, segment 2-4 giây, mã hóa AES-128, ghi ra thư mục ngoài wwwroot; lỗi thì đặt trạng thái Lỗi.
 - **Acceptance criteria:**
-  - Upload mp4 hợp lệ thì thành Sẵn sàng với playlist và key
-  - File hỏng thành Lỗi và không làm sập API
+  - [x] Upload mp4 hợp lệ thì thành Sẵn sàng với playlist và key — integration `VideoEncodingTests` (`Process_ValidMp4_BecomesReadyWithEncryptedPlaylistAndKey`, tham số ffmpeg dạng danh sách có `-hls_key_info_file`, segment 4 giây, `Upload_ReplacesReadyVideo_DeletesPreviousEncodedOutput`, bỏ kết quả cũ khi tải lại giữa chừng); unit `UploadVideoCommandHandlerTests`. ffmpeg thật chưa chạy được ở đây (máy dev không cài; chỉ có trong image `api`): test giả tiến trình ở biên ngoài, cần kiểm chứng trên staging ([log](decision-logs/2026-12-01-worker-ffmpeg-tham-do-bang-videos-hls-aes128.md), `Proposed`)
+  - [x] File hỏng thành Lỗi và không làm sập API — integration `Process_FfmpegExitsWithError_...`, `..._FfmpegCannotStart_...` (Video khác vẫn Sẵn sàng), `..._FfmpegTimesOut_...`, `..._ExitZeroButNoPlaylist_...`, `..._SourceFileMissing_...`; `ProcessFfmpegRunnerTests` (mã thoát, timeout giết tiến trình, tham số không qua shell)
+  - (mở rộng) Giới hạn song song — `Process_ManyVideos_RunsAtMostConfiguredParallelEncodings`
+  - Không có e2e: chưa có UI (T40) và chưa phát video (T56). Không đổi API/`openapi.json`. Khóa AES ghi `key.bin` trong thư mục HLS; T56 phải viết lại URI khóa trong playlist.
 
 ### T40 App quản trị: Upload video (tiến độ %, hủy, kiểm tra khi chọn, badge trạng thái)
 

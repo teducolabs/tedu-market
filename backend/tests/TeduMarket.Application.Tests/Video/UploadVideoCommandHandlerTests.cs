@@ -138,6 +138,7 @@ public sealed class UploadVideoCommandHandlerTests
         Assert.NotEqual("cu.mp4", old.SourceFileName);
         Assert.Equal(VideoProcessingStatus.Processing, old.VideoProcessingStatus);
         Assert.Equal(["cu.mp4"], _storage.Deleted);
+        Assert.Equal(["cu.mp4"], _storage.DeletedEncoded);
     }
 
     [Fact]

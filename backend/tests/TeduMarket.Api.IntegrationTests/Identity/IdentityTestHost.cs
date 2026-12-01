@@ -43,7 +43,9 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
         Notification.FakeResendBackchannel? resend = null,
         Microsoft.Extensions.Time.Testing.FakeTimeProvider? clock = null,
         Course.FakeMinioBackchannel? minio = null,
-        string? videoRoot = null)
+        string? videoRoot = null,
+        TeduMarket.Infrastructure.Video.IFfmpegRunner? ffmpeg = null,
+        int maxParallelEncodings = 2)
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -61,6 +63,9 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
                 builder.UseSetting("Notification:StudentWebUrl", "https://hoc.example.test");
             }
 
+            // Test tự gọi VideoEncodingProcessor từng lượt; vòng thăm dò nền không được tranh việc.
+            builder.UseSetting("VideoEncoding:Enabled", "false");
+            builder.UseSetting("VideoEncoding:MaxParallelEncodings", maxParallelEncodings.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (videoRoot is not null)
             {
                 builder.UseSetting("VideoStorage:RootPath", videoRoot);
@@ -92,6 +97,13 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
                     // Biên ngoài: HTTP tới MinIO; kho lưu trữ thật (ký URL, kiểm tra ảnh) vẫn chạy.
                     services.AddHttpClient(TeduMarket.Infrastructure.Course.MinioThumbnailStorage.HttpClientName)
                         .ConfigurePrimaryHttpMessageHandler(() => minio);
+                }
+
+                if (ffmpeg is not null)
+                {
+                    // Biên ngoài: tiến trình ffmpeg; worker, kho lưu trữ và DB thật vẫn chạy.
+                    services.RemoveAll<TeduMarket.Infrastructure.Video.IFfmpegRunner>();
+                    services.AddSingleton(ffmpeg);
                 }
 
                 if (clock is not null)

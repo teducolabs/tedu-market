@@ -64,6 +64,7 @@ public sealed class UploadVideoCommandHandler(
         if (previousFileName is not null)
         {
             await videoStorage.DeleteSourceAsync(previousFileName, cancellationToken);
+            await videoStorage.DeleteEncodedAsync(previousFileName, cancellationToken);
         }
 
         return new VideoDto(video.VideoId, video.LessonId, video.VideoProcessingStatus.ToString(), video.SizeBytes);

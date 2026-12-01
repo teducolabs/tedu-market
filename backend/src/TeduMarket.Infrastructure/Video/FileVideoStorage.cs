@@ -1,22 +1,21 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using TeduMarket.Application.Video;
 
 namespace TeduMarket.Infrastructure.Video;
 
-/// <summary>Lưu file mp4 gốc vào thư mục Video trên đĩa (FR-35); tên file do hệ thống sinh nên không thể thoát khỏi thư mục.</summary>
-public sealed partial class FileVideoStorage(IOptions<VideoStorageOptions> options, ILogger<FileVideoStorage> logger) : IVideoStorage
+/// <summary>Lưu file mp4 gốc và kết quả HLS vào thư mục Video trên đĩa (FR-35); tên file do hệ thống sinh nên không thể thoát khỏi thư mục.</summary>
+public sealed partial class FileVideoStorage(VideoFilePaths paths, ILogger<FileVideoStorage> logger) : IVideoStorage
 {
     public Stream OpenSourceWrite(string sourceFileName)
     {
-        var path = SourcePath(sourceFileName);
+        var path = paths.Source(sourceFileName);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 81920, FileOptions.Asynchronous);
     }
 
     public Task DeleteSourceAsync(string sourceFileName, CancellationToken cancellationToken)
     {
-        var path = SourcePath(sourceFileName);
+        var path = paths.Source(sourceFileName);
         try
         {
             File.Delete(path);
@@ -33,17 +32,28 @@ public sealed partial class FileVideoStorage(IOptions<VideoStorageOptions> optio
         return Task.CompletedTask;
     }
 
-    private string SourcePath(string sourceFileName)
+    public Task DeleteEncodedAsync(string sourceFileName, CancellationToken cancellationToken)
     {
-        if (sourceFileName != Path.GetFileName(sourceFileName))
+        var directory = paths.EncodedDirectory(sourceFileName);
+        try
         {
-            throw new ArgumentException("Tên file Video không hợp lệ", nameof(sourceFileName));
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+        catch (IOException exception)
+        {
+            LogDeleteFailed(exception, sourceFileName);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            LogDeleteFailed(exception, sourceFileName);
         }
 
-        var settings = options.Value;
-        return Path.GetFullPath(Path.Combine(settings.RootPath, settings.SourceDirectory, sourceFileName));
+        return Task.CompletedTask;
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Không xóa được file Video gốc {SourceFileName}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Không xóa được file Video {SourceFileName}")]
     private partial void LogDeleteFailed(Exception exception, string sourceFileName);
 }
