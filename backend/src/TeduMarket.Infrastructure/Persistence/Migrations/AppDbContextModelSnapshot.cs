@@ -737,6 +737,49 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("sample_notes", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Video.Video", b =>
+                {
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("video_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("LessonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lesson_id");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("SourceFileName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("source_file_name");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("VideoProcessingStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("video_processing_status");
+
+                    b.HasKey("VideoId");
+
+                    b.HasIndex("LessonId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_videos_lesson_id");
+
+                    b.ToTable("videos", (string)null);
+                });
+
             modelBuilder.Entity("TeduMarket.Infrastructure.Identity.Role", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1005,6 +1048,16 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_instructor_profiles_users_user_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Video.Video", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Course.Lesson", null)
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_videos_lessons_lesson_id");
                 });
 
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<System.Guid>", b =>

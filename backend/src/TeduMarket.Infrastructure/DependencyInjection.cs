@@ -10,11 +10,13 @@ using TeduMarket.Application.Identity.Queries.ListUsers;
 using TeduMarket.Application.Instructor;
 using TeduMarket.Application.Notification;
 using TeduMarket.Application.Sample.Queries.GetSampleNotes;
+using TeduMarket.Application.Video;
 using TeduMarket.Domain.Common;
 using TeduMarket.Domain.Course;
 using TeduMarket.Domain.Instructor;
 using TeduMarket.Domain.Outbox;
 using TeduMarket.Domain.Sample;
+using TeduMarket.Domain.Video;
 using TeduMarket.Infrastructure.Course;
 using TeduMarket.Infrastructure.Health;
 using TeduMarket.Infrastructure.Identity;
@@ -23,6 +25,7 @@ using TeduMarket.Infrastructure.Notification;
 using TeduMarket.Infrastructure.Outbox;
 using TeduMarket.Infrastructure.Persistence;
 using TeduMarket.Infrastructure.Sample;
+using TeduMarket.Infrastructure.Video;
 
 namespace TeduMarket.Infrastructure;
 
@@ -67,6 +70,10 @@ public static class DependencyInjection
         services.AddScoped<IInstructorCourseGate, InstructorCourseGate>();
         services.AddScoped<ILessonRepository, LessonRepository>();
         services.AddScoped<ILessonReader, LessonDapperReader>();
+        services.AddScoped<IVideoRepository, VideoRepository>();
+        services.AddScoped<IVideoReader, VideoDapperReader>();
+        services.Configure<VideoStorageOptions>(configuration.GetSection(VideoStorageOptions.SectionName));
+        services.AddScoped<IVideoStorage, FileVideoStorage>();
         services.AddScoped<ILastApprovedVersionRepository, LastApprovedVersionRepository>();
         services.AddScoped<CourseVersioning>();
         services.AddScoped<ICourseRejectionRepository, CourseRejectionRepository>();

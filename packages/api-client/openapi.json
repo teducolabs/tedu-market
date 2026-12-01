@@ -736,6 +736,59 @@
         }
       }
     },
+    "/api/v1/courses/{courseId}/lessons/{lessonId}/video": {
+      "put": {
+        "tags": ["Videos"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          { "name": "fileName", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/VideoDto" } }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Videos"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/VideoDto" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/samples": {
       "post": {
         "tags": ["Sample"],
@@ -1398,6 +1451,28 @@
             "description": "Tên hiển thị trong Hồ sơ Instructor; `null` nếu chưa có hồ sơ hoặc chưa cập nhật lần nào."
           }
         }
+      },
+      "VideoDto": {
+        "required": ["videoId", "lessonId", "videoProcessingStatus", "sizeBytes"],
+        "type": "object",
+        "properties": {
+          "videoId": { "type": "string", "description": "Id Video.", "format": "uuid" },
+          "lessonId": {
+            "type": "string",
+            "description": "Id Bài học sở hữu Video.",
+            "format": "uuid"
+          },
+          "videoProcessingStatus": {
+            "type": "string",
+            "description": "Trạng thái xử lý: `Processing`, `Ready` hoặc `Failed`."
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "description": "Dung lượng file mp4 đã nhận, tính bằng byte.",
+            "format": "int64"
+          }
+        }
       }
     }
   },
@@ -1407,6 +1482,7 @@
     { "name": "InstructorProfiles" },
     { "name": "Categories" },
     { "name": "Courses" },
+    { "name": "Videos" },
     { "name": "Sample" }
   ]
 }

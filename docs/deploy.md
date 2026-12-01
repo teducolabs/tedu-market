@@ -27,6 +27,7 @@ Một VPS, Docker Compose, Nginx theo subdomain (khớp architecture.md mục 1,
 | AdminApp | container `admin` (Nginx không đặc quyền, SPA fallback, cổng 8080) | SPA |
 | PostgreSQL 18, MinIO, Seq | container, volume riêng mỗi môi trường | Seq và MinIO console chỉ bind `127.0.0.1`, vào bằng SSH tunnel |
 | Thư mục Video | volume ngoài wwwroot, Nginx `internal` | chỉ phục vụ qua X-Accel-Redirect |
+| Upload Video (`PUT /api/v1/courses/*/lessons/*/video`) | Nginx `client_max_body_size 1100m` và `proxy_request_buffering off` cho location này | thân request là file mp4 tới 1 GB; Kestrel đã nâng giới hạn riêng endpoint (T38) |
 | Image | GHCR, tag = commit SHA | không deploy tag `latest` |
 
 ## 3. Biến môi trường / secret
@@ -41,6 +42,7 @@ Một VPS, Docker Compose, Nginx theo subdomain (khớp architecture.md mục 1,
 | `ConnectionStrings__Default`, `POSTGRES_PASSWORD` | PostgreSQL |
 | `PaymentHook__ApiToken` | `X-API-Token` của hook (NFR-07) |
 | `VideoPlayback__SigningKey` | ký token phát video |
+| `VideoStorage__RootPath` | thư mục Video trên đĩa của container `api` (mặc định `video-data` tính từ thư mục chạy); production trỏ vào volume Video ngoài wwwroot. File mp4 gốc vừa upload nằm ở `sources/` |
 | `Minio__AccessKey`, `Minio__SecretKey` | thumbnail: ký presigned URL và kiểm tra ảnh đã tải lên |
 | `Minio__Endpoint` | URL MinIO mà API gọi tới (`/health/ready`, kiểm tra ảnh; không bí mật; mặc định `http://localhost:9000`) |
 | `Minio__PublicEndpoint`, `Minio__Bucket` | URL MinIO mà trình duyệt gọi tới để tải/xem thumbnail (bỏ trống thì dùng `Minio__Endpoint`) và tên bucket (mặc định `thumbnails`); bucket phải tồn tại và cho phép đọc ẩn danh (dev: `docker-compose.dev.yml` tự tạo qua `minio-bucket`/`minio-policy`; prod: làm tương tự bằng `mc mb` và `mc anonymous set download`), CORS cho phép `PUT` từ origin AdminApp |

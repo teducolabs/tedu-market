@@ -84,7 +84,7 @@ _Backend T25-T32 theo chuỗi phụ thuộc; UI T33-T37 song song sau backend t�
 
 _Phát video nằm ở Phase 7 vì cần Enrollment._
 
-- [ ] T38 Tải lên Video: chỉ mp4 ≤ 1 GB, kiểm tra magic bytes, trạng thái xử lý — epic: Video; phụ thuộc: T17, T27
+- [x] T38 Tải lên Video: chỉ mp4 ≤ 1 GB, kiểm tra magic bytes, trạng thái xử lý — epic: Video; phụ thuộc: T17, T27
 - [ ] T39 Worker ffmpeg: HLS AES-128, giới hạn song song, Sẵn sàng/Lỗi — epic: Video; phụ thuộc: T38
 - [ ] T40 App quản trị: Upload video (tiến độ %, hủy, kiểm tra khi chọn, badge trạng thái) — epic: Video; phụ thuộc: T34, T38
 
@@ -505,8 +505,9 @@ _Các thẻ này chạy sau khi tính năng liên quan đã lên staging._
 - **Epic:** Video · **FR/NFR:** FR-35, NFR-21 · **Phụ thuộc:** T17, T27
 - **Mô tả:** Endpoint upload kiểm tra đuôi, magic bytes mp4 và 1 GB (Kestrel + Nginx), tên file GUID, tạo `VideoProcessingStatus` = đang xử lý.
 - **Acceptance criteria:**
-  - File không phải mp4 hoặc > 1 GB bị từ chối
-  - Upload hợp lệ tạo Video ở trạng thái đang xử lý
+  - [x] File không phải mp4 hoặc > 1 GB bị từ chối — unit `VideoRulesTests`, `UploadVideoCommandValidatorTests`, `UploadVideoCommandHandlerTests` (đúng 1 GB nhận, +1 byte → `VIDEO_TOO_LARGE`); integration `VideoUploadTests` (đuôi sai, magic bytes sai, `Content-Length` > 1 GB → 400). Giới hạn Nginx là cấu hình deploy, chưa kiểm chứng được ở đây (ghi ở `docs/deploy.md`)
+  - [x] Upload hợp lệ tạo Video ở trạng thái đang xử lý — integration `Upload_OwnerSendsMp4_...` (file tên GUID, `Processing`); thêm `GET .../video` đọc trạng thái, tải lại thì thay Video ([log](decision-logs/2026-12-01-upload-video-thao-request-tho-va-thay-video.md), `Proposed`)
+  - Không có e2e: chưa có UI upload (T40). `openapi.json` sinh từ host test tạm. Worker ffmpeg đổi trạng thái ở T39.
 
 ### T39 Worker ffmpeg: HLS AES-128, giới hạn song song, Sẵn sàng/Lỗi
 

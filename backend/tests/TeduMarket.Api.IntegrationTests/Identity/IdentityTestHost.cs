@@ -42,7 +42,8 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
         FakeGoogleBackchannel? google = null,
         Notification.FakeResendBackchannel? resend = null,
         Microsoft.Extensions.Time.Testing.FakeTimeProvider? clock = null,
-        Course.FakeMinioBackchannel? minio = null)
+        Course.FakeMinioBackchannel? minio = null,
+        string? videoRoot = null)
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -58,6 +59,11 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
                 builder.UseSetting("Resend:ApiKey", ResendApiKey);
                 builder.UseSetting("Resend:FromAddress", "TEDU Market <no-reply@example.test>");
                 builder.UseSetting("Notification:StudentWebUrl", "https://hoc.example.test");
+            }
+
+            if (videoRoot is not null)
+            {
+                builder.UseSetting("VideoStorage:RootPath", videoRoot);
             }
 
             if (minio is not null)

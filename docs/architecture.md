@@ -87,6 +87,7 @@ Tên module theo cột Code của glossary; `Identity` và `Notification` là **
 ### Module: Video
 - Trách nhiệm: nhận upload mp4 ≤ 1 GB, worker ffmpeg → HLS AES-128, `VideoProcessingStatus`, cấp token phát và phục vụ file qua endpoint kiểm tra quyền, `VideoErrorReport`.
 - FR: FR-16, 34, 35, 46, 50; NFR-20, 21. Phụ thuộc: `Enrollment` (kiểm tra quyền), `Course`.
+- API (T38): `PUT /api/v1/courses/{courseId}/lessons/{lessonId}/video?fileName=` (Admin hoặc Instructor sở hữu khóa; thân request là chính file mp4, không multipart) trả `{videoId, lessonId, videoProcessingStatus, sizeBytes}` và `GET` cùng đường dẫn trả lại trạng thái (404 khi Bài học chưa có Video). Từ chối 400: `fileName` không đuôi `.mp4` hoặc `Content-Length` > 1 GB (lỗi gắn vào `fileName`/`contentLength`), 8 byte đầu không có hộp `ftyp` → `INVALID_VIDEO_FILE`, thân thực tế > 1 GB (kể cả gửi chunked) → `VIDEO_TOO_LARGE` và file ghi dở bị xóa; bài không thuộc khóa → 404. File gốc lưu ở `{VideoStorage:RootPath}/sources/{guid}.mp4` (tên sinh bằng GUID, mặc định `video-data`, ngoài wwwroot), Handler ghi luồng xuống đĩa chứ không đệm. Bảng `videos` (`lesson_id` unique, FK CASCADE, `source_file_name`, `size_bytes`, `video_processing_status` ∈ `Processing`, `Ready`, `Failed`); tải lại thì thay Video cũ (giữ `videoId`, về `Processing`, xóa file cũ). Chưa có worker ffmpeg nên Video dừng ở `Processing` (T39) ([log](decision-logs/2026-12-01-upload-video-thao-request-tho-va-thay-video.md)).
 
 ### Module: Cart
 - Trách nhiệm: `Cart` mỗi `Student` 1 giỏ; thêm/xóa khóa; chặn khóa đã có `Enrollment`.

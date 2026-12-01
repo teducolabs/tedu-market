@@ -7,6 +7,7 @@ using TeduMarket.Api.Course;
 using TeduMarket.Api.Identity;
 using TeduMarket.Api.Instructor;
 using TeduMarket.Api.Sample;
+using TeduMarket.Api.Video;
 using TeduMarket.Application;
 using TeduMarket.Application.Common.Behaviors;
 using TeduMarket.Infrastructure;
@@ -79,6 +80,7 @@ api.MapInstructorApprovalEndpoints();
 api.MapInstructorProfileEndpoints();
 api.MapCategoryEndpoints();
 api.MapCourseEndpoints();
+api.MapVideoEndpoints();
 if (app.Environment.IsDevelopment())
 {
     api.MapSampleEndpoints();

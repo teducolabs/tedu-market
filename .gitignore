@@ -32,3 +32,6 @@ next-env.d.ts
 *.tsbuildinfo
 test-results/
 playwright-report/
+
+# Thư mục Video chạy cục bộ (T38)
+video-data/
