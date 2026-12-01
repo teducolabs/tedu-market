@@ -417,6 +417,68 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("openiddict_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Coupon.Coupon", b =>
+                {
+                    b.Property<Guid>("CouponId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("coupon_id");
+
+                    b.Property<bool>("AppliesToAllCourses")
+                        .HasColumnType("boolean")
+                        .HasColumnName("applies_to_all_courses");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("DiscountPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("discount_percent");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("CouponId");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_coupons_code");
+
+                    b.ToTable("coupons", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_coupons_discount_percent", "discount_percent BETWEEN 1 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Coupon.CouponCourse", b =>
+                {
+                    b.Property<Guid>("CouponId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("coupon_id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.HasKey("CouponId", "CourseId");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_coupon_courses_course_id");
+
+                    b.ToTable("coupon_courses", (string)null);
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Course.Category", b =>
                 {
                     b.Property<Guid>("CategoryId")
@@ -1030,6 +1092,23 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.Navigation("Authorization");
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Coupon.CouponCourse", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Coupon.Coupon", null)
+                        .WithMany("Courses")
+                        .HasForeignKey("CouponId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_coupon_courses_coupons_coupon_id");
+
+                    b.HasOne("TeduMarket.Domain.Course.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_coupon_courses_courses_course_id");
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Course.Course", b =>
                 {
                     b.HasOne("TeduMarket.Domain.Course.Category", null)
@@ -1117,6 +1196,11 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreAuthorization<System.Guid>", b =>
                 {
                     b.Navigation("Tokens");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Coupon.Coupon", b =>
+                {
+                    b.Navigation("Courses");
                 });
 #pragma warning restore 612, 618
         }

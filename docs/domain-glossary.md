@@ -61,6 +61,11 @@ Nơi chốt DUY NHẤT 1 tên cho mỗi khái niệm nghiệp vụ, và là bả
 |---|---|---|---|---|
 | Giỏ hàng | `Cart` | Danh sách khóa học Học viên định mua; mỗi Học viên 1 giỏ; Checkout thì chuyển thành Đơn. | giỏ, basket | Đơn, Coupon |
 | Coupon | `Coupon` | Mã giảm giá theo %, có thời hạn và giới hạn khóa học; chỉ Admin tạo. | mã giảm giá, voucher, khuyến mãi | Giỏ hàng |
+| Mã Coupon | `CouponCode` | Chuỗi Học viên nhập để áp Coupon, thuộc Coupon; 3-32 ký tự chữ, số, gạch ngang hoặc gạch dưới, lưu viết hoa; duy nhất không phân biệt hoa thường. | mã giảm giá, voucher code, mã khuyến mãi | Coupon, Giỏ hàng |
+| Phần trăm giảm | `DiscountPercent` | Mức giảm của Coupon theo %, số nguyên từ 1 đến 100, tính trên Giá của từng khóa được áp dụng. | % khuyến mãi, tỷ lệ giảm | Coupon, Số tiền giảm |
+| Hạn dùng | `ExpiresAt` | Thời điểm Coupon hết hiệu lực, thuộc Coupon; bắt buộc; từ thời điểm này trở đi Coupon báo hết hạn. Khác "Hết hạn" của Đơn. | ngày hết hạn, thời hạn | Coupon |
+| Khóa học áp dụng | `CouponCourse` | Giới hạn khóa của Coupon: áp dụng mọi Khóa học (`AppliesToAllCourses`) hoặc chỉ một số Khóa học được chọn (ít nhất 1). | khóa được giảm, phạm vi Coupon | Coupon, Khóa học |
+| Số tiền giảm | `DiscountAmount` | Số tiền được trừ khỏi tổng Giá của giỏ khi áp Coupon: tổng, theo từng khóa được áp dụng, của Giá × Phần trăm giảm làm tròn xuống đồng. Giá cuối = tổng Giá − Số tiền giảm. | tiền giảm, giá giảm | Coupon, Giá cuối |
 | Checkout | `Checkout` | Hành động Học viên chuyển giỏ hàng thành đơn (có idempotency key). | đặt hàng, thanh toán giỏ | Giỏ hàng, Đơn |
 | Đơn | `Order` | Bản ghi mua một hay nhiều khóa học của 1 Học viên, kèm trạng thái và tổng tiền. | đơn hàng, Order (trên UI), hóa đơn | Checkout, Thanh toán, Enrollment |
 | Mới | `New` | Trạng thái đơn vừa tạo, chưa thanh toán, còn hạn 15 phút. | Pending, chưa thanh toán | Hết hạn, Đang chờ |

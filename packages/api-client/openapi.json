@@ -228,6 +228,77 @@
         "responses": { "200": { "description": "OK" } }
       }
     },
+    "/api/v1/coupons": {
+      "get": {
+        "tags": ["Coupons"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/CouponDto" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Coupons"],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SaveCouponRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CouponDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/coupons/{couponId}": {
+      "put": {
+        "tags": ["Coupons"],
+        "parameters": [
+          {
+            "name": "couponId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SaveCouponRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CouponDto" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Coupons"],
+        "parameters": [
+          {
+            "name": "couponId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
     "/api/v1/courses": {
       "get": {
         "tags": ["Courses"],
@@ -892,6 +963,45 @@
         },
         "description": "Admin đổi mật khẩu của chính mình (FR-42)."
       },
+      "CouponCourseDto": {
+        "required": ["courseId", "title"],
+        "type": "object",
+        "properties": {
+          "courseId": { "type": "string", "description": "Id Khóa học.", "format": "uuid" },
+          "title": { "type": "string", "description": "Tiêu đề khóa học." }
+        }
+      },
+      "CouponDto": {
+        "required": [
+          "couponId",
+          "code",
+          "discountPercent",
+          "expiresAt",
+          "appliesToAllCourses",
+          "courses"
+        ],
+        "type": "object",
+        "properties": {
+          "couponId": { "type": "string", "description": "Id Coupon.", "format": "uuid" },
+          "code": { "type": "string", "description": "Mã Coupon (viết hoa)." },
+          "discountPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "description": "Phần trăm giảm, 1-100.",
+            "format": "int32"
+          },
+          "expiresAt": { "type": "string", "description": "Hạn dùng.", "format": "date-time" },
+          "appliesToAllCourses": {
+            "type": "boolean",
+            "description": "Áp dụng mọi Khóa học; false thì chỉ các Khóa học trong Courses."
+          },
+          "courses": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CouponCourseDto" },
+            "description": "Khóa học áp dụng khi giới hạn khóa; rỗng khi áp dụng mọi Khóa học."
+          }
+        }
+      },
       "CourseDto": {
         "required": [
           "courseId",
@@ -1408,6 +1518,36 @@
           }
         }
       },
+      "SaveCouponRequest": {
+        "required": ["code", "discountPercent", "expiresAt", "appliesToAllCourses", "courseIds"],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": ["null", "string"],
+            "description": "Mã Coupon (bắt buộc, 3-32 ký tự chữ, số, gạch ngang hoặc gạch dưới)."
+          },
+          "discountPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "description": "Phần trăm giảm, 1-100.",
+            "format": "int32"
+          },
+          "expiresAt": {
+            "type": ["null", "string"],
+            "description": "Hạn dùng (bắt buộc); khi tạo phải ở tương lai.",
+            "format": "date-time"
+          },
+          "appliesToAllCourses": {
+            "type": "boolean",
+            "description": "Áp dụng mọi Khóa học; false thì phải có ít nhất 1 Id trong CourseIds."
+          },
+          "courseIds": {
+            "type": ["null", "array"],
+            "items": { "type": "string", "format": "uuid" },
+            "description": "Id Khóa học áp dụng khi giới hạn khóa."
+          }
+        }
+      },
       "SaveSampleNoteCommand": {
         "required": ["title"],
         "type": "object",
@@ -1553,6 +1693,7 @@
     { "name": "Users" },
     { "name": "InstructorProfiles" },
     { "name": "Categories" },
+    { "name": "Coupons" },
     { "name": "Courses" },
     { "name": "Videos" },
     { "name": "Enrollments" },

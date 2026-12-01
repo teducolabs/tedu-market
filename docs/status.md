@@ -91,7 +91,7 @@ _Phát video nằm ở Phase 7 vì cần Enrollment._
 ### Phase 5 — Cart, Coupon và Enrollment nền
 
 - [x] T41 Enrollment: thực thể, unique (Học viên, Khóa học), truy vấn sở hữu và Khóa học của tôi — epic: Enrollment; phụ thuộc: T03, T26
-- [ ] T42 Coupon: CRUD cho Admin, tính giá và App quản trị — epic: Cart/Coupon; phụ thuộc: T13, T20, T26
+- [x] T42 Coupon: CRUD cho Admin, tính giá và App quản trị — epic: Cart/Coupon; phụ thuộc: T13, T20, T26
 - [ ] T43 Giỏ hàng: thêm, xóa khóa, áp Coupon, chặn khóa đã mua — epic: Cart/Coupon; phụ thuộc: T41, T42
 - [ ] T44 Web học viên: Giỏ hàng, Coupon, Thêm vào giỏ, Vào học — epic: Cart/Coupon; phụ thuộc: T19, T37, T43
 
@@ -527,10 +527,11 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Cart/Coupon · **FR/NFR:** FR-07, FR-31 · **Phụ thuộc:** T13, T20, T26
 - **Mô tả:** Admin tạo Coupon (% giảm, thời hạn, giới hạn khóa); hàm tính giá cuối và lỗi rõ ràng khi hết hạn hoặc không áp dụng; màn hình bảng + form Coupon trong App quản trị.
 - **Acceptance criteria:**
-  - Coupon hết hạn trả lỗi nêu lý do cụ thể
-  - Chỉ Admin tạo/sửa được Coupon
-  - Tạo Coupon trong UI rồi áp được ở Giỏ hàng
-  - Đủ 4 trạng thái Loading/Empty/Error/Success
+  - [x] Coupon hết hạn trả lỗi nêu lý do cụ thể — unit `CouponTests.CalculatePricing_AtOrAfterExpiry_ThrowsCouponExpired` ("Coupon đã hết hạn", `COUPON_EXPIRED`), `..._NoApplicableCourseInCart_ThrowsCouponNotApplicable`, `..._ExpiredAndNotApplicable_ReportsExpiredFirst`; chưa có endpoint áp Coupon nên chưa có integration cho lỗi này (T43)
+  - [x] Chỉ Admin tạo/sửa được Coupon — integration `CouponTests.Access_NotAdmin_ReturnsForbiddenAndKeepsCouponAsync` (Instructor, Student: 403 cả GET/POST/PUT/DELETE), `Access_NoToken_ReturnsUnauthorizedAsync`; unit `CouponCommandHandlerTests` (Forbidden mỗi Handler); e2e `admin-app-coupons.spec.ts` (Instructor thấy "Bạn không có quyền vào mục này.")
+  - [ ] Tạo Coupon trong UI rồi áp được ở Giỏ hàng — chưa kiểm chứng được: Giỏ hàng là T43. T42 đã có form tạo Coupon (e2e `admin-app-coupons.spec.ts`) và hàm tính giá `Coupon.CalculatePricing` (unit) để T43 dùng
+  - [x] Đủ 4 trạng thái Loading/Empty/Error/Success — `coupons-page.test.tsx` (skeleton Đang tải…, "Chưa có Coupon nào.", lỗi tải + Thử lại, bảng + toast "Đã lưu"); `coupon-course-picker.test.tsx` (tải, rỗng, lỗi + Thử lại)
+  - Thêm: integration `CouponTests` (CRUD qua API với PostgreSQL thật, lỗi theo trường `code`/`discountPercent`/`expiresAt`/`courseIds`, xóa khóa làm mất dòng giới hạn nhưng giữ Coupon); migration `CreateCoupons`; `openapi.json` sinh từ host test tạm. Log [Proposed](decision-logs/2026-12-01-coupon-pham-vi-han-dung-va-tinh-gia.md). Bảng chưa có sắp xếp/tìm/phân trang (số Coupon nhỏ, như Category).
 
 ### T43 Giỏ hàng: thêm, xóa khóa, áp Coupon, chặn khóa đã mua
 

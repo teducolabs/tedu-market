@@ -97,6 +97,8 @@ Tên module theo cột Code của glossary; `Identity` và `Notification` là **
 ### Module: Coupon
 - Trách nhiệm: Admin tạo/quản lý `Coupon`; tính giá cuối theo %, thời hạn, giới hạn khóa.
 - FR: FR-07, 31. Phụ thuộc: `Course` (đọc).
+- API (T42): `GET /api/v1/coupons` (mọi `Coupon` kèm Tiêu đề khóa áp dụng, mới tạo trước), `POST`, `PUT`/`DELETE /api/v1/coupons/{couponId}`; chỉ Admin (policy `Admin` + Handler kiểm lại role). Lỗi 400 theo trường `code` (trùng, không phân biệt hoa thường), `discountPercent`, `expiresAt` (tạo mới phải ở tương lai), `courseIds` (rỗng khi giới hạn khóa hoặc có Id không tồn tại). Bảng `coupons` (`code` unique `ux_coupons_code`, `discount_percent` 1-100, `expires_at`, `applies_to_all_courses`) và `coupon_courses` (FK CASCADE tới `coupons` và `courses`). Tính giá: `Coupon.CalculatePricing` (Domain) trả Giá, Số tiền giảm, Giá cuối hoặc `COUPON_EXPIRED` / `COUPON_NOT_APPLICABLE` ([log](decision-logs/2026-12-01-coupon-pham-vi-han-dung-va-tinh-gia.md)); chưa có endpoint áp Coupon, T43 làm.
+- AdminApp (T42): `/coupons` (bảng Mã Coupon, Phần trăm giảm, Hạn dùng, Khóa học áp dụng; form tạo/sửa ngay trên bảng; chọn Khóa học áp dụng từ các khóa Đã đăng qua `GET /api/v1/managed-courses`).
 
 ### Module: Order
 - Trách nhiệm: `Checkout` (idempotency key) → `Order` (+ dòng đơn, **tên kỹ thuật nội bộ**: `OrderItem`, giữ giá cuối và tỷ lệ chia sao chép khi `Paid`), máy trạng thái `New`/`OnHold`/`Paid`/`Expired`/`Cancelled`, `OrderResolution`, job hết hạn/tự hủy, lịch sử đơn.

@@ -47,7 +47,7 @@ Sidebar trái; mục hiển thị theo vai trò (API vẫn kiểm quyền, FR-05
 | Khoản chia chờ duyệt | Admin | Duyệt Khoản chia | FR-47 |
 | Phiếu chi | Admin | Danh sách; Tạo phiếu chi | FR-48 |
 | Category | Admin | `/categories`: bảng Tên; Tạo/Sửa bằng form một ô Tên ngay trên bảng; Xóa bằng modal xác nhận | FR-17 |
-| Coupon | Admin | CRUD | FR-31 |
+| Coupon | Admin | `/coupons`: bảng Mã Coupon, Phần trăm giảm, Hạn dùng (kèm badge Hết hạn khi quá hạn), Khóa học áp dụng; Tạo/Sửa bằng form ngay trên bảng (Mã Coupon, Phần trăm giảm chỉ nhận số, Hạn dùng giờ GMT+7, chọn "Mọi khóa học" hoặc "Một số khóa học" kèm ô tìm và tick các khóa Đã đăng); Xóa bằng modal xác nhận | FR-31 |
 | Báo lỗi video | Admin | Danh sách báo lỗi kèm Bài học liên quan | FR-50 |
 | Menu tài khoản | Cả hai | Đăng xuất; Đổi mật khẩu (chỉ Admin) | FR-04, FR-42 |
 
