@@ -59,6 +59,8 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
             builder.UseSetting("OpenIddict:SigningKey", SharedSigningKey);
             // Test tự gọi OutboxProcessor từng lô; vòng thăm dò nền không được tranh việc.
             builder.UseSetting("Outbox:Enabled", "false");
+            // Test tự gọi OrderExpirationProcessor từng lượt với đồng hồ giả.
+            builder.UseSetting("OrderExpiration:Enabled", "false");
             builder.UseSetting("Payment:BankBin", "970422");
             builder.UseSetting("Payment:AccountNumber", "0123456789");
             builder.UseSetting("Payment:AccountName", "TEDU MARKET");

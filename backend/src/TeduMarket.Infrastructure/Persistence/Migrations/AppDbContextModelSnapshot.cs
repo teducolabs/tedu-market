@@ -869,6 +869,9 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_orders_order_code");
 
+                    b.HasIndex("Status", "ExpiresAt")
+                        .HasDatabaseName("ix_orders_status_expires_at");
+
                     b.HasIndex("StudentId", "IdempotencyKey")
                         .IsUnique()
                         .HasDatabaseName("ux_orders_student_id_idempotency_key");

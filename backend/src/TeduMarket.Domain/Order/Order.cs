@@ -9,6 +9,9 @@ public sealed class Order
     public const int IdempotencyKeyMaxLength = 100;
     public static readonly TimeSpan PaymentWindow = TimeSpan.FromMinutes(15);
 
+    /// <summary>Đơn Hết hạn mà Admin chưa xử lý sau khoảng này (tính từ <see cref="ExpiresAt"/>) thì tự Đã hủy (FR-52).</summary>
+    public static readonly TimeSpan ExpiredGracePeriod = TimeSpan.FromHours(1);
+
     // Bỏ các ký tự dễ nhầm (0/O, 1/I) để Học viên và Admin đọc mã đơn không sai.
     private const string _orderCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 

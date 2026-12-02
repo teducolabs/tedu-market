@@ -25,6 +25,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<OrderAggrega
         builder.Property(order => order.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz");
         builder.Property(order => order.ExpiresAt).HasColumnName("expires_at").HasColumnType("timestamptz");
         builder.HasIndex(order => order.OrderCode).IsUnique().HasDatabaseName("ux_orders_order_code");
+        builder.HasIndex(order => new { order.Status, order.ExpiresAt }).HasDatabaseName("ix_orders_status_expires_at");
         builder.HasIndex(order => new { order.StudentId, order.IdempotencyKey }).IsUnique().HasDatabaseName("ux_orders_student_id_idempotency_key");
         builder.HasOne<User>().WithMany().HasForeignKey(order => order.StudentId).OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_orders_users_student_id");

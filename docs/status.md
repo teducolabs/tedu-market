@@ -102,7 +102,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 - [x] T45 Checkout idempotent → Đơn Mới (hạn 15 phút), chặn khóa đã mua, rate limit — epic: Order; phụ thuộc: T06, T43
 - [x] T46 Mã QR VietQR, Nội dung chuyển khoản duy nhất, truy vấn trạng thái Đơn — epic: Payment; phụ thuộc: T45
 - [x] T47 Hook thanh toán: X-API-Token, Đã thanh toán đúng 1 lần, ghi Payment và Outbox cùng transaction — epic: Payment; phụ thuộc: T17, T46
-- [ ] T48 Job Hết hạn sau 15 phút và tự Đã hủy sau 1 giờ — epic: Order; phụ thuộc: T17, T45
+- [~] T48 Job Hết hạn sau 15 phút và tự Đã hủy sau 1 giờ — epic: Order; phụ thuộc: T17, T45
 - [ ] T49 Hook: tiền thừa/thiếu và Đơn Hết hạn/Đã hủy → Chênh lệch tiền, Đang chờ — epic: Payment; phụ thuộc: T47, T48
 - [ ] T50 Enrollment từ Outbox (idempotent), email hoàn thành đơn và integration test race — epic: Enrollment; phụ thuộc: T18, T41, T47, T49
 - [ ] T51 Xử lý đơn (OrderResolution): Admin chuyển sang Đã thanh toán/Đã hủy, thu hồi Enrollment — epic: Order; phụ thuộc: T47, T50
@@ -588,8 +588,10 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Order · **FR/NFR:** FR-32, FR-52 · **Phụ thuộc:** T17, T45
 - **Mô tả:** BackgroundService quét mỗi 30 giây theo index `(Status, ExpiresAt)`: Đơn Mới quá 15 phút thành Hết hạn; Hết hạn quá 1 giờ chưa xử lý thành Đã hủy.
 - **Acceptance criteria:**
-  - Đơn Mới quá 15 phút chuyển Hết hạn
-  - Đơn Hết hạn quá 1 giờ chuyển Đã hủy
+  - [x] Đơn Mới quá 15 phút chuyển Hết hạn — integration `OrderExpirationTests.Process_NewOrderPastFifteenMinutes_BecomesExpiredAsync`, `Process_NewOrderBeforeExpiry_StaysNewAsync` (mốc đúng 15 phút, chưa tới 14 phút thì giữ nguyên)
+  - [x] Đơn Hết hạn quá 1 giờ chuyển Đã hủy — integration `Process_ExpiredOrderPastOneHour_BecomesCancelledAsync`, `Process_ExpiredOrderBeforeOneHour_StaysExpiredAsync`
+  - Thêm theo mô tả thẻ: `OrderExpirationBackgroundService` quét mỗi `OrderExpiration:PollingInterval` (30 giây; `OrderExpiration:Enabled` tắt được) gọi `OrderExpirationProcessor`, 2 câu UPDATE có điều kiện trạng thái; migration `AddOrdersStatusExpiresAtIndex` (index `ix_orders_status_expires_at`). Đơn `Paid`/`OnHold`/`Cancelled` không bị đụng (`Process_OrderInOtherStatusLongPastExpiry_IsUntouchedAsync`), 5 lượt quét song song chỉ đổi 1 lần (`Process_PaidMeanwhile_IsNotOverwrittenByConcurrentScansAsync`), Đơn vừa Hết hạn không bị hủy ngay trong lượt kế (`Process_NewOrderJustExpired_IsNotCancelledInSamePassAsync`).
+  - Không có unit riêng (logic nằm trong câu UPDATE, kiểm bằng integration trên Postgres thật) và không có e2e (chưa có màn hình, T53). Vòng `BackgroundService` thật không được test chạy tự động (test tắt `Enabled` và gọi processor với đồng hồ giả, giống Outbox/ffmpeg). Mốc 1 giờ tính từ `ExpiresAt` vì chưa có cột thời điểm Hết hạn.
 
 ### T49 Hook: tiền thừa/thiếu và Đơn Hết hạn/Đã hủy → Chênh lệch tiền, Đang chờ
 

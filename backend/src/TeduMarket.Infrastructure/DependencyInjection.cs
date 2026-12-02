@@ -91,6 +91,9 @@ public static class DependencyInjection
         services.AddScoped<ICouponCourseReader, CouponCourseDapperReader>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrderReader, OrderDapperReader>();
+        services.Configure<OrderExpirationOptions>(configuration.GetSection(OrderExpirationOptions.SectionName));
+        services.AddSingleton<OrderExpirationProcessor>();
+        services.AddHostedService<OrderExpirationBackgroundService>();
         services.Configure<PaymentOptions>(configuration.GetSection(PaymentOptions.SectionName));
         services.AddScoped<IPaymentAccountProvider, ConfiguredPaymentAccountProvider>();
         services.Configure<PaymentHookOptions>(configuration.GetSection(PaymentHookOptions.SectionName));
