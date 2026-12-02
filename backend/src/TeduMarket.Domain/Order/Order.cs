@@ -87,6 +87,9 @@ public sealed class Order
     public bool IsActiveAt(DateTimeOffset now) =>
         Status == OrderStatus.OnHold || (Status == OrderStatus.New && now < ExpiresAt);
 
+    /// <summary>Đơn nhận được tiền để Đã thanh toán: Đang chờ, hoặc Mới còn hạn (FR-12).</summary>
+    public bool CanReceivePaymentAt(DateTimeOffset now) => IsActiveAt(now);
+
     private static bool IsInvalid(OrderLine line) =>
         line.CourseId == Guid.Empty || line.Price < 0 || line.FinalPrice < 0 || line.FinalPrice > line.Price;
 

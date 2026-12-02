@@ -20,6 +20,9 @@ internal sealed class FakeOrderRepository(params OrderAggregate[] existing) : IO
     public Task<OrderAggregate?> FindByIdempotencyKeyAsync(Guid studentId, string idempotencyKey, CancellationToken cancellationToken) =>
         Task.FromResult(existing.Concat(Added).FirstOrDefault(order => order.StudentId == studentId && order.IdempotencyKey == idempotencyKey));
 
+    public Task<OrderAggregate?> FindByOrderCodeAsync(string orderCode, CancellationToken cancellationToken) =>
+        Task.FromResult(existing.Concat(Added).FirstOrDefault(order => order.OrderCode == orderCode));
+
     public Task<IReadOnlyCollection<Guid>> FindCourseIdsInActiveOrdersAsync(
         Guid studentId, IReadOnlyCollection<Guid> courseIds, DateTimeOffset now, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyCollection<Guid>>(

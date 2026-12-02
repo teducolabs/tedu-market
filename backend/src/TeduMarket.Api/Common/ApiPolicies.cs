@@ -15,6 +15,8 @@ public static class ApiPolicies
     public const string CatalogCacheTag = "catalog";
     public const string CheckoutRateLimitPolicy = "Checkout";
     public const int CheckoutPermitLimit = 10;
+    public const string PaymentHookRateLimitPolicy = "PaymentHook";
+    public const int PaymentHookPermitLimit = 60;
 
     private const string _allowedOriginsKey = "Cors:AllowedOrigins";
     private static readonly TimeSpan _catalogCacheDuration = TimeSpan.FromSeconds(60);
@@ -43,6 +45,14 @@ public static class ApiPolicies
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = CheckoutPermitLimit,
+                    Window = _checkoutWindow,
+                    QueueLimit = 0,
+                }));
+            options.AddPolicy(PaymentHookRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                $"ip:{context.Connection.RemoteIpAddress}",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = PaymentHookPermitLimit,
                     Window = _checkoutWindow,
                     QueueLimit = 0,
                 }));

@@ -13,6 +13,11 @@ public sealed partial class GlobalExceptionHandler(ILogger<GlobalExceptionHandle
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         var correlationId = httpContext.TraceIdentifier;
+        if (httpContext.Request.Path.Equals(Payment.PaymentHookEndpoints.Path, StringComparison.OrdinalIgnoreCase))
+        {
+            return await WriteHookErrorAsync(httpContext, exception, correlationId, cancellationToken);
+        }
+
         var problem = exception switch
         {
             RequestValidationException validation => Create(StatusCodes.Status400BadRequest, "Dữ liệu không hợp lệ", "INVALID_REQUEST", correlationId, validation.Errors),
@@ -31,6 +36,24 @@ public sealed partial class GlobalExceptionHandler(ILogger<GlobalExceptionHandle
 
         httpContext.Response.StatusCode = problem.Status!.Value;
         await httpContext.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken);
+        return true;
+    }
+
+    // Hook thanh toán trả body { errorCode, errorMessage } thay cho ProblemDetails (conventions §4); lỗi không lường là 500 INTERNAL_ERROR.
+    private async ValueTask<bool> WriteHookErrorAsync(HttpContext httpContext, Exception exception, string correlationId, CancellationToken cancellationToken)
+    {
+        var isBadRequest = exception is DomainException or Microsoft.AspNetCore.Http.BadHttpRequestException or System.Text.Json.JsonException;
+        var status = isBadRequest ? StatusCodes.Status400BadRequest : StatusCodes.Status500InternalServerError;
+        if (!isBadRequest)
+        {
+            LogUnhandled(logger, exception, correlationId);
+        }
+
+        var body = isBadRequest
+            ? new Payment.PaymentHookErrorResponse("INVALID_REQUEST", "Yêu cầu không hợp lệ")
+            : new Payment.PaymentHookErrorResponse("INTERNAL_ERROR", "Có lỗi xảy ra, vui lòng thử lại");
+        httpContext.Response.StatusCode = status;
+        await httpContext.Response.WriteAsJsonAsync(body, cancellationToken);
         return true;
     }
 

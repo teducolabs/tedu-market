@@ -189,4 +189,30 @@ public sealed class OrderTests
         Assert.Null(cart.CouponCode);
         Assert.Equal(_now.AddMinutes(1), cart.UpdatedAt);
     }
+
+    [Fact]
+    public void CanReceivePaymentAt_NewOrderBeforeExpiry_ReturnsTrue()
+    {
+        // Arrange
+        var order = OrderAggregate.Create(_studentId, "key-1", null, [new OrderLine(_courseA, 100_000m, 100_000m)], _now);
+
+        // Act
+        var canReceive = order.CanReceivePaymentAt(_now.AddMinutes(14));
+
+        // Assert
+        Assert.True(canReceive);
+    }
+
+    [Fact]
+    public void CanReceivePaymentAt_NewOrderAtExpiry_ReturnsFalse()
+    {
+        // Arrange
+        var order = OrderAggregate.Create(_studentId, "key-1", null, [new OrderLine(_courseA, 100_000m, 100_000m)], _now);
+
+        // Act
+        var canReceive = order.CanReceivePaymentAt(_now.AddMinutes(15));
+
+        // Assert
+        Assert.False(canReceive);
+    }
 }

@@ -101,7 +101,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
 - [x] T45 Checkout idempotent → Đơn Mới (hạn 15 phút), chặn khóa đã mua, rate limit — epic: Order; phụ thuộc: T06, T43
 - [x] T46 Mã QR VietQR, Nội dung chuyển khoản duy nhất, truy vấn trạng thái Đơn — epic: Payment; phụ thuộc: T45
-- [ ] T47 Hook thanh toán: X-API-Token, Đã thanh toán đúng 1 lần, ghi Payment và Outbox cùng transaction — epic: Payment; phụ thuộc: T17, T46
+- [x] T47 Hook thanh toán: X-API-Token, Đã thanh toán đúng 1 lần, ghi Payment và Outbox cùng transaction — epic: Payment; phụ thuộc: T17, T46
 - [ ] T48 Job Hết hạn sau 15 phút và tự Đã hủy sau 1 giờ — epic: Order; phụ thuộc: T17, T45
 - [ ] T49 Hook: tiền thừa/thiếu và Đơn Hết hạn/Đã hủy → Chênh lệch tiền, Đang chờ — epic: Payment; phụ thuộc: T47, T48
 - [ ] T50 Enrollment từ Outbox (idempotent), email hoàn thành đơn và integration test race — epic: Enrollment; phụ thuộc: T18, T41, T47, T49
@@ -578,8 +578,10 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Payment · **FR/NFR:** FR-12, NFR-04, NFR-05, NFR-07, NFR-10, NFR-22 · **Phụ thuộc:** T17, T46
 - **Mô tả:** Hook xác thực `X-API-Token` (so sánh thời gian cố định), đủ tiền thì UPDATE có điều kiện sang Đã thanh toán, ghi Payment và OutboxMessage cùng transaction, trả 200/400/500 kèm `errorCode`/`errorMessage`, giới hạn theo IP.
 - **Acceptance criteria:**
-  - Thiếu hoặc sai token trả 400 `INVALID_TOKEN` và không đổi dữ liệu
-  - Gọi hook trùng nhiều lần vẫn chỉ 1 lần Đã thanh toán và 1 OutboxMessage
+  - [x] Thiếu hoặc sai token trả 400 `INVALID_TOKEN` và không đổi dữ liệu — integration `PaymentHookTests.Hook_MissingOrWrongToken_ReturnsInvalidTokenAndChangesNothingAsync` (không token, token sai; body `errorCode`/`errorMessage`, không có `payments`/`outbox_messages`); unit `ReceivePaymentHookCommandHandlerTests.Handle_MissingOrWrongToken_*`
+  - [x] Gọi hook trùng nhiều lần vẫn chỉ 1 lần Đã thanh toán và 1 OutboxMessage — integration `Hook_CalledThreeTimes_PaysOnceWithSingleOutboxAsync`, `Hook_TwelveParallelCalls_PaysExactlyOnceAsync` (12 request song song → 1 `Paid`, 1 `payments`, 1 `outbox_messages`); unit `Handle_OrderAlreadyPaid_*`, `Handle_LosesRace*`
+  - Thêm theo mô tả thẻ: `POST /api/v1/payments/hook` (body `{transferContent, amount, transactionReference?}`); token so sánh thời gian cố định (`PaymentHook__ApiToken`, thêm vào `.env.example`); Paid + `Payment` + `OutboxMessage` `order.paid` cùng transaction, lỗi giữa chừng rollback cả ba (`Hook_FailureWhileWritingPayment_RollsBackOrderPaidAndOutboxAsync` → 500 `INTERNAL_ERROR`); Đơn `OnHold` đủ tiền → `Paid`; lỗi `{errorCode, errorMessage}` 400/500 kể cả body sai (`Hook_InvalidBody_*`); rate limit 60 request/phút/IP → 429 (`Hook_SixtyFirstRequest...`). Domain `PaymentTests`, `OrderTests.CanReceivePaymentAt_*`.
+  - Không có e2e: chưa có màn hình Checkout/Thanh toán (T53) và Enrollment từ Outbox (T50). Migration `CreatePayments`; `openapi.json` sinh từ host test tạm (đã xóa), `pnpm generate` chưa kiểm được vì máy chỉ có Node 18 (cần ≥ 20). Sai số tiền và Đơn quá hạn/Hết hạn/Đã hủy chỉ bị từ chối, chưa ghi Payment/`OnHold`: T49. Log [Proposed](decision-logs/2026-12-02-hook-thanh-toan-ghi-paid-payment-outbox-trong-recorder.md).
 
 ### T48 Job Hết hạn sau 15 phút và tự Đã hủy sau 1 giờ
 

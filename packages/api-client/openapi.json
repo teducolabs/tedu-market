@@ -442,6 +442,65 @@
         }
       }
     },
+    "/api/v1/payments/hook": {
+      "post": {
+        "tags": ["Payment"],
+        "parameters": [{ "name": "X-API-Token", "in": "header", "schema": { "type": "string" } }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/PaymentHookRequest" }]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentHookResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentHookErrorResponse" }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentHookErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/my-courses": {
+      "get": {
+        "tags": ["Enrollments"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/MyCourseDto" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses": {
       "get": {
         "tags": ["Courses"],
@@ -1001,24 +1060,6 @@
             "description": "OK",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/VideoDto" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/my-courses": {
-      "get": {
-        "tags": ["Enrollments"],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": { "$ref": "#/components/schemas/MyCourseDto" }
-                }
-              }
             }
           }
         }
@@ -1669,6 +1710,32 @@
           }
         }
       },
+      "PaymentHookErrorResponse": {
+        "required": ["errorCode", "errorMessage"],
+        "type": "object",
+        "properties": { "errorCode": { "type": "string" }, "errorMessage": { "type": "string" } },
+        "description": "Body lỗi của Hook (400, 500), không dùng ProblemDetails (conventions §4)."
+      },
+      "PaymentHookRequest": {
+        "required": ["transferContent", "amount", "transactionReference"],
+        "type": "object",
+        "properties": {
+          "transferContent": { "type": ["null", "string"] },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["null", "number", "string"],
+            "format": "double"
+          },
+          "transactionReference": { "type": ["null", "string"] }
+        },
+        "description": "Body Hook thanh toán báo tiền về (FR-12): nội dung chuyển khoản (Mã đơn), số tiền đồng và mã giao dịch ngân hàng nếu có."
+      },
+      "PaymentHookResponse": {
+        "required": ["orderStatus"],
+        "type": "object",
+        "properties": { "orderStatus": { "type": "string" } },
+        "description": "Body 200 của Hook: trạng thái Đơn sau khi xử lý."
+      },
       "PublishedCourseDetailDto": {
         "required": [
           "courseId",
@@ -2005,9 +2072,10 @@
     { "name": "Cart" },
     { "name": "Coupons" },
     { "name": "Order" },
+    { "name": "Payment" },
+    { "name": "Enrollments" },
     { "name": "Courses" },
     { "name": "Videos" },
-    { "name": "Enrollments" },
     { "name": "Sample" }
   ]
 }

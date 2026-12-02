@@ -23,6 +23,9 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
     /// <summary>Khóa ký RSA PKCS#8 (base64 DER) dùng chung cho mọi host test.</summary>
     public static string SharedSigningKey => _sharedSigningKey.Value;
 
+    /// <summary>Giá trị <c>X-API-Token</c> hợp lệ của Hook thanh toán trong host test.</summary>
+    public const string PaymentHookApiToken = "test-payment-hook-token";
+
     public const string ResendApiKey = "re_test_key";
     public const string ClientId = "sample-client";
     public const string RedirectUri = "http://localhost/callback";
@@ -59,6 +62,7 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
             builder.UseSetting("Payment:BankBin", "970422");
             builder.UseSetting("Payment:AccountNumber", "0123456789");
             builder.UseSetting("Payment:AccountName", "TEDU MARKET");
+            builder.UseSetting("PaymentHook:ApiToken", PaymentHookApiToken);
             if (resend is not null)
             {
                 builder.UseSetting("Resend:ApiKey", ResendApiKey);
