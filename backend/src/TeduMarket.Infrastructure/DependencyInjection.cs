@@ -91,6 +91,7 @@ public static class DependencyInjection
         services.AddScoped<ICouponCourseReader, CouponCourseDapperReader>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrderReader, OrderDapperReader>();
+        services.AddScoped<IOrderCompletionReader, OrderCompletionDapperReader>();
         services.Configure<OrderExpirationOptions>(configuration.GetSection(OrderExpirationOptions.SectionName));
         services.AddSingleton<OrderExpirationProcessor>();
         services.AddHostedService<OrderExpirationBackgroundService>();
@@ -102,6 +103,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderOnHoldRecorder, OrderOnHoldRecorder>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<IEnrollmentReader, EnrollmentDapperReader>();
+        services.AddScoped<IOutboxMessageHandler, GrantEnrollmentsOutboxHandler>();
         services.AddScoped<IVideoRepository, VideoRepository>();
         services.AddScoped<IVideoReader, VideoDapperReader>();
         services.Configure<VideoStorageOptions>(configuration.GetSection(VideoStorageOptions.SectionName));

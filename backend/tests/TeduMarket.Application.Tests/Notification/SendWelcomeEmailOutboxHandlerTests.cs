@@ -124,6 +124,8 @@ public sealed class SendWelcomeEmailOutboxHandlerTests
     private sealed class FakeLinks(Uri courseListUrl) : IStudentWebLinks
     {
         public Uri CourseListUrl => courseListUrl;
+
+        public Uri MyCoursesUrl => new(courseListUrl, "/my-courses");
     }
 
     private sealed class FakeEmailSender : IEmailSender

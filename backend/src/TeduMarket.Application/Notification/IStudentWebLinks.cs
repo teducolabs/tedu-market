@@ -5,4 +5,7 @@ public interface IStudentWebLinks
 {
     /// <summary>Địa chỉ trang Danh sách khóa học (<c>/courses</c>).</summary>
     Uri CourseListUrl { get; }
+
+    /// <summary>Địa chỉ trang Khóa học của tôi (<c>/my-courses</c>).</summary>
+    Uri MyCoursesUrl { get; }
 }

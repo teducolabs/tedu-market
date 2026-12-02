@@ -102,9 +102,9 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 - [x] T45 Checkout idempotent → Đơn Mới (hạn 15 phút), chặn khóa đã mua, rate limit — epic: Order; phụ thuộc: T06, T43
 - [x] T46 Mã QR VietQR, Nội dung chuyển khoản duy nhất, truy vấn trạng thái Đơn — epic: Payment; phụ thuộc: T45
 - [x] T47 Hook thanh toán: X-API-Token, Đã thanh toán đúng 1 lần, ghi Payment và Outbox cùng transaction — epic: Payment; phụ thuộc: T17, T46
-- [~] T48 Job Hết hạn sau 15 phút và tự Đã hủy sau 1 giờ — epic: Order; phụ thuộc: T17, T45
-- [ ] T49 Hook: tiền thừa/thiếu và Đơn Hết hạn/Đã hủy → Chênh lệch tiền, Đang chờ — epic: Payment; phụ thuộc: T47, T48
-- [ ] T50 Enrollment từ Outbox (idempotent), email hoàn thành đơn và integration test race — epic: Enrollment; phụ thuộc: T18, T41, T47, T49
+- [x] T48 Job Hết hạn sau 15 phút và tự Đã hủy sau 1 giờ — epic: Order; phụ thuộc: T17, T45
+- [x] T49 Hook: tiền thừa/thiếu và Đơn Hết hạn/Đã hủy → Chênh lệch tiền, Đang chờ — epic: Payment; phụ thuộc: T47, T48
+- [~] T50 Enrollment từ Outbox (idempotent), email hoàn thành đơn và integration test race — epic: Enrollment; phụ thuộc: T18, T41, T47, T49
 - [ ] T51 Xử lý đơn (OrderResolution): Admin chuyển sang Đã thanh toán/Đã hủy, thu hồi Enrollment — epic: Order; phụ thuộc: T47, T50
 - [ ] T52 Lịch sử đơn và danh sách Đơn cho Admin (backend) — epic: Order; phụ thuộc: T45
 - [ ] T53 Web học viên: Checkout và Thanh toán (Mã QR, đếm ngược, polling, các trạng thái) — epic: Payment; phụ thuộc: T19, T44, T46
@@ -609,10 +609,11 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Enrollment · **FR/NFR:** FR-14, NFR-02, NFR-04, NFR-05 · **Phụ thuộc:** T18, T41, T47, T49
 - **Mô tả:** Job Outbox tạo Enrollment cho từng khóa trong Đơn đúng 1 lần và gửi email qua Resend (Mã đơn, danh sách khóa, tổng tiền, liên kết `/my-courses`). Bộ test race với PostgreSQL thật: 20 hook đồng thời cho một Đơn, mô phỏng crash giữa Paid và Outbox, test checkout đồng thời.
 - **Acceptance criteria:**
-  - Từ Đã thanh toán đến Enrollment ≤ 30 giây p95 trên môi trường test
-  - Xử lý lại cùng message không tạo Enrollment trùng
-  - 20 hook đồng thời chỉ cho 1 lần Đã thanh toán và 1 Enrollment
-  - Crash sau commit vẫn tạo đủ Enrollment khi job chạy lại
+  - [x] Từ Đã thanh toán đến Enrollment ≤ 30 giây p95 trên môi trường test — integration `OrderPaidEnrollmentTests.ProcessBatch_PaidToEnrollment_TakesAtMostThirtySecondsAsync` (một mẫu, chu kỳ job mặc định 2 giây; p95 trên nhiều mẫu chưa đo)
+  - [x] Xử lý lại cùng message không tạo Enrollment trùng — integration `ProcessBatch_MessageDeliveredAgain_CreatesNoDuplicateEnrollmentAsync`; unit `Handle_SameMessageTwice_*`, `Handle_StudentAlreadyEnrolledInOneCourse_*`
+  - [x] 20 hook đồng thời chỉ cho 1 lần Đã thanh toán và 1 Enrollment — integration `ProcessBatch_TwentyConcurrentHooks_PaysOnceAndCreatesOneEnrollmentPerCourseAsync` (1 Paid, 1 `Payment`, 1 `order.paid`, 1 Enrollment mỗi khóa, 1 email)
+  - [x] Crash sau commit vẫn tạo đủ Enrollment khi job chạy lại — integration `ProcessBatch_HostRestartedBetweenPaidAndJob_NewInstanceCreatesAllEnrollmentsAsync` (host mới trên cùng DB), `ProcessBatch_ResendFails_EnrollmentsStayAndRetrySendsEmailWithoutDuplicatesAsync`; crash giữa Paid và Outbox: rollback cả hai đã có ở `PaymentHookTests.Hook_FailureWhileWritingPayment_*` (T47)
+  - Thêm theo mô tả thẻ: email hoàn thành Đơn (Mã đơn, danh sách khóa, tổng tiền, `/my-courses`) qua Resend, `Idempotency-Key` = id message (`ProcessBatch_PaidOrderWithTwoCourses_*`, unit `Handle_ValidMessage_*`); Enrollment hiện ở Khóa học của tôi (`ProcessBatch_PaidOrder_EnrollmentAppearsInMyCoursesAsync`). Test checkout đồng thời đã có từ T45 (`CheckoutTests.Checkout_*InParallel_*`). Không có e2e: chưa có màn hình (T53–T55). Không migration, không đổi OpenAPI. Nội dung email do agent soạn tạm, cần PO xác nhận. Log [Proposed](decision-logs/2026-12-02-enrollment-va-email-hoan-thanh-don-trong-mot-handler-order-paid.md).
 
 ### T51 Xử lý đơn (OrderResolution): Admin chuyển sang Đã thanh toán/Đã hủy, thu hồi Enrollment
 
