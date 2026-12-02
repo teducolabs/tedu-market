@@ -106,7 +106,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 - [x] T49 Hook: tiền thừa/thiếu và Đơn Hết hạn/Đã hủy → Chênh lệch tiền, Đang chờ — epic: Payment; phụ thuộc: T47, T48
 - [x] T50 Enrollment từ Outbox (idempotent), email hoàn thành đơn và integration test race — epic: Enrollment; phụ thuộc: T18, T41, T47, T49
 - [~] T51 Xử lý đơn (OrderResolution): Admin chuyển sang Đã thanh toán/Đã hủy, thu hồi Enrollment — epic: Order; phụ thuộc: T47, T50
-- [ ] T52 Lịch sử đơn và danh sách Đơn cho Admin (backend) — epic: Order; phụ thuộc: T45
+- [~] T52 Lịch sử đơn và danh sách Đơn cho Admin (backend) — epic: Order; phụ thuộc: T45
 - [ ] T53 Web học viên: Checkout và Thanh toán (Mã QR, đếm ngược, polling, các trạng thái) — epic: Payment; phụ thuộc: T19, T44, T46
 - [ ] T54 Web học viên: Khóa học của tôi và Lịch sử đơn — epic: Enrollment; phụ thuộc: T19, T41, T52
 - [ ] T55 App quản trị: Đơn (danh sách, chi tiết, Xử lý đơn) — epic: Order; phụ thuộc: T20, T51, T52
@@ -599,7 +599,7 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Mô tả:** Hook báo sai số tiền thì ghi `AmountDiscrepancy`, Đơn sang Đang chờ, trả 400 `AMOUNT_MISMATCH`. Hook báo tiền cho Đơn Hết hạn hoặc Đã hủy (hoặc Mới quá hạn) ghi Payment, đổi Đơn sang Đang chờ, trả 200, không tạo Enrollment.
 - **Acceptance criteria:**
   - [x] Số tiền thiếu hoặc thừa không tạo Enrollment — integration `PaymentHookTests.Hook_WrongAmount_RecordsDiscrepancyPutsOrderOnHoldAndReturnsAmountMismatchAsync` (thiếu 1.000, thừa 1.500: 400 `AMOUNT_MISMATCH`, Đơn `OnHold`, 0 `outbox_messages` `order.paid`, 0 `enrollments`); unit `Handle_WrongAmountOnActiveOrder_*`, domain `AmountDiscrepancyTests`
-  - [ ] Đơn Đang chờ hiện Chênh lệch tiền cho Admin — backend đã ghi `amount_discrepancies` (kiểm bằng integration trên), nhưng chưa có endpoint/màn hình Admin xem Đơn: T52 ("Admin thấy cả Đơn thiếu/thừa tiền kèm Chênh lệch tiền")
+  - [~] Đơn Đang chờ hiện Chênh lệch tiền cho Admin — backend đã ghi `amount_discrepancies` và T52 trả qua `GET /api/v1/managed-orders` (integration `OrderListTests.ListManagedOrders_OnHoldOrderFromWrongAmount_*`); màn hình Admin còn chờ T55
   - [x] Đơn Hết hạn nhận hook thành Đang chờ và hook trả 200 — integration `Hook_ExactAmountOnClosedOrder_RecordsPaymentPutsOrderOnHoldAndReturnsOkAsync` (Expired, Cancelled), `Hook_NewOrderPastExpiry_*`; unit `Handle_ExactAmountOnClosedOrder_*`, `Handle_NewOrderPastExpiry_*`
   - [x] Không có Enrollment nào được tạo — các integration trên khẳng định 0 `enrollments` và 0 `outbox_messages` `order.paid`; Đơn `OnHold` sau đó vẫn `Paid` được khi đủ tiền (`Hook_WrongAmountThenExactAmount_*`)
   - Thêm theo mô tả thẻ: mỗi lần Hook ghi 1 `Payment`; Đơn Hết hạn mà sai tiền vẫn 400 `AMOUNT_MISMATCH` và ghi Chênh lệch tiền (`Hook_WrongAmountOnExpiredOrder_*`, chủ dự án chốt); Đơn đã `Paid` nhận hook sai tiền chỉ trả 200, không ghi gì; 12 hook sai tiền song song giữ `OnHold`, 12 `Payment`; lỗi khi ghi Chênh lệch tiền rollback cả `Payment` và `OnHold` (500). Không có e2e: chưa có màn hình (T52/T53). Migration `CreateAmountDiscrepancies`; không đổi contract OpenAPI (hook trả thêm `orderStatus` `OnHold`). Log [Active](decision-logs/2026-12-02-hook-sai-tien-don-het-han-ghi-dang-cho.md).
@@ -629,8 +629,9 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Order · **FR/NFR:** FR-24, FR-37 · **Phụ thuộc:** T45
 - **Mô tả:** Học viên xem đơn của mình; Admin xem mọi Đơn có lọc trạng thái, Đang chờ và Hết hạn xếp trước.
 - **Acceptance criteria:**
-  - Học viên không xem được đơn của người khác
-  - Admin thấy cả Đơn thiếu/thừa tiền kèm Chênh lệch tiền
+  - [x] Học viên không xem được đơn của người khác — integration `OrderListTests.ListOrderHistory_Student_ReturnsOnlyOwnOrdersNewestFirstWithCourseTitlesAsync` (Đơn của Học viên khác không xuất hiện), `ListOrderHistory_StudentWithoutOrders_ReturnsEmptyPageAsync`, `ListOrderHistory_GuestOrAdmin_*` (401 Khách, 403 Admin); unit `ListOrderHistoryQueryHandlerTests` (chỉ đọc theo `studentId` của người gọi; Admin/Instructor → 403). Xem từng Đơn của người khác vẫn 404 từ T46 (`GetOrderAndPayment_OrderOfAnotherStudent_*`)
+  - [x] Admin thấy cả Đơn thiếu/thừa tiền kèm Chênh lệch tiền — integration `ListManagedOrders_OnHoldOrderFromWrongAmount_ShowsAmountDiscrepancyAsync` (thiếu 30.000, thừa 40.000 qua Hook thật: Đơn `OnHold` kèm `amountDiscrepancies`), `ListManagedOrders_Admin_ReturnsEveryStudentsOrdersWithHoldAndExpiredFirstAsync` (Đang chờ và Hết hạn xếp trước), `ListManagedOrders_StatusFilter_*`, `ListManagedOrders_StudentGuestOrInstructor_*` (401/403); unit `ListManagedOrdersQueryHandlerTests`, `ListOrdersQueryValidatorTests`
+  - Thêm theo mô tả thẻ: `GET /api/v1/orders` (Học viên, Lịch sử đơn phân trang, mới nhất trước, kèm tên khóa từ Bản đã duyệt gần nhất) và `GET /api/v1/managed-orders` (Admin, lọc `status`, phân trang, kèm Học viên, Nội dung chuyển khoản, Chênh lệch tiền). Không có e2e: chưa có màn hình (T54, T55). Không migration; `openapi.json` sinh từ host test tạm (generate chạy được trên Node 24, máy mặc định Node 18 không chạy được `openapi-ts`).
 
 ### T53 Web học viên: Checkout và Thanh toán (Mã QR, đếm ngược, polling, các trạng thái)
 

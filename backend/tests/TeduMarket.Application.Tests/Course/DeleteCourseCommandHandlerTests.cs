@@ -145,4 +145,22 @@ internal sealed class FakeOrderReader(params Guid[] coursesWithOrder) : IOrderRe
 
     public Task<TeduMarket.Application.Order.OrderDto?> FindOwnedAsync(Guid orderId, Guid studentId, CancellationToken cancellationToken) =>
         Task.FromResult(Owned.Where(entry => entry.StudentId == studentId && entry.Order.OrderId == orderId).Select(entry => entry.Order).FirstOrDefault());
+
+    public List<(Guid StudentId, int PageNumber, int PageSize)> OwnedListCalls { get; } = [];
+
+    public List<(string? Status, int PageNumber, int PageSize)> ManagedListCalls { get; } = [];
+
+    public Task<TeduMarket.Application.Common.Paging.PagedResult<TeduMarket.Application.Order.Queries.ListOrderHistory.OrderHistoryDto>> ListOwnedAsync(
+        Guid studentId, int pageNumber, int pageSize, CancellationToken cancellationToken)
+    {
+        OwnedListCalls.Add((studentId, pageNumber, pageSize));
+        return Task.FromResult(new TeduMarket.Application.Common.Paging.PagedResult<TeduMarket.Application.Order.Queries.ListOrderHistory.OrderHistoryDto>([], pageNumber, pageSize, 0));
+    }
+
+    public Task<TeduMarket.Application.Common.Paging.PagedResult<TeduMarket.Application.Order.Queries.ListManagedOrders.ManagedOrderDto>> ListManagedAsync(
+        string? status, int pageNumber, int pageSize, CancellationToken cancellationToken)
+    {
+        ManagedListCalls.Add((status, pageNumber, pageSize));
+        return Task.FromResult(new TeduMarket.Application.Common.Paging.PagedResult<TeduMarket.Application.Order.Queries.ListManagedOrders.ManagedOrderDto>([], pageNumber, pageSize, 0));
+    }
 }

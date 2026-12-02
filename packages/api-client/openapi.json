@@ -398,6 +398,39 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": ["Order"],
+        "parameters": [
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PagedResultOfOrderHistoryDto" }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/orders/{orderId}": {
@@ -437,6 +470,42 @@
             "description": "OK",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/OrderPaymentDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/managed-orders": {
+      "get": {
+        "tags": ["Order"],
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PagedResultOfManagedOrderDto" }
+              }
             }
           }
         }
@@ -1170,6 +1239,29 @@
           }
         }
       },
+      "AmountDiscrepancyDto": {
+        "required": ["expectedAmount", "receivedAmount", "amount", "recordedAt"],
+        "type": "object",
+        "properties": {
+          "expectedAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "receivedAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "recordedAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Chênh lệch tiền của một lần Hook báo: Amount dương là thừa, âm là thiếu."
+      },
       "ApplyCartCouponRequest": {
         "required": ["code"],
         "type": "object",
@@ -1559,6 +1651,57 @@
         },
         "description": "Dòng của danh sách Khóa học trong App quản trị; đọc từ bản mới nhất của khóa, mọi trạng thái."
       },
+      "ManagedOrderDto": {
+        "required": [
+          "orderId",
+          "orderCode",
+          "status",
+          "studentId",
+          "studentEmail",
+          "transferContent",
+          "items",
+          "couponCode",
+          "listTotal",
+          "discountAmount",
+          "finalPrice",
+          "createdAt",
+          "expiresAt",
+          "amountDiscrepancies"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": { "type": "string", "format": "uuid" },
+          "orderCode": { "type": "string" },
+          "status": { "type": "string" },
+          "studentId": { "type": "string", "format": "uuid" },
+          "studentEmail": { "type": ["null", "string"] },
+          "transferContent": { "type": "string" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OrderCourseDto" } },
+          "couponCode": { "type": ["null", "string"] },
+          "listTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "discountAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "finalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "expiresAt": { "type": "string", "format": "date-time" },
+          "amountDiscrepancies": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AmountDiscrepancyDto" }
+          }
+        },
+        "description": "Đơn trong App quản trị: thêm Học viên, Nội dung chuyển khoản và các Chênh lệch tiền (mới nhất trước)."
+      },
       "MyCourseDto": {
         "required": [
           "courseId",
@@ -1578,6 +1721,25 @@
           "enrolledAt": { "type": "string", "format": "date-time" }
         },
         "description": "Một dòng của Khóa học của tôi; nội dung lấy từ Bản đã duyệt gần nhất nên khóa đang chờ duyệt lại hay bị từ chối vẫn hiện."
+      },
+      "OrderCourseDto": {
+        "required": ["courseId", "courseTitle", "price", "finalPrice"],
+        "type": "object",
+        "properties": {
+          "courseId": { "type": "string", "format": "uuid" },
+          "courseTitle": { "type": "string" },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "finalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          }
+        },
+        "description": "Một khóa trong Đơn kèm tên khóa (từ Bản đã duyệt gần nhất), Giá niêm yết và Giá cuối lúc Checkout."
       },
       "OrderDto": {
         "required": [
@@ -1618,6 +1780,46 @@
           "expiresAt": { "type": "string", "format": "date-time" }
         },
         "description": "Đơn của Học viên: Status là một trong New, OnHold, Paid, Cancelled, Expired."
+      },
+      "OrderHistoryDto": {
+        "required": [
+          "orderId",
+          "orderCode",
+          "status",
+          "items",
+          "couponCode",
+          "listTotal",
+          "discountAmount",
+          "finalPrice",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": { "type": "string", "format": "uuid" },
+          "orderCode": { "type": "string" },
+          "status": { "type": "string" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OrderCourseDto" } },
+          "couponCode": { "type": ["null", "string"] },
+          "listTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "discountAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "finalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "expiresAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Một dòng Lịch sử đơn: Status là một trong New, OnHold, Paid, Cancelled, Expired."
       },
       "OrderItemDto": {
         "required": ["courseId", "price", "finalPrice"],
@@ -1695,6 +1897,50 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/ManagedCourseSummaryDto" }
           },
+          "pageNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          }
+        }
+      },
+      "PagedResultOfManagedOrderDto": {
+        "required": ["items", "pageNumber", "pageSize", "totalCount"],
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ManagedOrderDto" } },
+          "pageNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          }
+        }
+      },
+      "PagedResultOfOrderHistoryDto": {
+        "required": ["items", "pageNumber", "pageSize", "totalCount"],
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OrderHistoryDto" } },
           "pageNumber": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": ["integer", "string"],
