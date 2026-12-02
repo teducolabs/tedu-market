@@ -6,6 +6,7 @@ using TeduMarket.Application.Payment.Commands.ReceivePaymentHook;
 using TeduMarket.Application.Tests.Order;
 using TeduMarket.Domain.Order;
 using TeduMarket.Domain.Outbox;
+using TeduMarket.Domain.Payment;
 using OrderAggregate = TeduMarket.Domain.Order.Order;
 using PaymentAggregate = TeduMarket.Domain.Payment.Payment;
 
@@ -31,6 +32,21 @@ internal sealed class FakeOrderPaidRecorder(bool wins = true) : IOrderPaidRecord
     }
 }
 
+internal sealed class FakeOrderOnHoldRecorder(bool wins = true) : IOrderOnHoldRecorder
+{
+    public List<(Guid OrderId, PaymentAggregate Payment, AmountDiscrepancy? Discrepancy)> Recorded { get; } = [];
+
+    public Task<bool> TryRecordOnHoldAsync(Guid orderId, PaymentAggregate payment, AmountDiscrepancy? discrepancy, CancellationToken cancellationToken)
+    {
+        if (wins)
+        {
+            Recorded.Add((orderId, payment, discrepancy));
+        }
+
+        return Task.FromResult(wins);
+    }
+}
+
 [Trait("Category", "Unit")]
 public sealed class ReceivePaymentHookCommandHandlerTests
 {
@@ -38,6 +54,7 @@ public sealed class ReceivePaymentHookCommandHandlerTests
     private readonly Guid _studentId = Guid.NewGuid();
     private readonly Guid _courseId = Guid.NewGuid();
     private readonly FakeOrderPaidRecorder _recorder = new();
+    private readonly FakeOrderOnHoldRecorder _onHoldRecorder = new();
 
     private OrderAggregate NewOrder(OrderStatus status = OrderStatus.New)
     {
@@ -46,8 +63,13 @@ public sealed class ReceivePaymentHookCommandHandlerTests
         return order;
     }
 
-    private ReceivePaymentHookCommandHandler Handler(OrderAggregate? order, FakeOrderPaidRecorder? recorder = null) =>
-        new(new FakePaymentHookAuthenticator(), order is null ? new FakeOrderRepository() : new FakeOrderRepository(order), recorder ?? _recorder, _clock);
+    private ReceivePaymentHookCommandHandler Handler(OrderAggregate? order, FakeOrderPaidRecorder? recorder = null, FakeOrderOnHoldRecorder? onHoldRecorder = null) =>
+        new(
+            new FakePaymentHookAuthenticator(),
+            order is null ? new FakeOrderRepository() : new FakeOrderRepository(order),
+            recorder ?? _recorder,
+            onHoldRecorder ?? _onHoldRecorder,
+            _clock);
 
     private static ReceivePaymentHookCommand Command(string? transferContent, decimal? amount = 90_000m, string? token = "good-token", string? reference = null) =>
         new(token, transferContent, amount, reference);
@@ -185,25 +207,47 @@ public sealed class ReceivePaymentHookCommandHandlerTests
     }
 
     [Theory]
-    [InlineData(89_999)]
-    [InlineData(90_001)]
-    public async Task Handle_WrongAmount_ReturnsAmountMismatchWithoutRecordingAsync(int amount)
+    [InlineData(89_999, -1)]
+    [InlineData(90_001, 1)]
+    public async Task Handle_WrongAmountOnActiveOrder_RecordsDiscrepancyAndReturnsAmountMismatchAsync(int amount, int difference)
     {
         // Arrange
         var order = NewOrder();
 
         // Act
-        var result = await Handler(order).Handle(Command(order.OrderCode, amount), CancellationToken.None);
+        var result = await Handler(order).Handle(Command(order.OrderCode, amount, reference: "FT2"), CancellationToken.None);
 
         // Assert
         Assert.Equal("AMOUNT_MISMATCH", result.ErrorCode);
         Assert.Empty(_recorder.Recorded);
+        var recorded = Assert.Single(_onHoldRecorder.Recorded);
+        Assert.Equal(order.OrderId, recorded.OrderId);
+        Assert.Equal(amount, recorded.Payment.Amount);
+        Assert.Equal("FT2", recorded.Payment.TransactionReference);
+        Assert.NotNull(recorded.Discrepancy);
+        Assert.Equal(recorded.Payment.PaymentId, recorded.Discrepancy.PaymentId);
+        Assert.Equal(90_000m, recorded.Discrepancy.ExpectedAmount);
+        Assert.Equal(difference, recorded.Discrepancy.Amount);
+    }
+
+    [Fact]
+    public async Task Handle_WrongAmountOnOnHoldOrder_RecordsDiscrepancyAndReturnsAmountMismatchAsync()
+    {
+        // Arrange
+        var order = NewOrder(OrderStatus.OnHold);
+
+        // Act
+        var result = await Handler(order).Handle(Command(order.OrderCode, 50_000), CancellationToken.None);
+
+        // Assert
+        Assert.Equal("AMOUNT_MISMATCH", result.ErrorCode);
+        Assert.NotNull(Assert.Single(_onHoldRecorder.Recorded).Discrepancy);
     }
 
     [Theory]
     [InlineData(OrderStatus.Expired)]
     [InlineData(OrderStatus.Cancelled)]
-    public async Task Handle_OrderNotAcceptingPayment_ReturnsInvalidRequestWithoutRecordingAsync(OrderStatus status)
+    public async Task Handle_ExactAmountOnClosedOrder_RecordsPaymentWithoutDiscrepancyAndReturnsOnHoldAsync(OrderStatus status)
     {
         // Arrange
         var order = NewOrder(status);
@@ -212,12 +256,16 @@ public sealed class ReceivePaymentHookCommandHandlerTests
         var result = await Handler(order).Handle(Command(order.OrderCode), CancellationToken.None);
 
         // Assert
-        Assert.Equal("INVALID_REQUEST", result.ErrorCode);
+        Assert.Null(result.ErrorCode);
+        Assert.Equal("OnHold", result.OrderStatus);
         Assert.Empty(_recorder.Recorded);
+        var recorded = Assert.Single(_onHoldRecorder.Recorded);
+        Assert.Equal(90_000m, recorded.Payment.Amount);
+        Assert.Null(recorded.Discrepancy);
     }
 
     [Fact]
-    public async Task Handle_NewOrderPastExpiry_ReturnsInvalidRequestWithoutRecordingAsync()
+    public async Task Handle_NewOrderPastExpiry_RecordsPaymentAndReturnsOnHoldAsync()
     {
         // Arrange
         var order = NewOrder();
@@ -227,8 +275,40 @@ public sealed class ReceivePaymentHookCommandHandlerTests
         var result = await Handler(order).Handle(Command(order.OrderCode), CancellationToken.None);
 
         // Assert
-        Assert.Equal("INVALID_REQUEST", result.ErrorCode);
+        Assert.Null(result.ErrorCode);
+        Assert.Equal("OnHold", result.OrderStatus);
         Assert.Empty(_recorder.Recorded);
+        Assert.Single(_onHoldRecorder.Recorded);
+    }
+
+    [Fact]
+    public async Task Handle_WrongAmountOnExpiredOrder_ReturnsAmountMismatchAndRecordsDiscrepancyAsync()
+    {
+        // Arrange
+        var order = NewOrder(OrderStatus.Expired);
+
+        // Act
+        var result = await Handler(order).Handle(Command(order.OrderCode, 10_000), CancellationToken.None);
+
+        // Assert
+        Assert.Equal("AMOUNT_MISMATCH", result.ErrorCode);
+        Assert.Equal(-80_000m, Assert.Single(_onHoldRecorder.Recorded).Discrepancy!.Amount);
+    }
+
+    [Fact]
+    public async Task Handle_OnHoldRecorderLosesRaceToPaid_ReturnsOkPaidAsync()
+    {
+        // Arrange
+        var order = NewOrder(OrderStatus.Expired);
+        var losing = new FakeOrderOnHoldRecorder(wins: false);
+
+        // Act
+        var result = await Handler(order, onHoldRecorder: losing).Handle(Command(order.OrderCode), CancellationToken.None);
+
+        // Assert
+        Assert.Null(result.ErrorCode);
+        Assert.Equal("Paid", result.OrderStatus);
+        Assert.Empty(losing.Recorded);
     }
 
     [Fact]
@@ -240,7 +320,7 @@ public sealed class ReceivePaymentHookCommandHandlerTests
         var repository = new SwitchingOrderRepository(order);
 
         // Act
-        var result = await new ReceivePaymentHookCommandHandler(new FakePaymentHookAuthenticator(), repository, losing, _clock)
+        var result = await new ReceivePaymentHookCommandHandler(new FakePaymentHookAuthenticator(), repository, losing, _onHoldRecorder, _clock)
             .Handle(Command(order.OrderCode), CancellationToken.None);
 
         // Assert
@@ -250,7 +330,7 @@ public sealed class ReceivePaymentHookCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_LosesRaceAndOrderNotPaid_ReturnsInvalidRequestAsync()
+    public async Task Handle_LosesRaceAndOrderNotPaid_RecordsOnHoldAsync()
     {
         // Arrange
         var order = NewOrder();
@@ -260,7 +340,9 @@ public sealed class ReceivePaymentHookCommandHandlerTests
         var result = await Handler(order, losing).Handle(Command(order.OrderCode), CancellationToken.None);
 
         // Assert
-        Assert.Equal("INVALID_REQUEST", result.ErrorCode);
+        Assert.Null(result.ErrorCode);
+        Assert.Equal("OnHold", result.OrderStatus);
+        Assert.Single(_onHoldRecorder.Recorded);
     }
 
     // Lần đọc đầu thấy Đơn Mới, lần đọc lại (sau khi thua race) thấy Đã thanh toán.

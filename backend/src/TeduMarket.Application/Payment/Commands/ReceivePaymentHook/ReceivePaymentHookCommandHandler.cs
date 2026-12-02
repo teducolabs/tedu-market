@@ -2,6 +2,7 @@ using Mediator;
 using TeduMarket.Application.Order;
 using TeduMarket.Domain.Order;
 using TeduMarket.Domain.Payment;
+using OrderAggregate = TeduMarket.Domain.Order.Order;
 
 namespace TeduMarket.Application.Payment.Commands.ReceivePaymentHook;
 
@@ -9,6 +10,7 @@ public sealed class ReceivePaymentHookCommandHandler(
     IPaymentHookAuthenticator authenticator,
     IOrderRepository orderRepository,
     IOrderPaidRecorder recorder,
+    IOrderOnHoldRecorder onHoldRecorder,
     TimeProvider timeProvider)
     : ICommandHandler<ReceivePaymentHookCommand, PaymentHookResult>
 {
@@ -40,15 +42,11 @@ public sealed class ReceivePaymentHookCommandHandler(
 
         var now = timeProvider.GetUtcNow();
 
-        // TODO(T49): ghi Payment và AmountDiscrepancy, đưa Đơn sang Đang chờ khi sai số tiền hoặc Đơn Hết hạn/Đã hủy/Mới quá hạn.
-        if (command.Amount != order.FinalPrice)
+        var amountMatches = command.Amount == order.FinalPrice;
+        var acceptsPayment = order.CanReceivePaymentAt(now);
+        if (!amountMatches || !acceptsPayment)
         {
-            return PaymentHookResult.Failure("AMOUNT_MISMATCH", "Số tiền không khớp tổng Đơn");
-        }
-
-        if (!order.CanReceivePaymentAt(now))
-        {
-            return PaymentHookResult.Failure("INVALID_REQUEST", "Đơn không còn nhận thanh toán");
+            return await RecordOnHoldAsync(order, command, transferContent, now, cancellationToken);
         }
 
         var payment = Domain.Payment.Payment.Create(order.OrderId, command.Amount.Value, transferContent, command.TransactionReference, now);
@@ -58,10 +56,33 @@ public sealed class ReceivePaymentHookCommandHandler(
             return PaymentHookResult.Success(nameof(OrderStatus.Paid));
         }
 
-        // Hook khác hoặc job hết hạn vừa đổi trạng thái Đơn: đã Paid thì gọi trùng, trả 200 không ghi gì.
+        // Hook khác hoặc job hết hạn vừa đổi trạng thái Đơn: đã Paid thì gọi trùng, trả 200 không ghi gì; còn lại là tiền về cho Đơn không còn nhận thanh toán.
         var current = await orderRepository.FindByOrderCodeAsync(transferContent, cancellationToken);
         return current?.Status == OrderStatus.Paid
             ? PaymentHookResult.Success(nameof(OrderStatus.Paid))
-            : PaymentHookResult.Failure("INVALID_REQUEST", "Đơn không còn nhận thanh toán");
+            : await RecordOnHoldAsync(current ?? order, command, transferContent, now, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sai số tiền (FR-13) hoặc Đơn không còn nhận thanh toán (FR-53): ghi Payment (kèm Chênh lệch tiền nếu sai số tiền), Đơn sang Đang chờ.
+    /// Sai số tiền luôn trả 400 AMOUNT_MISMATCH (sau khi đã ghi), kể cả Đơn đã đóng; đúng số tiền mà Đơn đã đóng thì trả 200 OnHold.
+    /// </summary>
+    private async Task<PaymentHookResult> RecordOnHoldAsync(
+        OrderAggregate order, ReceivePaymentHookCommand command, string transferContent, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var received = command.Amount!.Value;
+        var payment = Domain.Payment.Payment.Create(order.OrderId, received, transferContent, command.TransactionReference, now);
+        var discrepancy = received == order.FinalPrice
+            ? null
+            : AmountDiscrepancy.Create(order.OrderId, payment.PaymentId, order.FinalPrice, received, now);
+        if (!await onHoldRecorder.TryRecordOnHoldAsync(order.OrderId, payment, discrepancy, cancellationToken))
+        {
+            // Đơn vừa Paid bởi hook khác: gọi trùng, trả 200 không ghi gì.
+            return PaymentHookResult.Success(nameof(OrderStatus.Paid));
+        }
+
+        return discrepancy is not null
+            ? PaymentHookResult.Failure("AMOUNT_MISMATCH", "Số tiền không khớp tổng Đơn")
+            : PaymentHookResult.Success(nameof(OrderStatus.OnHold));
     }
 }

@@ -145,19 +145,131 @@ public sealed class PaymentHookTests(PostgresFixture postgres) : IAsyncLifetime,
         Assert.Equal("Paid", await ScalarAsync<string>($"SELECT status FROM orders WHERE order_id = '{order.Id}'"));
     }
 
-    [Fact]
-    public async Task Hook_WrongAmount_ReturnsAmountMismatchAndChangesNothingAsync()
+    [Theory]
+    [InlineData(99_000, -1_000)]
+    [InlineData(101_500, 1_500)]
+    public async Task Hook_WrongAmount_RecordsDiscrepancyPutsOrderOnHoldAndReturnsAmountMismatchAsync(int amount, int difference)
     {
         // Arrange
         var order = await CreateOrderAsync(100_000);
 
         // Act
-        var response = await PostHookAsync(order.Code, 99_000, PaymentHookTokenFor(valid: true));
+        var response = await PostHookAsync(order.Code, amount, PaymentHookTokenFor(valid: true), "FT-9");
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("AMOUNT_MISMATCH", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString());
-        Assert.Equal("New", await ScalarAsync<string>($"SELECT status FROM orders WHERE order_id = '{order.Id}'"));
+        Assert.Equal("OnHold", await StatusOfAsync(order.Id));
+        Assert.Equal(1, await CountAsync($"SELECT count(*) FROM payments WHERE order_id = '{order.Id}' AND amount = {amount} AND transaction_reference = 'FT-9'"));
+        Assert.Equal(1, await CountAsync(
+            $"SELECT count(*) FROM amount_discrepancies d JOIN payments p ON p.payment_id = d.payment_id WHERE d.order_id = '{order.Id}' "
+            + $"AND d.expected_amount = 100000 AND d.received_amount = {amount} AND d.amount = {difference}"));
+        await AssertNoEnrollmentSideEffectsAsync();
+    }
+
+    [Fact]
+    public async Task Hook_WrongAmountThenExactAmount_MarksPaidAndKeepsDiscrepancyAsync()
+    {
+        // Arrange
+        var order = await CreateOrderAsync(100_000);
+        await PostHookAsync(order.Code, 99_000, PaymentHookTokenFor(valid: true));
+
+        // Act
+        var response = await PostHookAsync(order.Code, 100_000, PaymentHookTokenFor(valid: true));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Paid", await StatusOfAsync(order.Id));
+        Assert.Equal(2, await CountAsync($"SELECT count(*) FROM payments WHERE order_id = '{order.Id}'"));
+        Assert.Equal(1, await CountAsync($"SELECT count(*) FROM amount_discrepancies WHERE order_id = '{order.Id}'"));
+        Assert.Equal(1, await CountAsync("SELECT count(*) FROM outbox_messages WHERE type = 'order.paid'"));
+    }
+
+    [Fact]
+    public async Task Hook_WrongAmountOnPaidOrder_ReturnsOkAndRecordsNothingAsync()
+    {
+        // Arrange
+        var order = await CreateOrderAsync(100_000);
+        await PostHookAsync(order.Code, 100_000, PaymentHookTokenFor(valid: true));
+
+        // Act
+        var response = await PostHookAsync(order.Code, 50_000, PaymentHookTokenFor(valid: true));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Paid", await StatusOfAsync(order.Id));
+        Assert.Equal(1, await CountAsync("SELECT count(*) FROM payments"));
+        Assert.Equal(0, await CountAsync("SELECT count(*) FROM amount_discrepancies"));
+    }
+
+    [Theory]
+    [InlineData("Expired")]
+    [InlineData("Cancelled")]
+    public async Task Hook_ExactAmountOnClosedOrder_RecordsPaymentPutsOrderOnHoldAndReturnsOkAsync(string status)
+    {
+        // Arrange
+        var order = await CreateOrderAsync(100_000);
+        await ExecuteAsync($"UPDATE orders SET status = '{status}' WHERE order_id = '{order.Id}'");
+
+        // Act
+        var response = await PostHookAsync(order.Code, 100_000, PaymentHookTokenFor(valid: true));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("OnHold", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("orderStatus").GetString());
+        Assert.Equal("OnHold", await StatusOfAsync(order.Id));
+        Assert.Equal(1, await CountAsync($"SELECT count(*) FROM payments WHERE order_id = '{order.Id}' AND amount = 100000"));
+        Assert.Equal(0, await CountAsync("SELECT count(*) FROM amount_discrepancies"));
+        await AssertNoEnrollmentSideEffectsAsync();
+    }
+
+    [Fact]
+    public async Task Hook_WrongAmountOnExpiredOrder_ReturnsAmountMismatchAndRecordsDiscrepancyAsync()
+    {
+        // Arrange
+        var order = await CreateOrderAsync(100_000);
+        await ExecuteAsync($"UPDATE orders SET status = 'Expired' WHERE order_id = '{order.Id}'");
+
+        // Act
+        var response = await PostHookAsync(order.Code, 60_000, PaymentHookTokenFor(valid: true));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("AMOUNT_MISMATCH", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString());
+        Assert.Equal("OnHold", await StatusOfAsync(order.Id));
+        Assert.Equal(1, await CountAsync($"SELECT count(*) FROM amount_discrepancies WHERE order_id = '{order.Id}' AND amount = -40000"));
+    }
+
+    [Fact]
+    public async Task Hook_TwelveParallelWrongAmountCalls_KeepsOrderOnHoldWithOnePaymentEachAsync()
+    {
+        // Arrange
+        var order = await CreateOrderAsync(100_000);
+
+        // Act
+        var responses = await Task.WhenAll(Enumerable.Range(0, 12)
+            .Select(_ => Task.Run(() => PostHookAsync(order.Code, 90_000, PaymentHookTokenFor(valid: true)))));
+
+        // Assert
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode));
+        Assert.Equal("OnHold", await StatusOfAsync(order.Id));
+        Assert.Equal(12, await CountAsync($"SELECT count(*) FROM payments WHERE order_id = '{order.Id}'"));
+        Assert.Equal(12, await CountAsync($"SELECT count(*) FROM amount_discrepancies WHERE order_id = '{order.Id}'"));
+    }
+
+    [Fact]
+    public async Task Hook_FailureWhileWritingDiscrepancy_RollsBackOrderOnHoldAndPaymentAsync()
+    {
+        // Arrange
+        var order = await CreateOrderAsync(100_000);
+        await ExecuteAsync("ALTER TABLE amount_discrepancies ADD CONSTRAINT ck_amount_discrepancies_force_failure CHECK (false)");
+
+        // Act
+        var response = await PostHookAsync(order.Code, 90_000, PaymentHookTokenFor(valid: true));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("New", await StatusOfAsync(order.Id));
         Assert.Equal(0, await CountAsync("SELECT count(*) FROM payments"));
     }
 
@@ -176,7 +288,7 @@ public sealed class PaymentHookTests(PostgresFixture postgres) : IAsyncLifetime,
     }
 
     [Fact]
-    public async Task Hook_NewOrderPastExpiry_ReturnsBadRequestAndKeepsOrderNewAsync()
+    public async Task Hook_NewOrderPastExpiry_RecordsPaymentPutsOrderOnHoldAndReturnsOkAsync()
     {
         // Arrange
         var order = await CreateOrderAsync(100_000);
@@ -186,9 +298,10 @@ public sealed class PaymentHookTests(PostgresFixture postgres) : IAsyncLifetime,
         var response = await PostHookAsync(order.Code, 100_000, PaymentHookTokenFor(valid: true));
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("New", await ScalarAsync<string>($"SELECT status FROM orders WHERE order_id = '{order.Id}'"));
-        Assert.Equal(0, await CountAsync("SELECT count(*) FROM payments"));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("OnHold", await StatusOfAsync(order.Id));
+        Assert.Equal(1, await CountAsync($"SELECT count(*) FROM payments WHERE order_id = '{order.Id}'"));
+        await AssertNoEnrollmentSideEffectsAsync();
     }
 
     [Theory]
@@ -242,6 +355,15 @@ public sealed class PaymentHookTests(PostgresFixture postgres) : IAsyncLifetime,
         }
 
         return await client.SendAsync(request);
+    }
+
+    private async Task<string> StatusOfAsync(Guid orderId) => await ScalarAsync<string>($"SELECT status FROM orders WHERE order_id = '{orderId}'");
+
+    // Enrollment tạo từ OutboxMessage `order.paid` (T50): đơn Đang chờ không được sinh sự kiện này, và chưa có bản ghi quyền học nào.
+    private async Task AssertNoEnrollmentSideEffectsAsync()
+    {
+        Assert.Equal(0, await CountAsync("SELECT count(*) FROM outbox_messages WHERE type = 'order.paid'"));
+        Assert.Equal(0, await CountAsync("SELECT count(*) FROM enrollments"));
     }
 
     private async Task<int> CountAsync(string sql) => await ScalarAsync<int>(sql);

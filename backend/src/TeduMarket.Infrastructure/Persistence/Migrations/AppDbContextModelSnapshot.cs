@@ -957,6 +957,48 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("outbox_messages", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Payment.AmountDiscrepancy", b =>
+                {
+                    b.Property<Guid>("AmountDiscrepancyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("amount_discrepancy_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("ExpectedAmount")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("expected_amount");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
+                    b.Property<decimal>("ReceivedAmount")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("received_amount");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("recorded_at");
+
+                    b.HasKey("AmountDiscrepancyId");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_amount_discrepancies_order_id");
+
+                    b.HasIndex("PaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_amount_discrepancies_payment_id");
+
+                    b.ToTable("amount_discrepancies", (string)null);
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Payment.Payment", b =>
                 {
                     b.Property<Guid>("PaymentId")
@@ -1414,6 +1456,23 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_order_items_orders_order_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Payment.AmountDiscrepancy", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Order.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_amount_discrepancies_orders_order_id");
+
+                    b.HasOne("TeduMarket.Domain.Payment.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_amount_discrepancies_payments_payment_id");
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Payment.Payment", b =>

@@ -99,6 +99,7 @@ public static class DependencyInjection
         services.Configure<PaymentHookOptions>(configuration.GetSection(PaymentHookOptions.SectionName));
         services.AddScoped<IPaymentHookAuthenticator, ConfiguredPaymentHookAuthenticator>();
         services.AddScoped<IOrderPaidRecorder, OrderPaidRecorder>();
+        services.AddScoped<IOrderOnHoldRecorder, OrderOnHoldRecorder>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<IEnrollmentReader, EnrollmentDapperReader>();
         services.AddScoped<IVideoRepository, VideoRepository>();

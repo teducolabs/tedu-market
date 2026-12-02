@@ -598,10 +598,11 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Payment · **FR/NFR:** FR-13, FR-53 · **Phụ thuộc:** T47, T48
 - **Mô tả:** Hook báo sai số tiền thì ghi `AmountDiscrepancy`, Đơn sang Đang chờ, trả 400 `AMOUNT_MISMATCH`. Hook báo tiền cho Đơn Hết hạn hoặc Đã hủy (hoặc Mới quá hạn) ghi Payment, đổi Đơn sang Đang chờ, trả 200, không tạo Enrollment.
 - **Acceptance criteria:**
-  - Số tiền thiếu hoặc thừa không tạo Enrollment
-  - Đơn Đang chờ hiện Chênh lệch tiền cho Admin
-  - Đơn Hết hạn nhận hook thành Đang chờ và hook trả 200
-  - Không có Enrollment nào được tạo
+  - [x] Số tiền thiếu hoặc thừa không tạo Enrollment — integration `PaymentHookTests.Hook_WrongAmount_RecordsDiscrepancyPutsOrderOnHoldAndReturnsAmountMismatchAsync` (thiếu 1.000, thừa 1.500: 400 `AMOUNT_MISMATCH`, Đơn `OnHold`, 0 `outbox_messages` `order.paid`, 0 `enrollments`); unit `Handle_WrongAmountOnActiveOrder_*`, domain `AmountDiscrepancyTests`
+  - [ ] Đơn Đang chờ hiện Chênh lệch tiền cho Admin — backend đã ghi `amount_discrepancies` (kiểm bằng integration trên), nhưng chưa có endpoint/màn hình Admin xem Đơn: T52 ("Admin thấy cả Đơn thiếu/thừa tiền kèm Chênh lệch tiền")
+  - [x] Đơn Hết hạn nhận hook thành Đang chờ và hook trả 200 — integration `Hook_ExactAmountOnClosedOrder_RecordsPaymentPutsOrderOnHoldAndReturnsOkAsync` (Expired, Cancelled), `Hook_NewOrderPastExpiry_*`; unit `Handle_ExactAmountOnClosedOrder_*`, `Handle_NewOrderPastExpiry_*`
+  - [x] Không có Enrollment nào được tạo — các integration trên khẳng định 0 `enrollments` và 0 `outbox_messages` `order.paid`; Đơn `OnHold` sau đó vẫn `Paid` được khi đủ tiền (`Hook_WrongAmountThenExactAmount_*`)
+  - Thêm theo mô tả thẻ: mỗi lần Hook ghi 1 `Payment`; Đơn Hết hạn mà sai tiền vẫn 400 `AMOUNT_MISMATCH` và ghi Chênh lệch tiền (`Hook_WrongAmountOnExpiredOrder_*`, chủ dự án chốt); Đơn đã `Paid` nhận hook sai tiền chỉ trả 200, không ghi gì; 12 hook sai tiền song song giữ `OnHold`, 12 `Payment`; lỗi khi ghi Chênh lệch tiền rollback cả `Payment` và `OnHold` (500). Không có e2e: chưa có màn hình (T52/T53). Migration `CreateAmountDiscrepancies`; không đổi contract OpenAPI (hook trả thêm `orderStatus` `OnHold`). Log [Active](decision-logs/2026-12-02-hook-sai-tien-don-het-han-ghi-dang-cho.md).
 
 ### T50 Enrollment từ Outbox (idempotent), email hoàn thành đơn và integration test race
 
