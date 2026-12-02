@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using TeduMarket.Application.Common.Exceptions;
 using TeduMarket.Domain.Common;
 
@@ -17,6 +19,8 @@ public sealed partial class GlobalExceptionHandler(ILogger<GlobalExceptionHandle
             DomainException domain => Create(StatusCodes.Status400BadRequest, domain.Message, domain.ErrorCode, correlationId),
             NotFoundException notFound => Create(StatusCodes.Status404NotFound, notFound.Message, "NOT_FOUND", correlationId),
             ForbiddenException forbidden => Create(StatusCodes.Status403Forbidden, forbidden.Message, "FORBIDDEN", correlationId),
+            DbUpdateConcurrencyException or DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
+                Create(StatusCodes.Status409Conflict, "Yêu cầu đang được xử lý hoặc dữ liệu vừa thay đổi, vui lòng thử lại", "CONFLICT", correlationId),
             _ => Create(StatusCodes.Status500InternalServerError, "Có lỗi xảy ra, vui lòng thử lại", "INTERNAL_ERROR", correlationId),
         };
 

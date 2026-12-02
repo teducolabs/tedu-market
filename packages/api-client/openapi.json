@@ -384,6 +384,22 @@
         "responses": { "200": { "description": "OK" } }
       }
     },
+    "/api/v1/orders": {
+      "post": {
+        "tags": ["Order"],
+        "parameters": [
+          { "name": "Idempotency-Key", "in": "header", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OrderDto" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses": {
       "get": {
         "tags": ["Courses"],
@@ -1451,6 +1467,64 @@
         },
         "description": "Một dòng của Khóa học của tôi; nội dung lấy từ Bản đã duyệt gần nhất nên khóa đang chờ duyệt lại hay bị từ chối vẫn hiện."
       },
+      "OrderDto": {
+        "required": [
+          "orderId",
+          "orderCode",
+          "status",
+          "items",
+          "couponCode",
+          "listTotal",
+          "discountAmount",
+          "finalPrice",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": { "type": "string", "format": "uuid" },
+          "orderCode": { "type": "string" },
+          "status": { "type": "string" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OrderItemDto" } },
+          "couponCode": { "type": ["null", "string"] },
+          "listTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "discountAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "finalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "expiresAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Đơn của Học viên: Status là một trong New, OnHold, Paid, Cancelled, Expired."
+      },
+      "OrderItemDto": {
+        "required": ["courseId", "price", "finalPrice"],
+        "type": "object",
+        "properties": {
+          "courseId": { "type": "string", "format": "uuid" },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "finalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          }
+        },
+        "description": "Một khóa trong Đơn kèm Giá niêm yết và Giá cuối lúc Checkout."
+      },
       "PagedResultOfManagedCourseSummaryDto": {
         "required": ["items", "pageNumber", "pageSize", "totalCount"],
         "type": "object",
@@ -1858,6 +1932,7 @@
     { "name": "Categories" },
     { "name": "Cart" },
     { "name": "Coupons" },
+    { "name": "Order" },
     { "name": "Courses" },
     { "name": "Videos" },
     { "name": "Enrollments" },

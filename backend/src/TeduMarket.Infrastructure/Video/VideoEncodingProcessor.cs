@@ -28,8 +28,8 @@ public sealed partial class VideoEncodingProcessor(
     internal const string KeyFileName = "key.bin";
     internal const string SegmentPattern = "segment%05d.ts";
 
-    private const string KeyInfoFileName = "key.info";
-    private const int KeyLengthBytes = 16;
+    private const string _keyInfoFileName = "key.info";
+    private const int _keyLengthBytes = 16;
 
     /// <summary>Mã hóa mọi Video đang xử lý và trả số Video đã lấy (0 nghĩa là hết việc).</summary>
     public async Task<int> ProcessPendingAsync(CancellationToken cancellationToken)
@@ -97,8 +97,8 @@ public sealed partial class VideoEncodingProcessor(
 
         Directory.CreateDirectory(outputDirectory);
         var keyPath = Path.Combine(outputDirectory, KeyFileName);
-        var keyInfoPath = Path.Combine(outputDirectory, KeyInfoFileName);
-        await File.WriteAllBytesAsync(keyPath, RandomNumberGenerator.GetBytes(KeyLengthBytes), cancellationToken);
+        var keyInfoPath = Path.Combine(outputDirectory, _keyInfoFileName);
+        await File.WriteAllBytesAsync(keyPath, RandomNumberGenerator.GetBytes(_keyLengthBytes), cancellationToken);
         // Dòng 1: URI khóa ghi vào playlist (T56 thay bằng URL API phát); dòng 2: đường dẫn file khóa để ffmpeg đọc.
         await File.WriteAllTextAsync(keyInfoPath, $"{KeyFileName}\n{keyPath}\n", cancellationToken);
 

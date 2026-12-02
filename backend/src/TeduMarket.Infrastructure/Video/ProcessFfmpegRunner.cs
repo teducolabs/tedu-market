@@ -7,7 +7,7 @@ namespace TeduMarket.Infrastructure.Video;
 /// <summary>Chạy ffmpeg thật: truyền từng tham số qua <see cref="ProcessStartInfo.ArgumentList"/>, quá hạn thì giết cả cây tiến trình.</summary>
 public sealed class ProcessFfmpegRunner(IOptions<VideoEncodingOptions> options) : IFfmpegRunner
 {
-    private const int MaxErrorLength = 4000;
+    private const int _maxErrorLength = 4000;
 
     public async Task<FfmpegResult> RunAsync(IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
     {
@@ -62,9 +62,9 @@ public sealed class ProcessFfmpegRunner(IOptions<VideoEncodingOptions> options) 
         lock (buffer)
         {
             buffer.AppendLine(line);
-            if (buffer.Length > MaxErrorLength * 2)
+            if (buffer.Length > _maxErrorLength * 2)
             {
-                buffer.Remove(0, buffer.Length - MaxErrorLength);
+                buffer.Remove(0, buffer.Length - _maxErrorLength);
             }
         }
     }
@@ -73,7 +73,7 @@ public sealed class ProcessFfmpegRunner(IOptions<VideoEncodingOptions> options) 
     {
         lock (buffer)
         {
-            return buffer.Length > MaxErrorLength ? buffer.ToString(buffer.Length - MaxErrorLength, MaxErrorLength) : buffer.ToString();
+            return buffer.Length > _maxErrorLength ? buffer.ToString(buffer.Length - _maxErrorLength, _maxErrorLength) : buffer.ToString();
         }
     }
 }

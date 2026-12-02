@@ -3,6 +3,7 @@ using TeduMarket.Application.Common.Exceptions;
 using TeduMarket.Application.Enrollment;
 using TeduMarket.Application.Identity;
 using TeduMarket.Application.Instructor;
+using TeduMarket.Application.Order;
 using TeduMarket.Domain.Common;
 using TeduMarket.Domain.Course;
 
@@ -13,6 +14,7 @@ public sealed class DeleteCourseCommandHandler(
     IInstructorProfileReader instructorProfileReader,
     ICourseRepository courseRepository,
     IEnrollmentReader enrollmentReader,
+    IOrderReader orderReader,
     IUnitOfWork unitOfWork)
     : ICommandHandler<DeleteCourseCommand>
 {
@@ -25,6 +27,11 @@ public sealed class DeleteCourseCommandHandler(
         if (await enrollmentReader.HasAnyForCourseAsync(course.CourseId, cancellationToken))
         {
             throw new DomainException("COURSE_HAS_ENROLLMENT", "Khóa học đã có Học viên mua, không thể xóa");
+        }
+
+        if (await orderReader.HasAnyForCourseAsync(course.CourseId, cancellationToken))
+        {
+            throw new DomainException("COURSE_HAS_ORDER", "Khóa học đã có trong Đơn, không thể xóa");
         }
 
         courseRepository.Remove(course);

@@ -810,6 +810,98 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("instructor_profiles", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Order.Order", b =>
+                {
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("coupon_code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("discount_amount");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("expires_at");
+
+                    b.Property<decimal>("FinalPrice")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("final_price");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<decimal>("ListTotal")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("list_total");
+
+                    b.Property<string>("OrderCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("order_code");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("OrderId");
+
+                    b.HasIndex("OrderCode")
+                        .IsUnique()
+                        .HasDatabaseName("ux_orders_order_code");
+
+                    b.HasIndex("StudentId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_orders_student_id_idempotency_key");
+
+                    b.ToTable("orders", (string)null);
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Order.OrderItem", b =>
+                {
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<decimal>("FinalPrice")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("final_price");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("price");
+
+                    b.HasKey("OrderId", "CourseId");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_order_items_course_id");
+
+                    b.ToTable("order_items", (string)null);
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("OutboxMessageId")
@@ -1257,6 +1349,33 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_instructor_profiles_users_user_id");
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Order.Order", b =>
+                {
+                    b.HasOne("TeduMarket.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_orders_users_student_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Order.OrderItem", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Course.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_items_courses_course_id");
+
+                    b.HasOne("TeduMarket.Domain.Order.Order", null)
+                        .WithMany("Items")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_items_orders_order_id");
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Video.Video", b =>
                 {
                     b.HasOne("TeduMarket.Domain.Course.Lesson", null)
@@ -1287,6 +1406,11 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("TeduMarket.Domain.Coupon.Coupon", b =>
                 {
                     b.Navigation("Courses");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Order.Order", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

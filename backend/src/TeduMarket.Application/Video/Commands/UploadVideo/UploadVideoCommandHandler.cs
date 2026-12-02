@@ -20,7 +20,7 @@ public sealed class UploadVideoCommandHandler(
     TimeProvider timeProvider)
     : ICommandHandler<UploadVideoCommand, VideoDto>
 {
-    private const int CopyBufferSize = 81920;
+    private const int _copyBufferSize = 81920;
 
     public async ValueTask<VideoDto> Handle(UploadVideoCommand command, CancellationToken cancellationToken)
     {
@@ -75,7 +75,7 @@ public sealed class UploadVideoCommandHandler(
         await using var target = videoStorage.OpenSourceWrite(sourceFileName);
         await target.WriteAsync(header, cancellationToken);
         long total = header.Length;
-        var buffer = new byte[CopyBufferSize];
+        var buffer = new byte[_copyBufferSize];
         int read;
         while ((read = await content.ReadAsync(buffer, cancellationToken)) > 0)
         {

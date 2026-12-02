@@ -11,7 +11,7 @@ namespace TeduMarket.Api.Video;
 public static class VideoEndpoints
 {
     /// <summary>Dư cho phần đầu request; thân request là chính file nên bằng đúng giới hạn file, phần vượt do Handler từ chối.</summary>
-    private const long RequestBodyLimitBytes = VideoRules.MaxSizeBytes + (1024 * 1024);
+    private const long _requestBodyLimitBytes = VideoRules.MaxSizeBytes + (1024 * 1024);
 
     public static IEndpointRouteBuilder MapVideoEndpoints(this IEndpointRouteBuilder api)
     {
@@ -23,7 +23,7 @@ public static class VideoEndpoints
                 var limit = httpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
                 if (limit is { IsReadOnly: false })
                 {
-                    limit.MaxRequestBodySize = RequestBodyLimitBytes;
+                    limit.MaxRequestBodySize = _requestBodyLimitBytes;
                 }
 
                 var video = await mediator.Send(

@@ -70,6 +70,14 @@ public sealed class Cart
         return true;
     }
 
+    /// <summary>Làm trống giỏ và bỏ Coupon sau khi Checkout đã chuyển giỏ thành Đơn (FR-08).</summary>
+    public void Clear(DateTimeOffset now)
+    {
+        _items.Clear();
+        CouponCode = null;
+        UpdatedAt = now;
+    }
+
     public void ApplyCoupon(string couponCode, DateTimeOffset now)
     {
         CouponCode = Coupon.Coupon.ToNormalizedCode(couponCode);

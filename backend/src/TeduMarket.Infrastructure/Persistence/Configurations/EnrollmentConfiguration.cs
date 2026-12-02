@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using CourseAggregate = TeduMarket.Domain.Course.Course;
 using TeduMarket.Infrastructure.Identity;
+using CourseAggregate = TeduMarket.Domain.Course.Course;
 using EnrollmentAggregate = TeduMarket.Domain.Enrollment.Enrollment;
 
 namespace TeduMarket.Infrastructure.Persistence.Configurations;

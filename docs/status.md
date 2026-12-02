@@ -99,7 +99,7 @@ _Phát video nằm ở Phase 7 vì cần Enrollment._
 
 _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
-- [ ] T45 Checkout idempotent → Đơn Mới (hạn 15 phút), chặn khóa đã mua, rate limit — epic: Order; phụ thuộc: T06, T43
+- [~] T45 Checkout idempotent → Đơn Mới (hạn 15 phút), chặn khóa đã mua, rate limit — epic: Order; phụ thuộc: T06, T43
 - [ ] T46 Mã QR VietQR, Nội dung chuyển khoản duy nhất, truy vấn trạng thái Đơn — epic: Payment; phụ thuộc: T45
 - [ ] T47 Hook thanh toán: X-API-Token, Đã thanh toán đúng 1 lần, ghi Payment và Outbox cùng transaction — epic: Payment; phụ thuộc: T17, T46
 - [ ] T48 Job Hết hạn sau 15 phút và tự Đã hủy sau 1 giờ — epic: Order; phụ thuộc: T17, T45
@@ -558,8 +558,10 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Order · **FR/NFR:** FR-08, FR-09, FR-30, NFR-10 · **Phụ thuộc:** T06, T43
 - **Mô tả:** Checkout chuyển Giỏ hàng thành Đơn trạng thái Mới với `OrderItem` giữ Giá cuối; cùng idempotency key chỉ tạo 1 Đơn; từ chối khóa đã mua hoặc đang trong Đơn Mới/Đang chờ còn hiệu lực; nhóm checkout giới hạn 10 request/phút.
 - **Acceptance criteria:**
-  - Checkout hai lần cùng idempotency key chỉ tạo đúng 1 Đơn
-  - Request thứ 11 trong 1 phút trả 429
+  - [x] Checkout hai lần cùng idempotency key chỉ tạo đúng 1 Đơn — integration `CheckoutTests.Checkout_SameIdempotencyKeyTwice_CreatesSingleOrderAsync` (cùng `orderId`, 1 dòng `orders`), `Checkout_SameIdempotencyKeyInParallel_CreatesSingleOrderAndReplayReturnsItAsync` (5 request song song → 1 Đơn, request thua 409), `Checkout_SameIdempotencyKeyFromAnotherStudent_CreatesSeparateOrderAsync`; unit `CheckoutHandlerTests.Handle_SameIdempotencyKeyTwice_CreatesSingleOrderAsync`
+  - [x] Request thứ 11 trong 1 phút trả 429 — integration `CheckoutTests.Checkout_EleventhRequestWithinMinute_ReturnsTooManyRequestsAsync` (10 request đầu không bị chặn, thứ 11 → 429 `RATE_LIMITED`); nhóm `Checkout` có từ T06
+  - Thêm theo mô tả thẻ: Đơn `New` hạn 15 phút, `OrderItem` giữ Giá và Giá cuối từng khóa sau Coupon (integration `Checkout_CartWithCoupon_...`; unit `CheckoutHandlerTests`, domain `OrderTests`); chặn khóa đã mua (`COURSE_ALREADY_OWNED`) và khóa trong Đơn `New` còn hạn/`OnHold` (`COURSE_IN_ACTIVE_ORDER`; Đơn quá hạn không chặn — unit `Handle_CourseInExpiredOrder_CreatesOrderAsync`); giỏ trống, Coupon hết hạn → 400 và giỏ giữ nguyên; thiếu `Idempotency-Key` → 400 theo trường `idempotencyKey`; 401 Khách, 403 Admin. Giỏ được làm trống cùng transaction.
+  - Không có e2e: chưa có màn hình Checkout (T53 làm). Migration `CreateOrders`; `openapi.json` sinh từ host test tạm (đã xóa). Log [Proposed](decision-logs/2026-12-02-checkout-idempotency-khoa-trung-va-xoa-gio.md). Cùng thẻ: Checkout song song khác khóa chỉ tạo 1 Đơn (`Checkout_DifferentKeysInParallelOnSameCart_...`); khóa không còn Đã đăng → `COURSE_NOT_AVAILABLE`; `DeleteCourse` khóa đã có Đơn → `COURSE_HAS_ORDER` (`DeleteCourse_CourseHasOrder_...`); sửa lỗi format có sẵn (đổi tên 5 hằng private Video theo `_camelCase`, thứ tự `using`).
 
 ### T46 Mã QR VietQR, Nội dung chuyển khoản duy nhất, truy vấn trạng thái Đơn
 

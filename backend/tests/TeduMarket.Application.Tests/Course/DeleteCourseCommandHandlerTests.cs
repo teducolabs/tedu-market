@@ -3,6 +3,7 @@ using TeduMarket.Application.Common.Exceptions;
 using TeduMarket.Application.Course.Commands.DeleteCourse;
 using TeduMarket.Application.Enrollment;
 using TeduMarket.Application.Instructor;
+using TeduMarket.Application.Order;
 using TeduMarket.Application.Tests.Enrollment;
 using TeduMarket.Domain.Common;
 using TeduMarket.Domain.Identity;
@@ -20,8 +21,8 @@ public sealed class DeleteCourseCommandHandlerTests
     public DeleteCourseCommandHandlerTests() =>
         _course = CourseAggregate.Create(_ownerProfile.InstructorProfileId, Guid.NewGuid(), "Xóa tôi", "xoa-toi", null, 1m, new FakeTimeProvider().GetUtcNow());
 
-    private DeleteCourseCommandHandler CreateHandler(string role, FakeCourseRepository courses, InstructorProfileDto? byUserId = null, IEnrollmentReader? enrollments = null) =>
-        new(new FakeCategoryCurrentUser(role), new FakeCourseProfileReader(null, byUserId), courses, enrollments ?? new FakeEnrollmentReader(), _unitOfWork);
+    private DeleteCourseCommandHandler CreateHandler(string role, FakeCourseRepository courses, InstructorProfileDto? byUserId = null, IEnrollmentReader? enrollments = null, IOrderReader? orders = null) =>
+        new(new FakeCategoryCurrentUser(role), new FakeCourseProfileReader(null, byUserId), courses, enrollments ?? new FakeEnrollmentReader(), orders ?? new FakeOrderReader(), _unitOfWork);
 
     [Fact]
     public async Task Handle_OwnerInstructor_RemovesCourseAndSavesOnceAsync()
@@ -115,4 +116,27 @@ public sealed class DeleteCourseCommandHandlerTests
         Assert.Empty(courses.Removed);
         Assert.Equal(0, _unitOfWork.SaveCount);
     }
+
+    [Fact]
+    public async Task Handle_CourseHasOrder_ThrowsDomainExceptionAndKeepsCourseAsync()
+    {
+        // Arrange
+        var courses = new FakeCourseRepository(_course);
+        var handler = CreateHandler(RoleNames.Admin, courses, orders: new FakeOrderReader(_course.CourseId));
+
+        // Act
+        async Task Act() => await handler.Handle(new DeleteCourseCommand(_course.CourseId), CancellationToken.None);
+
+        // Assert
+        var exception = await Assert.ThrowsAsync<DomainException>(Act);
+        Assert.Equal("COURSE_HAS_ORDER", exception.ErrorCode);
+        Assert.Empty(courses.Removed);
+        Assert.Equal(0, _unitOfWork.SaveCount);
+    }
+}
+
+internal sealed class FakeOrderReader(params Guid[] coursesWithOrder) : IOrderReader
+{
+    public Task<bool> HasAnyForCourseAsync(Guid courseId, CancellationToken cancellationToken) =>
+        Task.FromResult(coursesWithOrder.Contains(courseId));
 }

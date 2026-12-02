@@ -100,6 +100,28 @@ public sealed partial class Coupon
         return new CouponPricing(listTotal, discountAmount, listTotal - discountAmount);
     }
 
+    /// <summary>
+    /// Giá cuối của từng khóa khi áp Coupon, cùng quy tắc làm tròn với <see cref="CalculatePricing"/>:
+    /// tổng Giá cuối các dòng bằng Giá cuối của giỏ (FR-07, FR-08).
+    /// </summary>
+    /// <exception cref="Common.DomainException">Theo <see cref="FindIssue"/>: <c>COUPON_EXPIRED</c> hoặc <c>COUPON_NOT_APPLICABLE</c>.</exception>
+    public IReadOnlyList<CouponLinePrice> CalculateLinePrices(IReadOnlyCollection<CouponPriceLine> lines, DateTimeOffset now)
+    {
+        var issue = FindIssue(lines, now);
+        if (issue is not null)
+        {
+            throw new Common.DomainException(issue.ErrorCode, issue.Message);
+        }
+
+        return
+        [
+            .. lines.Select(line => new CouponLinePrice(
+                line.CourseId,
+                line.Price,
+                AppliesTo(line.CourseId) ? line.Price - Math.Floor(line.Price * DiscountPercent / 100m) : line.Price)),
+        ];
+    }
+
     private void Apply(string? code, int discountPercent, DateTimeOffset expiresAt, bool appliesToAllCourses, IEnumerable<Guid>? courseIds)
     {
         var normalizedCode = NormalizeCode(code);
