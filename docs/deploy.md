@@ -71,7 +71,7 @@ Container `admin` không có biến môi trường lúc chạy: SPA suy ra URL A
 
 API tin header `X-Forwarded-For` và `X-Forwarded-Proto` từ mọi nguồn (OpenIddict cần scheme https). Vì vậy Nginx phải gửi hai header này (`proxy_set_header X-Forwarded-Proto $scheme;`, `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`) và cổng của container `api` không được publish ra ngoài, chỉ Nginx trong mạng compose gọi tới.
 
-Tài khoản nhận QR nằm trong `appsettings.json`, không phải secret.
+Tài khoản nhận QR nằm trong mục `Payment` của `appsettings.json` (`Payment__BankBin`, `Payment__AccountNumber`, `Payment__AccountName`), không phải secret; để trống thì endpoint Thanh toán trả 500, nên staging/production phải điền.
 
 ## 4. Build & CI/CD
 

@@ -99,8 +99,8 @@ _Phát video nằm ở Phase 7 vì cần Enrollment._
 
 _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
-- [~] T45 Checkout idempotent → Đơn Mới (hạn 15 phút), chặn khóa đã mua, rate limit — epic: Order; phụ thuộc: T06, T43
-- [ ] T46 Mã QR VietQR, Nội dung chuyển khoản duy nhất, truy vấn trạng thái Đơn — epic: Payment; phụ thuộc: T45
+- [x] T45 Checkout idempotent → Đơn Mới (hạn 15 phút), chặn khóa đã mua, rate limit — epic: Order; phụ thuộc: T06, T43
+- [x] T46 Mã QR VietQR, Nội dung chuyển khoản duy nhất, truy vấn trạng thái Đơn — epic: Payment; phụ thuộc: T45
 - [ ] T47 Hook thanh toán: X-API-Token, Đã thanh toán đúng 1 lần, ghi Payment và Outbox cùng transaction — epic: Payment; phụ thuộc: T17, T46
 - [ ] T48 Job Hết hạn sau 15 phút và tự Đã hủy sau 1 giờ — epic: Order; phụ thuộc: T17, T45
 - [ ] T49 Hook: tiền thừa/thiếu và Đơn Hết hạn/Đã hủy → Chênh lệch tiền, Đang chờ — epic: Payment; phụ thuộc: T47, T48
@@ -568,8 +568,10 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Payment · **FR/NFR:** FR-10, FR-11 · **Phụ thuộc:** T45
 - **Mô tả:** Sinh Mã QR theo VietQR từ tài khoản trong `appsettings.json` kèm số tiền và Nội dung chuyển khoản duy nhất; endpoint trả trạng thái hiện tại của Đơn.
 - **Acceptance criteria:**
-  - Mã QR chứa đúng số tiền và Nội dung chuyển khoản của Đơn
-  - Hai Đơn không bao giờ trùng Nội dung chuyển khoản
+  - [x] Mã QR chứa đúng số tiền và Nội dung chuyển khoản của Đơn — integration `OrderPaymentTests.GetPayment_NewOrder_ReturnsQrWithOrderAmountAndTransferContentAsync` (tag 54 số tiền, 62/08 nội dung, tài khoản cấu hình); unit `VietQrPayloadTests.Build_*` (cấu trúc, CRC16 chuẩn), `OrderPaymentQueryHandlerTests.HandlePayment_NewOrder_*`
+  - [x] Hai Đơn không bao giờ trùng Nội dung chuyển khoản — Nội dung chuyển khoản = Mã đơn, duy nhất nhờ `ux_orders_order_code`; integration `GetPayment_TwoOrders_ReturnsDistinctTransferContentAsync`
+  - Thêm theo mô tả thẻ: `GET /api/v1/orders/{orderId}` trả trạng thái Đơn (FR-11) và `GET /api/v1/orders/{orderId}/payment` trả Mã QR; Đơn không `New` hoặc quá hạn → 400 `ORDER_NOT_PAYABLE`; Đơn người khác/không có → 404; 401 Khách, 403 Admin; nhóm rate limit `Checkout` áp cho endpoint `/payment` (integration `GetPayment_TenthRequestAfterCheckoutWithinMinute_...`).
+  - Không có e2e: chưa có màn hình Thanh toán (T53). Không có migration. `openapi.json` sinh từ host test tạm (đã xóa). Log [Proposed](decision-logs/2026-12-02-ma-qr-vietqr-dung-tai-cho-noi-dung-chuyen-khoan-la-ma-don.md). Cấu hình `Payment:BankBin/AccountNumber/AccountName` (giá trị mẫu ở `appsettings.Development.json`; production phải điền).
 
 ### T47 Hook thanh toán: X-API-Token, Đã thanh toán đúng 1 lần, ghi Payment và Outbox cùng transaction
 

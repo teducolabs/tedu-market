@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using TeduMarket.Api.Common;
 using TeduMarket.Application.Order;
 using TeduMarket.Application.Order.Commands.Checkout;
+using TeduMarket.Application.Order.Queries.GetOrder;
+using TeduMarket.Application.Payment;
+using TeduMarket.Application.Payment.Queries.GetOrderPayment;
 
 namespace TeduMarket.Api.Order;
 
@@ -19,6 +22,16 @@ public static class OrderEndpoints
                 Results.Ok(await mediator.Send(new CheckoutCommand(idempotencyKey), cancellationToken)))
             .RequireRateLimiting(ApiPolicies.CheckoutRateLimitPolicy)
             .Produces<OrderDto>();
+
+        // Trạng thái Đơn cho màn hình Thanh toán hỏi định kỳ (FR-11): không chịu rate limit Checkout vì phải gọi lặp.
+        group.MapGet("/{orderId:guid}", async (Guid orderId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new GetOrderQuery(orderId), cancellationToken)))
+            .Produces<OrderDto>();
+
+        group.MapGet("/{orderId:guid}/payment", async (Guid orderId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new GetOrderPaymentQuery(orderId), cancellationToken)))
+            .RequireRateLimiting(ApiPolicies.CheckoutRateLimitPolicy)
+            .Produces<OrderPaymentDto>();
 
         return api;
     }

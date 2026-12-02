@@ -400,6 +400,48 @@
         }
       }
     },
+    "/api/v1/orders/{orderId}": {
+      "get": {
+        "tags": ["Order"],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OrderDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{orderId}/payment": {
+      "get": {
+        "tags": ["Order"],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OrderPaymentDto" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses": {
       "get": {
         "tags": ["Courses"],
@@ -1524,6 +1566,36 @@
           }
         },
         "description": "Một khóa trong Đơn kèm Giá niêm yết và Giá cuối lúc Checkout."
+      },
+      "OrderPaymentDto": {
+        "required": [
+          "orderId",
+          "orderCode",
+          "amount",
+          "transferContent",
+          "qrPayload",
+          "bankBin",
+          "accountNumber",
+          "accountName",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": { "type": "string", "format": "uuid" },
+          "orderCode": { "type": "string" },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "transferContent": { "type": "string" },
+          "qrPayload": { "type": "string" },
+          "bankBin": { "type": "string" },
+          "accountNumber": { "type": "string" },
+          "accountName": { "type": "string" },
+          "expiresAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Thông tin Thanh toán của một Đơn Mới còn hạn: QrPayload là chuỗi để web vẽ Mã QR."
       },
       "PagedResultOfManagedCourseSummaryDto": {
         "required": ["items", "pageNumber", "pageSize", "totalCount"],
