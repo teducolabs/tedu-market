@@ -13,6 +13,10 @@ internal sealed class OrderRepository(AppDbContext dbContext) : IOrderRepository
         dbContext.Set<OrderAggregate>().Include(order => order.Items)
             .SingleOrDefaultAsync(order => order.StudentId == studentId && order.IdempotencyKey == idempotencyKey, cancellationToken);
 
+    public Task<OrderAggregate?> FindByIdAsync(Guid orderId, CancellationToken cancellationToken) =>
+        dbContext.Set<OrderAggregate>().AsNoTracking().Include(order => order.Items)
+            .SingleOrDefaultAsync(order => order.OrderId == orderId, cancellationToken);
+
     public Task<OrderAggregate?> FindByOrderCodeAsync(string orderCode, CancellationToken cancellationToken) =>
         dbContext.Set<OrderAggregate>().AsNoTracking().Include(order => order.Items)
             .SingleOrDefaultAsync(order => order.OrderCode == orderCode, cancellationToken);

@@ -87,6 +87,7 @@ api.MapCategoryEndpoints();
 api.MapCartEndpoints();
 api.MapCouponEndpoints();
 api.MapOrderEndpoints();
+api.MapOrderResolutionEndpoints();
 api.MapPaymentHookEndpoints();
 api.MapCourseEndpoints();
 api.MapVideoEndpoints();

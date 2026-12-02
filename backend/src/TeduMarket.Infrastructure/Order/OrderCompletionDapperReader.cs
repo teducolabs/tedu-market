@@ -7,7 +7,7 @@ namespace TeduMarket.Infrastructure.Order;
 internal sealed class OrderCompletionDapperReader(NpgsqlDataSource dataSource) : IOrderCompletionReader
 {
     private const string _orderSql = """
-        SELECT o.order_code AS OrderCode, u.email AS StudentEmail, o.final_price AS FinalPrice
+        SELECT o.order_code AS OrderCode, u.email AS StudentEmail, o.final_price AS FinalPrice, o.status AS Status
         FROM orders o
         JOIN users u ON u.id = o.student_id
         WHERE o.order_id = @OrderId
@@ -35,8 +35,8 @@ internal sealed class OrderCompletionDapperReader(NpgsqlDataSource dataSource) :
 
         var titles = (await connection.QueryAsync<string>(
             new CommandDefinition(_titlesSql, new { OrderId = orderId }, cancellationToken: cancellationToken))).AsList();
-        return new OrderCompletionDto(row.OrderCode, row.StudentEmail, titles, row.FinalPrice);
+        return new OrderCompletionDto(row.OrderCode, row.StudentEmail, titles, row.FinalPrice, row.Status);
     }
 
-    private sealed record OrderRow(string OrderCode, string? StudentEmail, decimal FinalPrice);
+    private sealed record OrderRow(string OrderCode, string? StudentEmail, decimal FinalPrice, string Status);
 }

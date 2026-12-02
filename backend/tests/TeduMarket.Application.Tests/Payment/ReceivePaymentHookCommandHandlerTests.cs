@@ -355,6 +355,9 @@ public sealed class ReceivePaymentHookCommandHandlerTests
         public Task<OrderAggregate?> FindByIdempotencyKeyAsync(Guid studentId, string idempotencyKey, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<OrderAggregate?> FindByIdAsync(Guid orderId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<OrderAggregate?> FindByOrderCodeAsync(string orderCode, CancellationToken cancellationToken)
         {
             if (++_reads == 2)

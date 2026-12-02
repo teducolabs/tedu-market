@@ -101,6 +101,7 @@ public static class DependencyInjection
         services.AddScoped<IPaymentHookAuthenticator, ConfiguredPaymentHookAuthenticator>();
         services.AddScoped<IOrderPaidRecorder, OrderPaidRecorder>();
         services.AddScoped<IOrderOnHoldRecorder, OrderOnHoldRecorder>();
+        services.AddScoped<IOrderResolutionRecorder, OrderResolutionRecorder>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<IEnrollmentReader, EnrollmentDapperReader>();
         services.AddScoped<IOutboxMessageHandler, GrantEnrollmentsOutboxHandler>();

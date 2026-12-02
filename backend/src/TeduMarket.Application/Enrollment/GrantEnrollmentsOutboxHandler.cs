@@ -5,6 +5,7 @@ using TeduMarket.Application.Notification;
 using TeduMarket.Application.Order;
 using TeduMarket.Domain.Common;
 using TeduMarket.Domain.Enrollment;
+using TeduMarket.Domain.Order;
 using TeduMarket.Domain.Outbox;
 
 namespace TeduMarket.Application.Enrollment;
@@ -33,10 +34,15 @@ public sealed class GrantEnrollmentsOutboxHandler(
         var payload = JsonSerializer.Deserialize<OrderPaidPayload>(message.Payload)
             ?? throw new InvalidOperationException($"Nội dung message {message.OutboxMessageId} không hợp lệ");
 
-        await GrantAsync(payload, cancellationToken);
-
         var order = await orderReader.FindAsync(payload.OrderId, cancellationToken)
             ?? throw new InvalidOperationException($"Không có dữ liệu email cho Đơn {payload.OrderId}");
+        if (order.Status != nameof(OrderStatus.Paid))
+        {
+            // Admin đã chuyển Đơn khỏi Đã thanh toán (T51) trước khi job chạy: không tạo Enrollment, không gửi email.
+            return;
+        }
+
+        await GrantAsync(payload, cancellationToken);
         await emailSender.SendAsync(BuildEmail(order, links.MyCoursesUrl), message.OutboxMessageId.ToString(), cancellationToken);
     }
 

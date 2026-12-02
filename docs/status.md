@@ -104,8 +104,8 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 - [x] T47 Hook thanh toán: X-API-Token, Đã thanh toán đúng 1 lần, ghi Payment và Outbox cùng transaction — epic: Payment; phụ thuộc: T17, T46
 - [x] T48 Job Hết hạn sau 15 phút và tự Đã hủy sau 1 giờ — epic: Order; phụ thuộc: T17, T45
 - [x] T49 Hook: tiền thừa/thiếu và Đơn Hết hạn/Đã hủy → Chênh lệch tiền, Đang chờ — epic: Payment; phụ thuộc: T47, T48
-- [~] T50 Enrollment từ Outbox (idempotent), email hoàn thành đơn và integration test race — epic: Enrollment; phụ thuộc: T18, T41, T47, T49
-- [ ] T51 Xử lý đơn (OrderResolution): Admin chuyển sang Đã thanh toán/Đã hủy, thu hồi Enrollment — epic: Order; phụ thuộc: T47, T50
+- [x] T50 Enrollment từ Outbox (idempotent), email hoàn thành đơn và integration test race — epic: Enrollment; phụ thuộc: T18, T41, T47, T49
+- [~] T51 Xử lý đơn (OrderResolution): Admin chuyển sang Đã thanh toán/Đã hủy, thu hồi Enrollment — epic: Order; phụ thuộc: T47, T50
 - [ ] T52 Lịch sử đơn và danh sách Đơn cho Admin (backend) — epic: Order; phụ thuộc: T45
 - [ ] T53 Web học viên: Checkout và Thanh toán (Mã QR, đếm ngược, polling, các trạng thái) — epic: Payment; phụ thuộc: T19, T44, T46
 - [ ] T54 Web học viên: Khóa học của tôi và Lịch sử đơn — epic: Enrollment; phụ thuộc: T19, T41, T52
@@ -620,8 +620,9 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Order · **FR/NFR:** FR-14, FR-33 · **Phụ thuộc:** T47, T50
 - **Mô tả:** Admin chuyển Đơn ở bất kỳ trạng thái sang Đã thanh toán (tạo Enrollment) hoặc Đã hủy (thu hồi Enrollment nếu có); lưu người thực hiện.
 - **Acceptance criteria:**
-  - Chuyển Đang chờ sang Đã thanh toán tạo Enrollment
-  - Hủy Đơn đã có Enrollment thu hồi quyền học
+  - [x] Chuyển Đang chờ sang Đã thanh toán tạo Enrollment — integration `OrderResolutionTests.Resolve_OnHoldOrderToPaid_CreatesEnrollmentsAndRecordsAdminAsync` (cũng Hết hạn/Đã hủy → Đã thanh toán: `Resolve_ClosedOrderToPaid_*`; Outbox `order.paid` rồi T50 tạo Enrollment và gửi email); unit `ResolveOrderCommandHandlerTests`, domain `OrderResolutionTests`
+  - [x] Hủy Đơn đã có Enrollment thu hồi quyền học — integration `Resolve_PaidOrderWithEnrollmentToCancelled_RevokesEnrollmentsAsync` (Enrollment bị xóa, Khóa học của tôi trống), `Resolve_OrderToCancelledBeforeJobRuns_CreatesNoEnrollmentAsync`, `Resolve_CancelOrderWhoseCourseIsAlsoInAnotherPaidOrder_KeepsEnrollmentAsync`
+  - Thêm theo mô tả thẻ: lưu người thực hiện (`order_resolutions`: Admin, trạng thái trước/sau, thời điểm); `POST /api/v1/orders/{orderId}/resolution` chỉ Admin (403 Học viên, 401 Khách, 404 không có Đơn, 400 `ORDER_STATUS_UNCHANGED`/`ORDER_STATUS_CHANGED`); hai Admin đồng thời chỉ một thắng. Không có e2e: chưa có màn hình Admin (T52 trở đi). Migration `CreateOrderResolutions`; `openapi.json` sinh từ host test tạm. Log [Proposed](decision-logs/2026-12-02-xu-ly-don-ghi-order-resolution-va-thu-hoi-enrollment-trong-recorder.md).
 
 ### T52 Lịch sử đơn và danh sách Đơn cho Admin (backend)
 

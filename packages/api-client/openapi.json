@@ -442,6 +442,35 @@
         }
       }
     },
+    "/api/v1/orders/{orderId}/resolution": {
+      "post": {
+        "tags": ["Order"],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ResolveOrderRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrderResolutionDto" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/hook": {
       "post": {
         "tags": ["Payment"],
@@ -1638,6 +1667,26 @@
         },
         "description": "Thông tin Thanh toán của một Đơn Mới còn hạn: QrPayload là chuỗi để web vẽ Mã QR."
       },
+      "OrderResolutionDto": {
+        "required": [
+          "orderId",
+          "orderCode",
+          "previousStatus",
+          "status",
+          "resolvedByUserId",
+          "resolvedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": { "type": "string", "format": "uuid" },
+          "orderCode": { "type": "string" },
+          "previousStatus": { "type": "string" },
+          "status": { "type": "string" },
+          "resolvedByUserId": { "type": "string", "format": "uuid" },
+          "resolvedAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Kết quả Xử lý đơn."
+      },
       "PagedResultOfManagedCourseSummaryDto": {
         "required": ["items", "pageNumber", "pageSize", "totalCount"],
         "type": "object",
@@ -1883,6 +1932,12 @@
             "description": "Id mọi Bài học của khóa theo thứ tự mới, mỗi bài đúng một lần."
           }
         }
+      },
+      "ResolveOrderRequest": {
+        "required": ["status"],
+        "type": "object",
+        "properties": { "status": { "type": ["null", "string"] } },
+        "description": "Body Xử lý đơn: Status là `Paid` hoặc `Cancelled`."
       },
       "SaveCategoryRequest": {
         "required": ["name"],

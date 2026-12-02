@@ -905,6 +905,46 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("order_items", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Order.OrderResolution", b =>
+                {
+                    b.Property<Guid>("OrderResolutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_resolution_id");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("PreviousStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("previous_status");
+
+                    b.Property<DateTimeOffset>("ResolvedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid>("ResolvedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("OrderResolutionId");
+
+                    b.HasIndex("ResolvedByUserId");
+
+                    b.HasIndex("OrderId", "ResolvedAt")
+                        .HasDatabaseName("ix_order_resolutions_order_id_resolved_at");
+
+                    b.ToTable("order_resolutions", (string)null);
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("OutboxMessageId")
@@ -1456,6 +1496,23 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_order_items_orders_order_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Order.OrderResolution", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Order.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_resolutions_orders_order_id");
+
+                    b.HasOne("TeduMarket.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ResolvedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_resolutions_users_resolved_by_user_id");
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Payment.AmountDiscrepancy", b =>

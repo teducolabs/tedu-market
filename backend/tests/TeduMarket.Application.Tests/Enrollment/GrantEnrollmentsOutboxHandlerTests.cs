@@ -21,7 +21,7 @@ public sealed class GrantEnrollmentsOutboxHandlerTests
     private readonly FakeEmailSender _sender = new();
     private readonly FakeOrderCompletionReader _orders = new()
     {
-        Order = new OrderCompletionDto("ABCDE23456", "hoc.vien@example.test", ["Khóa A", "Khóa B"], 1_500_000),
+        Order = new OrderCompletionDto("ABCDE23456", "hoc.vien@example.test", ["Khóa A", "Khóa B"], 1_500_000, "Paid"),
     };
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class GrantEnrollmentsOutboxHandlerTests
     }
 
     [Fact]
-    public async Task Handle_OrderNotFoundForEmail_ThrowsAfterCreatingEnrollmentsAsync()
+    public async Task Handle_OrderNotFound_ThrowsWithoutCreatingEnrollmentsAsync()
     {
         // Arrange
         _orders.Order = null;
@@ -140,7 +140,24 @@ public sealed class GrantEnrollmentsOutboxHandlerTests
 
         // Assert
         await Assert.ThrowsAsync<InvalidOperationException>(act);
-        Assert.Single(_store.Enrollments);
+        Assert.Empty(_store.Enrollments);
+        Assert.Empty(_sender.Sent);
+    }
+
+    [Theory]
+    [InlineData("Cancelled")]
+    [InlineData("OnHold")]
+    public async Task Handle_OrderNoLongerPaid_CreatesNoEnrollmentAndSendsNoEmailAsync(string status)
+    {
+        // Arrange
+        _orders.Order = _orders.Order! with { Status = status };
+        var handler = CreateHandler();
+
+        // Act
+        await handler.HandleAsync(CreateMessage(_courseA, _courseB), CancellationToken.None);
+
+        // Assert
+        Assert.Empty(_store.Enrollments);
         Assert.Empty(_sender.Sent);
     }
 
