@@ -103,6 +103,7 @@ function toOrderDto(order) {
     status: order.status,
     items: order.courses.map((course) => ({
       courseId: course.courseId,
+      courseTitle: course.title,
       price: course.price,
       finalPrice: course.price,
     })),
@@ -150,6 +151,18 @@ function handleOrdersApi(request, response, url, token) {
     cart.courseIds = [];
     cart.couponCode = null;
     sendJson(response, toOrderDto(order));
+    return true;
+  }
+  if (url.pathname === '/api/v1/orders' && request.method === 'GET') {
+    const mine = [...orders.values()].filter((order) => order.token === token).reverse();
+    const pageNumber = Number(url.searchParams.get('pageNumber') ?? '1');
+    const pageSize = Number(url.searchParams.get('pageSize') ?? '20');
+    sendJson(response, {
+      items: mine.slice((pageNumber - 1) * pageSize, pageNumber * pageSize).map(toOrderDto),
+      pageNumber,
+      pageSize,
+      totalCount: mine.length,
+    });
     return true;
   }
   if (orderMatch === null) {
@@ -233,6 +246,9 @@ async function handleStudentApi(request, response, url) {
         courseId: course.courseId,
         title: course.title,
         slug: course.slug,
+        thumbnailUrl: null,
+        instructorDisplayName: 'Giảng viên E2E',
+        enrolledAt: new Date().toISOString(),
       })),
     );
     return true;

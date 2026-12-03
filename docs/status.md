@@ -108,7 +108,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 - [x] T51 Xử lý đơn (OrderResolution): Admin chuyển sang Đã thanh toán/Đã hủy, thu hồi Enrollment — epic: Order; phụ thuộc: T47, T50
 - [x] T52 Lịch sử đơn và danh sách Đơn cho Admin (backend) — epic: Order; phụ thuộc: T45
 - [x] T53 Web học viên: Checkout và Thanh toán (Mã QR, đếm ngược, polling, các trạng thái) — epic: Payment; phụ thuộc: T19, T44, T46
-- [ ] T54 Web học viên: Khóa học của tôi và Lịch sử đơn — epic: Enrollment; phụ thuộc: T19, T41, T52
+- [x] T54 Web học viên: Khóa học của tôi và Lịch sử đơn — epic: Enrollment; phụ thuộc: T19, T41, T52
 - [ ] T55 App quản trị: Đơn (danh sách, chi tiết, Xử lý đơn) — epic: Order; phụ thuộc: T20, T51, T52
 
 ### Phase 7 — Học và phát video
@@ -648,7 +648,9 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Mô tả:** Màn hình `/my-courses` và Lịch sử đơn (bảng từ `md` lên, thẻ dọc dưới `md`).
 - **Acceptance criteria:**
   - Chỉ thấy khóa/đơn của chính mình
-  - Chưa có khóa hiện "Bạn chưa có khóa học nào" kèm "Xem khóa học"
+  - [x] Chỉ thấy khóa/đơn của chính mình — unit `fetchMyCourses`, `fetchOrderHistory` (gọi API bằng token của Học viên, Khách → `null`); e2e `student-web-my-courses-orders.spec.ts` › `shows only the courses the student owns`, `...hides other students orders`
+  - [x] Chưa có khóa hiện "Bạn chưa có khóa học nào" kèm "Xem khóa học" — unit `MyCoursesView` (`shows the empty state with Xem khóa học...`); e2e `shows the empty state and leads to the course list...`
+  - Thêm theo mô tả thẻ: `/my-courses` (lưới thẻ khóa, nội dung từ `GET /my-courses`) và `/orders` (Lịch sử đơn: bảng từ `md`, thẻ dọc dưới `md`; cột Mã đơn, Khóa học, Giá cuối, Trạng thái, Ngày tạo; Đơn Mới có nút "Thanh toán" về `/checkout/{orderId}`; phân trang 20 đơn qua `?page=`; rỗng: "Bạn chưa có đơn nào" + "Xem khóa học"). Thẻ khóa tạm trỏ về Chi tiết khóa học vì Trang học thuộc T58. Test: unit `format-date-time`, `fetch-my-courses`, `fetch-order-history`, `my-courses-view`, `order-history-view`; e2e 5 test, `e2e/fake-catalog-api.mjs` thêm `GET /orders` phân trang và trường đầy đủ của `my-courses`. Không đổi backend/`openapi.json`/glossary. Log [Proposed](decision-logs/2026-12-03-the-khoa-hoc-cua-toi-tam-tro-ve-chi-tiet-khoa-hoc.md).
 
 ### T55 App quản trị: Đơn (danh sách, chi tiết, Xử lý đơn)
 

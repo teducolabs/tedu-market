@@ -27,7 +27,7 @@ Header: logo · ô tìm kiếm · Giỏ hàng (số khóa) · Khóa học của 
 ├─ Thanh toán (Mã QR theo Đơn) ................ FR-08–FR-11, FR-32   (cần đăng nhập)
 ├─ Khóa học của tôi  /my-courses ............... FR-15              (cần đăng nhập)
 │   └─ Trang học (Video + danh sách Bài học) ... FR-16, FR-34, FR-50
-└─ Lịch sử đơn ............................... FR-37              (cần đăng nhập)
+└─ Lịch sử đơn  /orders ...................... FR-37              (cần đăng nhập)
 ```
 
 Chưa đăng nhập mà vào trang cần đăng nhập → chuyển sang Đăng nhập bằng Google, xong quay lại đúng trang đó (FR-03). `/` hiển thị Danh sách khóa học.
