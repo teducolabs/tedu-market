@@ -581,6 +581,43 @@
         }
       }
     },
+    "/api/v1/courses/{courseId}/lessons/{lessonId}/playback-token": {
+      "post": {
+        "tags": ["Videos"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PlaybackDto" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/video-playback/{token}/{fileName}": {
+      "get": {
+        "tags": ["Videos"],
+        "parameters": [
+          { "name": "token", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "fileName", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
     "/api/v1/my-courses": {
       "get": {
         "tags": ["Enrollments"],
@@ -2031,6 +2068,21 @@
         "properties": { "orderStatus": { "type": "string" } },
         "description": "Body 200 của Hook: trạng thái Đơn sau khi xử lý."
       },
+      "PlaybackDto": {
+        "required": ["playlistUrl", "expiresAt"],
+        "type": "object",
+        "properties": {
+          "playlistUrl": {
+            "type": "string",
+            "description": "Đường dẫn playlist HLS kèm Token phát; player tải trực tiếp, không cần header Authorization."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Thời điểm Token phát hết hạn; sau đó phải xin Token phát mới.",
+            "format": "date-time"
+          }
+        }
+      },
       "PublishedCourseDetailDto": {
         "required": [
           "courseId",
@@ -2374,9 +2426,9 @@
     { "name": "Coupons" },
     { "name": "Order" },
     { "name": "Payment" },
+    { "name": "Videos" },
     { "name": "Enrollments" },
     { "name": "Courses" },
-    { "name": "Videos" },
     { "name": "Sample" }
   ]
 }

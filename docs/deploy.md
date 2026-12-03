@@ -26,7 +26,7 @@ Một VPS, Docker Compose, Nginx theo subdomain (khớp architecture.md mục 1,
 | StudentWeb | container `web` | Next.js standalone |
 | AdminApp | container `admin` (Nginx không đặc quyền, SPA fallback, cổng 8080) | SPA |
 | PostgreSQL 18, MinIO, Seq | container, volume riêng mỗi môi trường | Seq và MinIO console chỉ bind `127.0.0.1`, vào bằng SSH tunnel |
-| Thư mục Video | volume ngoài wwwroot, Nginx `internal` | chỉ phục vụ qua X-Accel-Redirect |
+| Thư mục Video | volume ngoài wwwroot, Nginx `internal` | chỉ phục vụ qua X-Accel-Redirect (T56): ví dụ `location /protected-video/ { internal; alias /srv/video-data/; }` với `/srv/video-data` là volume Video gắn vào Nginx (cùng nội dung `VideoStorage__RootPath` của `api`) và `VideoPlayback__AccelRedirectPrefix=/protected-video/`; Nginx phải giữ header CORS và `Cache-Control` API đã đặt (kiểm trên staging, bổ sung `add_header` nếu mất) |
 | Upload Video (`PUT /api/v1/courses/*/lessons/*/video`) | Nginx `client_max_body_size 1100m` và `proxy_request_buffering off` cho location này | thân request là file mp4 tới 1 GB; Kestrel đã nâng giới hạn riêng endpoint (T38) |
 | Image | GHCR, tag = commit SHA | không deploy tag `latest` |
 
@@ -41,7 +41,9 @@ Một VPS, Docker Compose, Nginx theo subdomain (khớp architecture.md mục 1,
 |---|---|
 | `ConnectionStrings__Default`, `POSTGRES_PASSWORD` | PostgreSQL |
 | `PaymentHook__ApiToken` | `X-API-Token` của hook (NFR-07) |
-| `VideoPlayback__SigningKey` | ký token phát video |
+| `VideoPlayback__SigningKey` | ký Token phát video (HMAC-SHA256, sinh bằng `openssl rand -hex 32`; đổi khóa thì mọi Token phát đang dùng mất hiệu lực; local đặt trong `.env.local`, không có giá trị mặc định) |
+| `VideoPlayback__AccelRedirectPrefix` | tiền tố vị trí nội bộ của Nginx cho X-Accel-Redirect (vd `/protected-video/`; không bí mật); để trống thì `api` tự stream file (dev) |
+| `VideoPlayback__TokenLifetime` | hạn Token phát, dạng `hh:mm:ss` (không bí mật; mặc định `04:00:00`) |
 | `VideoStorage__RootPath` | thư mục Video trên đĩa của container `api` (mặc định `video-data` tính từ thư mục chạy); production trỏ vào volume Video ngoài wwwroot. File mp4 gốc vừa upload nằm ở `sources/`, kết quả HLS AES-128 ở `hls/` (cùng volume, T39) |
 | `Minio__AccessKey`, `Minio__SecretKey` | thumbnail: ký presigned URL và kiểm tra ảnh đã tải lên |
 | `Minio__Endpoint` | URL MinIO mà API gọi tới (`/health/ready`, kiểm tra ảnh; không bí mật; mặc định `http://localhost:9000`) |
@@ -122,7 +124,7 @@ Chạy cho staging trước, xong mới tới production. `ENV` = `stg` | `prod`
 12. `curl -fsS https://api$SUF.<domain>/api/v1/courses?page=1` → 200, dưới 300 ms.
 13. `curl -fsSI https://www$SUF.<domain>/courses` → 200; `https://admin$SUF.<domain>` → 200; HTTP chuyển hướng sang HTTPS (NFR-09).
 14. Hook sai token: `curl -s -o /dev/null -w '%{http_code}' -X POST https://api$SUF.<domain>/api/v1/payments/hook -H 'X-API-Token: sai'` → 400 `INVALID_TOKEN`.
-15. Mở 1 Lesson xem thử, video phát trong ≤ 3 giây; request manifest không token → bị từ chối (NFR-20, NFR-21).
+15. Mở 1 Lesson xem thử, video phát trong ≤ 3 giây; request manifest không token → bị từ chối (NFR-20, NFR-21); `curl -s -o /dev/null -w '%{http_code}' https://api$SUF.<domain>/api/v1/video-playback/sai/playlist.m3u8` → 403, và đường dẫn nội bộ `https://api$SUF.<domain>/protected-video/hls/x/playlist.m3u8` → 404 (location `internal`).
 16. Fail bất kỳ bước 11–15: rollback ngay (mục 7), không "xem thêm".
 
 Ngắt ngắn khi `up -d` thay container là chấp nhận được (NFR-14); nên tránh deploy lúc nhiều đơn `New` đang chờ thanh toán (xem Seq trước).

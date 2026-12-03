@@ -113,7 +113,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
 ### Phase 7 — Học và phát video
 
-- [ ] T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect — epic: Learning; phụ thuộc: T30, T39, T41, T64
+- [~] T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect — epic: Learning; phụ thuộc: T30, T39, T41, T64
 - [ ] T57 Báo lỗi video: Học viên gửi, Admin nhận (backend và App quản trị) — epic: Learning; phụ thuộc: T20, T39, T41
 - [ ] T58 Web học viên: Trang học (player HLS, danh sách Bài học, trạng thái, Gửi báo lỗi) — epic: Learning; phụ thuộc: T54, T56, T57
 
@@ -668,6 +668,11 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Acceptance criteria:**
   - Chưa có Enrollment gọi thẳng API hoặc URL file video bị từ chối
   - Bài học xem thử phát được cho Khách; video bắt đầu ≤ 3 giây p95
+- **Trạng thái (Review):**
+  - [x] Chưa có Enrollment gọi thẳng API hoặc URL file video bị từ chối — integration `VideoPlaybackTests` (`Playback_GuestOnNonPreviewLesson_IsForbidden`, `Playback_StudentWithoutEnrollmentOnPaidLesson_IsForbiddenButPreviewIsAllowed`, `Playback_OwnerAndAdminOnPaidLesson_AreAllowedAndOtherInstructorIsNot`, `File_ForgedOrMissingToken_IsForbidden`, `File_TokenAfterLifetime_IsForbidden`, `File_NotInAllowListOrMissing_IsNotFound` gồm `key.info` và `..%2F`, `File_TokenOfOneLesson_CannotReadAnotherLessonDirectory`); unit `CreateLessonPlaybackQueryHandlerTests`, `GetPlaybackFileQueryHandlerTests`, `PlaybackFileRulesTests`, `HmacPlaybackTokenServiceTests`. Phía Nginx (`location internal` trả 404 cho URL trực tiếp) chưa kiểm chứng được vì chưa có Nginx (T64): kiểm ở smoke bước 15 trên staging
+  - [x] Bài học xem thử phát được cho Khách — integration `Playback_GuestOnPreviewLesson_ServesPlaylistKeyAndSegmentWithoutAuthorization` (token → playlist, `key.bin`, segment), `Playback_StudentWithEnrollment_PlaysPaidLesson`, `File_WithAccelRedirectPrefix_ReturnsInternalRedirectInsteadOfBody`
+  - [ ] Video bắt đầu ≤ 3 giây p95 — chưa đo được: máy dev không có ffmpeg, Nginx và video thật; thiết kế để mỗi request file chỉ tính HMAC (không truy vấn DB). Cần đo trên staging sau T64
+  - Thêm theo mô tả thẻ: Học viên có Enrollment vẫn phát khi khóa bị ẩn nhưng chỉ Bài học có trong `LastApprovedVersion` (unit `Handle_EnrolledStudentOnHiddenCourse_StillReturnsPlaylistUrl`, `..._LessonAddedAfterApproval_ThrowsNotFound`); Video chưa `Ready` → 400 `VIDEO_NOT_READY`. Endpoint mới `POST /api/v1/courses/{courseId}/lessons/{lessonId}/playback-token` và `GET /api/v1/video-playback/{token}/{fileName}`; `openapi.json` sinh từ host test tạm. Thuật ngữ mới `VideoPlayback`, `PlaybackToken` thêm vào glossary. Decision log `2026-12-03-token-phat-nam-trong-duong-dan-ky-hmac.md` (`Proposed`). Không có e2e: chưa có UI phát (T58) và e2e cần Nginx/ffmpeg thật; e2e "Khách xem PreviewLesson" thuộc T58. Không có migration.
 
 ### T57 Báo lỗi video: Học viên gửi, Admin nhận (backend và App quản trị)
 

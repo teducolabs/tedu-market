@@ -106,6 +106,8 @@ Nơi chốt DUY NHẤT 1 tên cho mỗi khái niệm nghiệp vụ, và là bả
 | Khóa học của tôi | `MyCourses` | Trang `/my-courses` liệt kê các khóa Học viên có Enrollment. | thư viện, khóa đã mua | Enrollment, Học viên |
 | Trạng thái xử lý video | `VideoProcessingStatus` | Trạng thái Video của bài học sau upload: đang xử lý (ffmpeg chạy nền), sẵn sàng, hoặc lỗi (hiện thông báo và nút gửi Báo lỗi video). | trạng thái encode, trạng thái upload | Video, Báo lỗi video |
 | Báo lỗi video | `VideoErrorReport` | Báo cáo Học viên gửi Admin khi video bài học lỗi xử lý ffmpeg. | bug report, feedback, khiếu nại | Video, Bài học, Admin |
+| Phát video | `VideoPlayback` | Việc API cho phép xem Video của Bài học sau khi kiểm tra quyền (Enrollment theo Bản đã duyệt gần nhất, Bài học xem thử, chủ khóa hoặc Admin); playlist, khóa và segment chỉ tải được qua Token phát. | stream, xem video, play | Token phát, Video, Enrollment |
+| Token phát | `PlaybackToken` | Chuỗi có chữ ký, hết hạn sau 4 giờ, API cấp cho một Bài học đã qua kiểm tra quyền và nằm trong đường dẫn tải playlist; không chứa dữ liệu người dùng, ai có token đều tải được đến khi hết hạn. | link video, stream key, URL video, token video | Phát video, Video |
 
 ## Thông báo
 

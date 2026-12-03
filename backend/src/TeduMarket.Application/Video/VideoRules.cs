@@ -17,5 +17,8 @@ public static class VideoRules
     public static bool HasMp4Signature(ReadOnlySpan<byte> header) =>
         header.Length >= HeaderLength && header.Slice(4, 4).SequenceEqual("ftyp"u8);
 
+    /// <summary>Tên thư mục HLS của một file gốc: tên file gốc bỏ đuôi, nên mỗi lần tải lại có thư mục riêng (T39).</summary>
+    public static string EncodedDirectoryName(string sourceFileName) => Path.GetFileNameWithoutExtension(sourceFileName);
+
     public static string NewSourceFileName() => $"{Guid.NewGuid():N}.mp4";
 }

@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Http.Features;
 using TeduMarket.Api.Common;
 using TeduMarket.Application.Video;
 using TeduMarket.Application.Video.Commands.UploadVideo;
+using TeduMarket.Application.Video.Queries.CreateLessonPlayback;
 using TeduMarket.Application.Video.Queries.GetLessonVideo;
+using TeduMarket.Application.Video.Queries.GetPlaybackFile;
 
 namespace TeduMarket.Api.Video;
 
@@ -38,6 +40,31 @@ public static class VideoEndpoints
                 Results.Ok(await mediator.Send(new GetLessonVideoQuery(courseId, lessonId), cancellationToken)))
             .Produces<VideoDto>()
             .RequireAuthorization(AuthorizationPolicies.InstructorOrAdmin);
+
+        // Khách xem Bài học xem thử nên endpoint cho phép ẩn danh; quyền thật kiểm tra trong Handler (NFR-08, NFR-21).
+        api.MapPost("/courses/{courseId:guid}/lessons/{lessonId:guid}/playback-token", async (Guid courseId, Guid lessonId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new CreateLessonPlaybackQuery(courseId, lessonId), cancellationToken)))
+            .Produces<PlaybackDto>()
+            .WithTags("Videos")
+            .AllowAnonymous();
+
+        // Playlist, segment và khóa đều đi qua đây; chỉ kiểm tra chữ ký Token phát rồi giao file cho Nginx (hoặc tự stream khi dev).
+        api.MapGet("/video-playback/{token}/{fileName}", async Task<IResult> (string token, string fileName, HttpContext httpContext, IMediator mediator, CancellationToken cancellationToken) =>
+            {
+                var file = await mediator.Send(new GetPlaybackFileQuery(token, fileName), cancellationToken);
+                httpContext.Response.Headers.CacheControl = file.IsKey ? "no-store" : "private, max-age=3600";
+                if (file.AccelRedirectPath is null)
+                {
+                    return Results.File(file.PhysicalPath, file.ContentType, enableRangeProcessing: true);
+                }
+
+                httpContext.Response.ContentType = file.ContentType;
+                httpContext.Response.Headers["X-Accel-Redirect"] = file.AccelRedirectPath;
+                return Results.Empty;
+            })
+            .Produces(StatusCodes.Status200OK)
+            .WithTags("Videos")
+            .AllowAnonymous();
 
         return api;
     }

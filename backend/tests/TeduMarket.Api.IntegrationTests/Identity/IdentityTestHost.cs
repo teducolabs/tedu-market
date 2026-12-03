@@ -48,7 +48,8 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
         Course.FakeMinioBackchannel? minio = null,
         string? videoRoot = null,
         TeduMarket.Infrastructure.Video.IFfmpegRunner? ffmpeg = null,
-        int maxParallelEncodings = 2)
+        int maxParallelEncodings = 2,
+        string? videoAccelRedirectPrefix = null)
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -73,8 +74,14 @@ internal sealed class IdentityTestHost : IAsyncDisposable, IDisposable
             }
 
             // Test tự gọi VideoEncodingProcessor từng lượt; vòng thăm dò nền không được tranh việc.
+            builder.UseSetting("VideoPlayback:SigningKey", "test-video-playback-signing-key");
             builder.UseSetting("VideoEncoding:Enabled", "false");
             builder.UseSetting("VideoEncoding:MaxParallelEncodings", maxParallelEncodings.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (videoAccelRedirectPrefix is not null)
+            {
+                builder.UseSetting("VideoPlayback:AccelRedirectPrefix", videoAccelRedirectPrefix);
+            }
+
             if (videoRoot is not null)
             {
                 builder.UseSetting("VideoStorage:RootPath", videoRoot);

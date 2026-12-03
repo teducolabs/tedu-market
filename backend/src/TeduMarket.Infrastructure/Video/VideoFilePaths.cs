@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using TeduMarket.Application.Video;
 
 namespace TeduMarket.Infrastructure.Video;
 
@@ -9,7 +10,11 @@ public sealed class VideoFilePaths(IOptions<VideoStorageOptions> options)
 
     /// <summary>Thư mục HLS của một file gốc: tên là tên file gốc bỏ đuôi, nên mỗi lần tải lại có thư mục riêng.</summary>
     public string EncodedDirectory(string sourceFileName) =>
-        Combine(options.Value.EncodedDirectory, Path.GetFileNameWithoutExtension(EnsurePlainName(sourceFileName)));
+        Combine(options.Value.EncodedDirectory, VideoRules.EncodedDirectoryName(EnsurePlainName(sourceFileName)));
+
+    /// <summary>File trong thư mục HLS có sẵn tên thư mục (từ Token phát) và tên file đã kiểm tra.</summary>
+    public string EncodedFile(string encodedDirectoryName, string fileName) =>
+        Path.GetFullPath(Path.Combine(options.Value.RootPath, options.Value.EncodedDirectory, EnsurePlainName(encodedDirectoryName), EnsurePlainName(fileName)));
 
     private string Combine(string directory, string name) =>
         Path.GetFullPath(Path.Combine(options.Value.RootPath, directory, EnsurePlainName(name)));

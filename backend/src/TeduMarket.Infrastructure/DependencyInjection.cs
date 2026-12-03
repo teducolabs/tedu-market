@@ -110,6 +110,9 @@ public static class DependencyInjection
         services.Configure<VideoStorageOptions>(configuration.GetSection(VideoStorageOptions.SectionName));
         services.Configure<VideoEncodingOptions>(configuration.GetSection(VideoEncodingOptions.SectionName));
         services.AddSingleton<VideoFilePaths>();
+        services.Configure<VideoPlaybackOptions>(configuration.GetSection(VideoPlaybackOptions.SectionName));
+        services.AddSingleton<IPlaybackTokenService, HmacPlaybackTokenService>();
+        services.AddSingleton<IPlaybackFileLocator, FilePlaybackFileLocator>();
         services.AddScoped<IVideoStorage, FileVideoStorage>();
         services.AddSingleton<IFfmpegRunner, ProcessFfmpegRunner>();
         services.AddSingleton<VideoEncodingProcessor>();

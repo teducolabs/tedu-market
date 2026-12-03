@@ -20,9 +20,40 @@ internal sealed class FakeVideoRepository(VideoAggregate? existing = null) : IVi
         Task.FromResult(_stored is not null && _stored.LessonId == lessonId ? _stored : null);
 }
 
-internal sealed class FakeVideoReader(VideoDto? video) : IVideoReader
+internal sealed class FakeVideoReader(VideoDto? video, VideoSourceDto? source = null) : IVideoReader
 {
     public Task<VideoDto?> FindByLessonAsync(Guid lessonId, CancellationToken cancellationToken) => Task.FromResult(video);
+
+    public Task<VideoSourceDto?> FindSourceByLessonAsync(Guid lessonId, CancellationToken cancellationToken) => Task.FromResult(source);
+}
+
+/// <summary>Cấp Token phát giả: giá trị là <c>token-</c> + tên thư mục HLS; chỉ chấp nhận đúng token đã cấp.</summary>
+internal sealed class FakePlaybackTokenService(DateTimeOffset expiresAt) : IPlaybackTokenService
+{
+    public const string ValidToken = "token-hop-le";
+
+    public const string DirectoryName = "thu-muc-hls";
+
+    public List<string> Issued { get; } = [];
+
+    public PlaybackToken Issue(string encodedDirectoryName)
+    {
+        Issued.Add(encodedDirectoryName);
+        return new PlaybackToken($"token-{encodedDirectoryName}", expiresAt);
+    }
+
+    public string? ReadEncodedDirectoryName(string token) => token == ValidToken ? DirectoryName : null;
+}
+
+internal sealed class FakePlaybackFileLocator(PlaybackFileLocation? location) : IPlaybackFileLocator
+{
+    public (string Directory, string File)? Requested { get; private set; }
+
+    public PlaybackFileLocation? Locate(string encodedDirectoryName, string fileName)
+    {
+        Requested = (encodedDirectoryName, fileName);
+        return location;
+    }
 }
 
 /// <summary>Kho lưu trữ trong bộ nhớ: ghi nhận file đã ghi và đã xóa.</summary>
