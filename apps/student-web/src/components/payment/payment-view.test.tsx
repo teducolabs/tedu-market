@@ -114,12 +114,30 @@ describe('PaymentView', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('shows the Vào học link to Khóa học của tôi once the Enrollment exists', async () => {
+  it('shows the Vào học link to the Trang học of the single course once the Enrollment exists', async () => {
     // Arrange
     vi.mocked(getOrderStatus).mockResolvedValue({ isSuccess: true, status: 'Paid' });
     vi.mocked(areCoursesEnrolled).mockResolvedValue(true);
     render(<PaymentView order={ORDER} payment={PAYMENT} />);
 
+    await tick(POLL_INTERVAL_MS);
+
+    // Act
+    await tick(POLL_INTERVAL_MS);
+
+    // Assert
+    expect(screen.getByRole('link', { name: 'Vào học' })).toHaveAttribute('href', '/learn/k1');
+  });
+
+  it('shows the Vào học link to Khóa học của tôi when the order has several courses', async () => {
+    // Arrange
+    vi.mocked(getOrderStatus).mockResolvedValue({ isSuccess: true, status: 'Paid' });
+    vi.mocked(areCoursesEnrolled).mockResolvedValue(true);
+    const items = [
+      { courseId: 'k1', price: 100000, finalPrice: 100000 },
+      { courseId: 'k2', price: 100000, finalPrice: 100000 },
+    ];
+    render(<PaymentView order={{ ...ORDER, items }} payment={PAYMENT} />);
     await tick(POLL_INTERVAL_MS);
 
     // Act

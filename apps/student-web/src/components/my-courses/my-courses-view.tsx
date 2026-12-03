@@ -1,13 +1,13 @@
 import type { MyCourseDto } from '@tedu-market/api-client';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getLearningPath } from '../../lib/learning/learning-lesson';
 import { MyCoursesEmpty } from './my-courses-empty';
 
 function MyCourseCard({ course }: { course: MyCourseDto }) {
   return (
     <li className="overflow-hidden rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-primary">
-      {/* Trang học chưa có (T58): tạm vào Chi tiết khóa học, nơi có nút Vào học. */}
-      <Link href={`/courses/${course.slug}`} className="flex h-full flex-col outline-none">
+      <Link href={getLearningPath(course.courseId)} className="flex h-full flex-col outline-none">
         {course.thumbnailUrl === null ? (
           <div aria-hidden className="aspect-video w-full bg-secondary-tint" />
         ) : (

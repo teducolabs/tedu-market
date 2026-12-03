@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { MY_COURSES_PATH, PurchaseAction } from './purchase-action';
+import { PurchaseAction } from './purchase-action';
 
 vi.mock('./add-to-cart-button', () => ({
   AddToCartButton: ({ isSignedIn }: { isSignedIn: boolean }) => (
@@ -16,7 +16,7 @@ describe('PurchaseAction', () => {
     render(<PurchaseAction state="Owned" courseId="k1" returnPath="/courses/react" />);
 
     // Assert
-    expect(screen.getByRole('link', { name: 'Vào học' })).toHaveAttribute('href', MY_COURSES_PATH);
+    expect(screen.getByRole('link', { name: 'Vào học' })).toHaveAttribute('href', '/learn/k1');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 

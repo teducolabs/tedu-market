@@ -20,8 +20,11 @@ internal sealed class FakeVideoRepository(VideoAggregate? existing = null) : IVi
         Task.FromResult(_stored is not null && _stored.LessonId == lessonId ? _stored : null);
 }
 
-internal sealed class FakeVideoReader(VideoDto? video, VideoSourceDto? source = null) : IVideoReader
+internal sealed class FakeVideoReader(VideoDto? video, VideoSourceDto? source = null, IReadOnlyDictionary<Guid, string>? statuses = null) : IVideoReader
 {
+    public Task<IReadOnlyDictionary<Guid, string>> ListStatusesByLessonsAsync(IReadOnlyCollection<Guid> lessonIds, CancellationToken cancellationToken) =>
+        Task.FromResult(statuses ?? new Dictionary<Guid, string>());
+
     public Task<VideoDto?> FindByLessonAsync(Guid lessonId, CancellationToken cancellationToken) => Task.FromResult(video);
 
     public Task<VideoSourceDto?> FindSourceByLessonAsync(Guid lessonId, CancellationToken cancellationToken) => Task.FromResult(source);

@@ -115,7 +115,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
 - [x] T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect — epic: Learning; phụ thuộc: T30, T39, T41, T64
 - [x] T57 Báo lỗi video: Học viên gửi, Admin nhận (backend và App quản trị) — epic: Learning; phụ thuộc: T20, T39, T41
-- [ ] T58 Web học viên: Trang học (player HLS, danh sách Bài học, trạng thái, Gửi báo lỗi) — epic: Learning; phụ thuộc: T54, T56, T57
+- [~] T58 Web học viên: Trang học (player HLS, danh sách Bài học, trạng thái, Gửi báo lỗi) — epic: Learning; phụ thuộc: T54, T56, T57
 
 ### Phase 8 — Doanh thu Instructor
 
@@ -695,8 +695,9 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Learning · **FR/NFR:** FR-16, FR-34, FR-35, FR-46, FR-50, NFR-20 · **Phụ thuộc:** T54, T56, T57
 - **Mô tả:** Video + danh sách Bài học, trạng thái Đang xử lý và Lỗi kèm nút Gửi báo lỗi, Khách xem thử không cần đăng nhập, điều khiển bằng bàn phím.
 - **Acceptance criteria:**
-  - Video Lỗi hiện "Video này đang gặp sự cố" và Gửi báo lỗi xong nút thành "Đã gửi báo lỗi"
-  - Khóa đang chờ duyệt lại vẫn học được và không hiện banner
+  - [x] Video Lỗi hiện "Video này đang gặp sự cố" và Gửi báo lỗi xong nút thành "Đã gửi báo lỗi" — unit `LessonPlayer` (`shows the failure message with Gửi báo lỗi and turns the button into Đã gửi báo lỗi`, `keeps the button available...`, `hides the report button from people without an Enrollment`); e2e `student-web-learning.spec.ts` › `sends a video error report and turns the button into Đã gửi báo lỗi`, `plays every lesson of an enrolled course and shows processing and failed states`
+  - [x] Khóa đang chờ duyệt lại vẫn học được và không hiện banner — unit backend `GetLearningCourseQueryHandlerTests.Handle_EnrolledStudentOnHiddenCourse_StillReturnsLessonsAsync`, `Handle_StudentWithoutEnrollmentOnHiddenCourse_ThrowsNotFoundAsync`; unit `LearningView` (`shows no banner for an enrolled student...`); integration `Learning_GuestAndEnrolledStudent_SeeLessonsWithVideoStatusAsync`. Không có e2e riêng cho khóa bị ẩn: API giả của e2e không mô hình hóa vòng đời khóa, phần này do test backend phủ.
+  - Thêm theo mô tả thẻ: Trang học `/learn/[courseId]?lesson=` (Video trái/trên, danh sách Bài học phải/dưới; badge Đang xử lý/Lỗi; trạng thái Đang xử lý hiện "Video đang được xử lý, bạn quay lại sau nhé"); Khách xem Bài học xem thử không cần đăng nhập, Bài học khác mời Đăng nhập bằng Google hoặc mua (khối thông báo trong trang); điều khiển bằng bàn phím (`controls` gốc, danh sách là link); spinner trên khung khi quá 3 giây; xin lại Token phát một lần khi player lỗi nghiêm trọng. Thẻ khóa ở Khóa học của tôi, nút Vào học ở Chi tiết khóa học và Thanh toán dẫn tới Trang học (Thanh toán chỉ khi đơn 1 khóa, nhiều khóa về `/my-courses`); tên Bài học xem thử ở Chi tiết khóa học là link tới Trang học. Backend: endpoint mới `GET /api/v1/courses/{courseId}/learning` (unit 5 test, integration 2 test); `openapi.json` sinh từ host test tạm. Thêm `hls.js`. Log [Proposed](decision-logs/2026-12-03-trang-hoc-endpoint-learning-va-duong-dan-learn.md), [Proposed](decision-logs/2026-12-03-dung-hls-js-phat-video-tren-web-hoc-vien.md). Bổ sung sau review: `LearningLessonDto.hasReportedVideoError` (nút giữ "Đã gửi báo lỗi" khi tải lại; unit backend 2 test, integration mở rộng), Trang học tự `router.refresh()` mỗi 5 giây khi còn Video Đang xử lý (unit `AutoRefresh`, `LearningView`), Vào học ở Thanh toán tới Trang học khi đơn 1 khóa (unit `PaymentView`, e2e checkout), e2e `student-web-sign-in` bắt request authorize bằng sự kiện `request` thay vì chỉ `page.route` (lỗi có sẵn: chuỗi 307 `/cart` → `/sign-in` → authorize làm `page.route` bỏ sót). Phát video thật (HLS AES-128 qua Nginx) chưa có e2e: e2e dùng API giả, e2e thật cần Nginx/ffmpeg.
 
 ### T59 Tỷ lệ chia chung và Tỷ lệ chia riêng: cấu hình, đặt/xóa và App quản trị
 

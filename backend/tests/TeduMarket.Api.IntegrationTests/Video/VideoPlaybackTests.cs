@@ -165,6 +165,51 @@ public sealed class VideoPlaybackTests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Learning_GuestAndEnrolledStudent_SeeLessonsWithVideoStatusAsync()
+    {
+        // Arrange
+        var scenario = await CreateScenarioAsync();
+        await SetStatusAsync(scenario.PaidLessonId, "Failed");
+        var studentId = await Host.CreateUserAsync(RoleNames.Student);
+        await AddEnrollmentAsync(studentId, scenario.CourseId);
+        using var student = await CreateClientAsync(studentId);
+        using var guest = Host.CreateClient();
+
+        // Act
+        var byGuest = await guest.GetFromJsonAsync<JsonElement>($"/api/v1/courses/{scenario.CourseId}/learning");
+        var byStudent = await student.GetFromJsonAsync<JsonElement>($"/api/v1/courses/{scenario.CourseId}/learning");
+
+        // Assert
+        Assert.False(byGuest.GetProperty("hasEnrollment").GetBoolean());
+        Assert.True(byStudent.GetProperty("hasEnrollment").GetBoolean());
+        var lessons = byStudent.GetProperty("lessons");
+        Assert.Equal(2, lessons.GetArrayLength());
+        Assert.Equal("Ready", lessons[0].GetProperty("videoProcessingStatus").GetString());
+        Assert.Equal("Failed", lessons[1].GetProperty("videoProcessingStatus").GetString());
+        Assert.False(lessons[1].GetProperty("hasReportedVideoError").GetBoolean());
+
+        // Act
+        (await student.PostAsync($"/api/v1/courses/{scenario.CourseId}/lessons/{scenario.PaidLessonId}/video-error-reports", content: null)).EnsureSuccessStatusCode();
+        var afterReport = await student.GetFromJsonAsync<JsonElement>($"/api/v1/courses/{scenario.CourseId}/learning");
+
+        // Assert
+        Assert.True(afterReport.GetProperty("lessons")[1].GetProperty("hasReportedVideoError").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Learning_UnknownCourse_IsNotFoundAsync()
+    {
+        // Arrange
+        using var guest = Host.CreateClient();
+
+        // Act
+        var response = await guest.GetAsync($"/api/v1/courses/{Guid.NewGuid()}/learning");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task File_ForgedOrMissingToken_IsForbiddenAsync()
     {
         // Arrange

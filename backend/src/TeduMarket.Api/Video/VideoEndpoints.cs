@@ -6,6 +6,7 @@ using TeduMarket.Application.Common.Paging;
 using TeduMarket.Application.Video.Commands.SendVideoErrorReport;
 using TeduMarket.Application.Video.Commands.UploadVideo;
 using TeduMarket.Application.Video.Queries.CreateLessonPlayback;
+using TeduMarket.Application.Video.Queries.GetLearningCourse;
 using TeduMarket.Application.Video.Queries.GetLessonVideo;
 using TeduMarket.Application.Video.Queries.GetPlaybackFile;
 using TeduMarket.Application.Video.Queries.ListVideoErrorReports;
@@ -48,6 +49,13 @@ public static class VideoEndpoints
         api.MapPost("/courses/{courseId:guid}/lessons/{lessonId:guid}/playback-token", async (Guid courseId, Guid lessonId, IMediator mediator, CancellationToken cancellationToken) =>
                 Results.Ok(await mediator.Send(new CreateLessonPlaybackQuery(courseId, lessonId), cancellationToken)))
             .Produces<PlaybackDto>()
+            .WithTags("Videos")
+            .AllowAnonymous();
+
+        // Trang học: Học viên có Enrollment, Khách và Học viên xem Bài học xem thử; quyền kiểm trong Handler (T58, FR-16, FR-46).
+        api.MapGet("/courses/{courseId:guid}/learning", async (Guid courseId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new GetLearningCourseQuery(courseId), cancellationToken)))
+            .Produces<LearningCourseDto>()
             .WithTags("Videos")
             .AllowAnonymous();
 

@@ -1,7 +1,9 @@
 import { Badge } from '@tedu-market/ui';
 import type { PublishedCourseDetailDto } from '@tedu-market/api-client';
 import Image from 'next/image';
+import Link from 'next/link';
 import { formatPrice } from '../../lib/courses/format-price';
+import { getLearningPath } from '../../lib/learning/learning-lesson';
 import { PurchaseAction, type PurchaseState } from '../cart/purchase-action';
 
 /** Chi tiết khóa học: thông tin, Giá, danh sách Bài học (nhãn Xem thử), Hồ sơ Instructor (FR-02). */
@@ -69,7 +71,16 @@ export function CourseDetailView({
                 >
                   <span className="text-base text-text">
                     <span className="mr-2 text-text-muted">{lesson.lessonOrder}.</span>
-                    {lesson.lessonTitle}
+                    {lesson.isPreview ? (
+                      <Link
+                        href={getLearningPath(course.courseId, lesson.lessonId)}
+                        className="text-primary hover:underline"
+                      >
+                        {lesson.lessonTitle}
+                      </Link>
+                    ) : (
+                      lesson.lessonTitle
+                    )}
                   </span>
                   {lesson.isPreview ? <Badge tone="primary">Xem thử</Badge> : null}
                 </li>

@@ -16,12 +16,12 @@ const COURSE = {
 };
 
 describe('MyCoursesView', () => {
-  it('shows each course with its title, Instructor and a link to the course detail', () => {
+  it('shows each course with its title, Instructor and a link to the Trang học', () => {
     // Arrange / Act
     render(<MyCoursesView courses={[COURSE]} />);
 
     // Assert
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/courses/lap-trinh-react');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/learn/k1');
     expect(screen.getByRole('heading', { name: 'Lập trình React' })).toBeInTheDocument();
     expect(screen.getByText('Nguyễn Văn A')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Lập trình React' })).toBeInTheDocument();

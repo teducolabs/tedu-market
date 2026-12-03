@@ -218,6 +218,94 @@ async function handleTestApi(request, response, url) {
   return true;
 }
 
+// Trang học: Bài 1 xem thử (Sẵn sàng), Bài 2 phải mua (Sẵn sàng), Bài 3 Lỗi, Bài 4 Đang xử lý.
+const LEARNING_LESSONS = [
+  {
+    lessonId: 'l1',
+    lessonTitle: 'Bài mở đầu',
+    lessonOrder: 1,
+    isPreview: true,
+    videoProcessingStatus: 'Ready',
+  },
+  {
+    lessonId: 'l2',
+    lessonTitle: 'Bài chính',
+    lessonOrder: 2,
+    isPreview: false,
+    videoProcessingStatus: 'Ready',
+  },
+  {
+    lessonId: 'l3',
+    lessonTitle: 'Bài bị lỗi video',
+    lessonOrder: 3,
+    isPreview: false,
+    videoProcessingStatus: 'Failed',
+  },
+  {
+    lessonId: 'l4',
+    lessonTitle: 'Bài đang xử lý',
+    lessonOrder: 4,
+    isPreview: false,
+    videoProcessingStatus: 'Processing',
+  },
+];
+const playbackRequests = [];
+const videoErrorReports = [];
+
+function handleLearningApi(request, response, url) {
+  if (url.pathname === '/__test/playback-requests') {
+    sendJson(response, playbackRequests);
+    return true;
+  }
+  const token = (request.headers.authorization ?? '').replace('Bearer ', '');
+  const learningMatch = /^\/api\/v1\/courses\/([^/]+)\/learning$/.exec(url.pathname);
+  if (learningMatch !== null) {
+    const course = courses.find((item) => item.courseId === learningMatch[1]);
+    if (course === undefined) {
+      response.writeHead(404);
+      response.end();
+      return true;
+    }
+    sendJson(response, {
+      courseId: course.courseId,
+      title: course.title,
+      slug: course.slug,
+      hasEnrollment: token.includes('owner') && course.slug === OWNED_COURSE_SLUG,
+      lessons: LEARNING_LESSONS.map((lesson) => ({
+        ...lesson,
+        hasReportedVideoError: videoErrorReports.some(
+          (report) => report.token === token && report.lessonId === lesson.lessonId,
+        ),
+      })),
+    });
+    return true;
+  }
+  const lessonMatch =
+    /^\/api\/v1\/courses\/([^/]+)\/lessons\/([^/]+)\/(playback-token|video-error-reports)$/.exec(
+      url.pathname,
+    );
+  if (lessonMatch === null || request.method !== 'POST') {
+    return false;
+  }
+  const [, courseId, lessonId, action] = lessonMatch;
+  if (action === 'playback-token') {
+    playbackRequests.push({ courseId, lessonId, hasToken: token !== '' });
+    sendJson(response, {
+      playlistUrl: `/api/v1/video-playback/token-${lessonId}/playlist.m3u8`,
+      expiresAt: new Date(Date.now() + 4 * 3600 * 1000).toISOString(),
+    });
+    return true;
+  }
+  if (token === '') {
+    response.writeHead(401);
+    response.end();
+    return true;
+  }
+  videoErrorReports.push({ courseId, lessonId, token });
+  sendJson(response, { videoErrorReportId: `r${String(videoErrorReports.length)}` });
+  return true;
+}
+
 async function handleStudentApi(request, response, url) {
   if (
     url.pathname !== '/api/v1/my-courses' &&
@@ -289,6 +377,7 @@ http
     const url = new URL(request.url ?? '/', `http://127.0.0.1:${String(PORT)}`);
     if (
       (await handleTestApi(request, response, url)) ||
+      handleLearningApi(request, response, url) ||
       (await handleStudentApi(request, response, url))
     ) {
       return;
@@ -315,6 +404,14 @@ http
         pageSize,
         totalCount: filtered.length,
       });
+      return;
+    }
+    if (url.pathname.startsWith('/api/v1/video-playback/')) {
+      response.writeHead(200, {
+        'Content-Type': 'application/vnd.apple.mpegurl',
+        'Access-Control-Allow-Origin': '*',
+      });
+      response.end('#EXTM3U\n#EXT-X-ENDLIST\n');
       return;
     }
     const detailMatch = /^\/api\/v1\/courses\/([^/]+)$/.exec(url.pathname);

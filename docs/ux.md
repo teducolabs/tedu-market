@@ -26,7 +26,7 @@ Header: logo · ô tìm kiếm · Giỏ hàng (số khóa) · Khóa học của 
 ├─ Giỏ hàng + Coupon ......................... FR-06, FR-07, FR-29   (cần đăng nhập)
 ├─ Thanh toán (Mã QR theo Đơn) ................ FR-08–FR-11, FR-32   (cần đăng nhập)
 ├─ Khóa học của tôi  /my-courses ............... FR-15              (cần đăng nhập)
-│   └─ Trang học (Video + danh sách Bài học) ... FR-16, FR-34, FR-50
+│   └─ Trang học `/learn/[courseId]?lesson=` (Video + danh sách Bài học) ... FR-16, FR-34, FR-50
 └─ Lịch sử đơn  /orders ...................... FR-37              (cần đăng nhập)
 ```
 
@@ -96,12 +96,13 @@ Mỗi luồng ghi bốn trạng thái bắt buộc: **Loading / Empty / Error / 
   - Mã QR là ảnh do dịch vụ ngoài vẽ từ số tiền, tài khoản nhận và Nội dung chuyển khoản; lỗi tải ảnh thì Học viên vẫn có số tiền và Nội dung chuyển khoản (nút sao chép) để chuyển tay.
 
 ### Luồng: Học (Học viên, Khách xem thử)
-1. Khóa học của tôi → chọn khóa → Trang học: Video bên trái/trên, danh sách Bài học bên phải/dưới. Khách vào Bài học xem thử từ Chi tiết khóa học.
+1. Khóa học của tôi → chọn khóa → Trang học: Video bên trái/trên, danh sách Bài học bên phải/dưới. Khách vào Bài học xem thử bằng link ở tên Bài học xem thử trên Chi tiết khóa học.
 2. Học viên vẫn học được khi khóa bị ẩn hay đang duyệt lại; không hiển thị banner nào về việc đó (FR-16, FR-49).
 - **Loading:** skeleton khung Video 16:9; Video bắt đầu ≤ 3 giây (NFR-20), quá 3 giây hiện spinner trên khung.
 - **Empty:** Khóa học của tôi chưa có khóa → "Bạn chưa có khóa học nào" + "Xem khóa học".
-- **Error:** Video trạng thái Đang xử lý → "Video đang được xử lý, bạn quay lại sau nhé"; Lỗi → "Video này đang gặp sự cố" + nút Gửi báo lỗi (FR-35, FR-50); chưa có Enrollment mà gọi thẳng → về Chi tiết khóa học kèm "Bạn cần mua khóa học này để xem bài học"; Bài học không xem thử với Khách → Đăng nhập bằng Google.
-- **Success:** Gửi báo lỗi xong → toast "Đã gửi báo lỗi cho Admin" và nút đổi thành "Đã gửi báo lỗi" (khóa).
+- **Error:** Video trạng thái Đang xử lý → "Video đang được xử lý, bạn quay lại sau nhé"; Lỗi → "Video này đang gặp sự cố" + nút Gửi báo lỗi (FR-35, FR-50); Học viên chưa có Enrollment mà gọi thẳng Bài học không xem thử → khối thông báo "Bạn cần mua khóa học này để xem bài học" kèm link "Xem khóa học" về Chi tiết khóa học ([log](decision-logs/2026-12-03-trang-hoc-endpoint-learning-va-duong-dan-learn.md)); Bài học không xem thử với Khách → Đăng nhập bằng Google.
+- **Tự cập nhật:** còn Bài học Video Đang xử lý thì Trang học tự đọc lại mỗi 5 giây để Video Sẵn sàng hiện ngay, không phải tải lại.
+- **Success:** Gửi báo lỗi xong → toast "Đã gửi báo lỗi cho Admin" và nút đổi thành "Đã gửi báo lỗi" (khóa); tải lại trang vẫn hiện "Đã gửi báo lỗi" nếu Học viên đã gửi cho Bài học đó.
 
 ### Luồng: Instructor tạo và gửi duyệt Khóa học
 1. Khóa học → Tạo: nhập thông tin, giá, Category, chọn thumbnail → Lưu (khóa ở trạng thái Chưa đăng, FR-19, FR-23).

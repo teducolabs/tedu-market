@@ -7,6 +7,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { formatPrice } from '../../lib/courses/format-price';
+import { getLearningPath } from '../../lib/learning/learning-lesson';
 import { areCoursesEnrolled, getOrderStatus } from '../../lib/order/order-actions';
 import { buildQrImageUrl } from '../../lib/payment/qr-image-url';
 
@@ -74,6 +75,12 @@ function BackToCartLink() {
   );
 }
 
+/** Đơn một khóa thì Vào học thẳng Trang học của khóa; nhiều khóa thì về Khóa học của tôi để chọn. */
+function getEnrolledCoursesPath(courseIds: string[]): string {
+  const [only] = courseIds;
+  return courseIds.length === 1 && only !== undefined ? getLearningPath(only) : MY_COURSES_PATH;
+}
+
 function PaidView({ order, isEnrollmentReady }: { order: OrderDto; isEnrollmentReady: boolean }) {
   return (
     <div className="flex flex-col items-start gap-4">
@@ -95,7 +102,7 @@ function PaidView({ order, isEnrollmentReady }: { order: OrderDto; isEnrollmentR
       </dl>
       {isEnrollmentReady ? (
         <Link
-          href={MY_COURSES_PATH}
+          href={getEnrolledCoursesPath(order.items.map((item) => item.courseId))}
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-primary-strong md:min-h-9"
         >
           <PlayCircle aria-hidden className="size-4" />

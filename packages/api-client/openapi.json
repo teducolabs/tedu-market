@@ -608,6 +608,27 @@
         }
       }
     },
+    "/api/v1/courses/{courseId}/learning": {
+      "get": {
+        "tags": ["Videos"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LearningCourseDto" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/video-playback/{token}/{fileName}": {
       "get": {
         "tags": ["Videos"],
@@ -1628,6 +1649,59 @@
           "biography": { "type": ["null", "string"], "description": "Giới thiệu." },
           "avatarUrl": { "type": ["null", "string"], "description": "Url ảnh đại diện." }
         }
+      },
+      "LearningCourseDto": {
+        "required": ["courseId", "title", "slug", "hasEnrollment", "lessons"],
+        "type": "object",
+        "properties": {
+          "courseId": { "type": "string", "description": "Id Khóa học.", "format": "uuid" },
+          "title": { "type": "string", "description": "Tiêu đề khóa học." },
+          "slug": {
+            "type": "string",
+            "description": "Slug khóa học, dùng quay về Chi tiết khóa học."
+          },
+          "hasEnrollment": {
+            "type": "boolean",
+            "description": "Người gọi có Enrollment của khóa; `false` thì chỉ phát được Bài học xem thử."
+          },
+          "lessons": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/LearningLessonDto" },
+            "description": "Các Bài học theo thứ tự."
+          }
+        },
+        "description": "Khóa học trong Trang học, lấy từ Bản đã duyệt gần nhất nên khóa chờ duyệt lại hay bị từ chối vẫn học được với Học viên có Enrollment."
+      },
+      "LearningLessonDto": {
+        "required": [
+          "lessonId",
+          "lessonTitle",
+          "lessonOrder",
+          "isPreview",
+          "videoProcessingStatus",
+          "hasReportedVideoError"
+        ],
+        "type": "object",
+        "properties": {
+          "lessonId": { "type": "string", "description": "Id Bài học.", "format": "uuid" },
+          "lessonTitle": { "type": "string", "description": "Tiêu đề bài học." },
+          "lessonOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "description": "Thứ tự trong khóa, từ 1.",
+            "format": "int32"
+          },
+          "isPreview": { "type": "boolean", "description": "Có phải Bài học xem thử hay không." },
+          "videoProcessingStatus": {
+            "type": ["null", "string"],
+            "description": "Trạng thái xử lý Video: `Processing`, `Ready` hoặc `Failed`; `null` nếu bài chưa có Video."
+          },
+          "hasReportedVideoError": {
+            "type": "boolean",
+            "description": "Người gọi đã gửi Báo lỗi video cho Bài học này; luôn `false` với Khách và Học viên chưa có Enrollment."
+          }
+        },
+        "description": "Bài học trong Trang học."
       },
       "LessonDto": {
         "required": ["lessonId", "courseId", "lessonTitle", "lessonOrder", "isPreview"],

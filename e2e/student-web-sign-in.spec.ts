@@ -6,8 +6,13 @@ const FAKE_API_PATTERN = 'http://127.0.0.1:5999/**';
 async function captureAuthorizeUrl(page: Page): Promise<() => URL> {
   let authorizeUrl: URL | null = null;
   await page.route(FAKE_API_PATTERN, async (route) => {
-    authorizeUrl = new URL(route.request().url());
     await route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Google</p>' });
+  });
+  // Sự kiện `request` thấy cả request do chuỗi chuyển hướng 307 (vd /cart → /sign-in → authorize) mà `page.route` có thể bỏ sót.
+  page.on('request', (request) => {
+    if (request.url().startsWith('http://127.0.0.1:5999/connect/authorize')) {
+      authorizeUrl = new URL(request.url());
+    }
   });
   return () => {
     if (authorizeUrl === null) {

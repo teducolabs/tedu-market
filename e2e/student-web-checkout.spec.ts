@@ -77,7 +77,7 @@ test.describe('Luồng: Checkout và Thanh toán (Học viên)', () => {
     });
     await expect(page.getByRole('link', { name: 'Vào học' })).toHaveAttribute(
       'href',
-      '/my-courses',
+      /\/learn\/00000000-0000-4000-8000-000000000000$/,
       { timeout: 10_000 },
     );
   });

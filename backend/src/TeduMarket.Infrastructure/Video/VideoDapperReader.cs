@@ -22,6 +22,21 @@ internal sealed class VideoDapperReader(NpgsqlDataSource dataSource) : IVideoRea
         WHERE v.lesson_id = @LessonId
         """;
 
+    private const string _listStatusesSql = """
+        SELECT v.lesson_id AS LessonId,
+               v.video_processing_status AS VideoProcessingStatus
+        FROM videos v
+        WHERE v.lesson_id = ANY(@LessonIds)
+        """;
+
+    public async Task<IReadOnlyDictionary<Guid, string>> ListStatusesByLessonsAsync(IReadOnlyCollection<Guid> lessonIds, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        var rows = await connection.QueryAsync<StatusRow>(
+            new CommandDefinition(_listStatusesSql, new { LessonIds = lessonIds.ToArray() }, cancellationToken: cancellationToken));
+        return rows.ToDictionary(row => row.LessonId, row => row.VideoProcessingStatus);
+    }
+
     public async Task<VideoSourceDto?> FindSourceByLessonAsync(Guid lessonId, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
@@ -54,5 +69,12 @@ internal sealed class VideoDapperReader(NpgsqlDataSource dataSource) : IVideoRea
         public string VideoProcessingStatus { get; set; } = string.Empty;
 
         public string SourceFileName { get; set; } = string.Empty;
+    }
+
+    private sealed class StatusRow
+    {
+        public Guid LessonId { get; set; }
+
+        public string VideoProcessingStatus { get; set; } = string.Empty;
     }
 }
