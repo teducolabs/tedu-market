@@ -92,6 +92,8 @@ Mỗi luồng ghi bốn trạng thái bắt buộc: **Loading / Empty / Error / 
   - Đã thanh toán: tiêu đề "Thanh toán thành công", tóm tắt Đơn; nút Vào học chuyển sang "Đang mở khóa học…" cho tới khi Enrollment có (tối đa ~30 giây, NFR-02), không báo lỗi trong lúc chờ.
   - Hết hạn: "Đơn đã Hết hạn" + nút "Quay lại Giỏ hàng"; nêu "Nếu bạn đã chuyển khoản, đơn sẽ chuyển sang Đang chờ để Admin xem xét" (FR-53).
   - Đang chờ: "Chúng tôi đã nhận chuyển khoản nhưng cần Admin kiểm tra số tiền. Bạn không cần làm gì thêm" (FR-13).
+  - Đã hủy (Admin hủy hoặc tự hủy): "Đơn đã bị hủy" + nút "Quay lại Giỏ hàng".
+  - Mã QR là ảnh do dịch vụ ngoài vẽ từ số tiền, tài khoản nhận và Nội dung chuyển khoản; lỗi tải ảnh thì Học viên vẫn có số tiền và Nội dung chuyển khoản (nút sao chép) để chuyển tay.
 
 ### Luồng: Học (Học viên, Khách xem thử)
 1. Khóa học của tôi → chọn khóa → Trang học: Video bên trái/trên, danh sách Bài học bên phải/dưới. Khách vào Bài học xem thử từ Chi tiết khóa học.

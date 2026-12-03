@@ -7,12 +7,14 @@ import {
   removeCartCoupon,
   removeCourseFromCart,
 } from '../../lib/cart/cart-actions';
+import { checkoutCart } from '../../lib/order/order-actions';
 import { CartView, COUPON_REQUIRED_MESSAGE } from './cart-view';
 
 const pushMock = vi.fn();
 const showErrorToastMock = vi.fn();
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock }) }));
+vi.mock('../../lib/order/order-actions', () => ({ checkoutCart: vi.fn() }));
 vi.mock('../../lib/cart/cart-actions', () => ({
   applyCartCoupon: vi.fn(),
   removeCartCoupon: vi.fn(),
@@ -65,6 +67,7 @@ describe('CartView', () => {
     vi.mocked(applyCartCoupon).mockReset();
     vi.mocked(removeCartCoupon).mockReset();
     vi.mocked(removeCourseFromCart).mockReset();
+    vi.mocked(checkoutCart).mockReset();
   });
 
   it('lists each course with its Giá and shows Tổng Giá and Giá cuối', () => {
@@ -195,5 +198,43 @@ describe('CartView', () => {
     );
     expect(screen.queryByText('Số tiền giảm')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bỏ Coupon' })).toBeInTheDocument();
+  });
+  it('checks out and goes to the Thanh toán screen of the new Đơn', async () => {
+    // Arrange
+    vi.mocked(checkoutCart).mockResolvedValue({ isSuccess: true, orderId: 'don-1' });
+    render(<CartView cart={PLAIN_CART} />);
+
+    // Act
+    await userEvent.click(screen.getByRole('button', { name: 'Checkout' }));
+
+    // Assert
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith('/checkout/don-1');
+    });
+    expect(checkoutCart).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/));
+  });
+
+  it('shows the error banner and retries with the same idempotency key when Checkout fails', async () => {
+    // Arrange
+    vi.mocked(checkoutCart)
+      .mockResolvedValueOnce({
+        isSuccess: false,
+        message: 'Có sự cố xảy ra.',
+        isSignInRequired: false,
+      })
+      .mockResolvedValueOnce({ isSuccess: true, orderId: 'don-2' });
+    render(<CartView cart={PLAIN_CART} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Checkout' }));
+    await screen.findByText('Có sự cố xảy ra.');
+
+    // Act
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+
+    // Assert
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith('/checkout/don-2');
+    });
+    const [first, second] = vi.mocked(checkoutCart).mock.calls;
+    expect(second?.[0]).toBe(first?.[0]);
   });
 });
