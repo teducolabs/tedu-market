@@ -2,10 +2,13 @@ using Mediator;
 using Microsoft.AspNetCore.Http.Features;
 using TeduMarket.Api.Common;
 using TeduMarket.Application.Video;
+using TeduMarket.Application.Common.Paging;
+using TeduMarket.Application.Video.Commands.SendVideoErrorReport;
 using TeduMarket.Application.Video.Commands.UploadVideo;
 using TeduMarket.Application.Video.Queries.CreateLessonPlayback;
 using TeduMarket.Application.Video.Queries.GetLessonVideo;
 using TeduMarket.Application.Video.Queries.GetPlaybackFile;
+using TeduMarket.Application.Video.Queries.ListVideoErrorReports;
 
 namespace TeduMarket.Api.Video;
 
@@ -65,6 +68,20 @@ public static class VideoEndpoints
             .Produces(StatusCodes.Status200OK)
             .WithTags("Videos")
             .AllowAnonymous();
+
+        // Học viên có Enrollment gửi Báo lỗi video cho Bài học có Video lỗi (T57, FR-50); Admin xem danh sách.
+        api.MapPost("/courses/{courseId:guid}/lessons/{lessonId:guid}/video-error-reports", async (Guid courseId, Guid lessonId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new SendVideoErrorReportCommand(courseId, lessonId), cancellationToken)))
+            .Produces<VideoErrorReportDto>()
+            .WithTags("Videos")
+            .RequireAuthorization(AuthorizationPolicies.Student);
+
+        api.MapGet("/video-error-reports", async (int? pageNumber, int? pageSize, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(
+                    new ListVideoErrorReportsQuery(pageNumber ?? 1, pageSize ?? ListVideoErrorReportsQuery.DefaultPageSize), cancellationToken)))
+            .Produces<PagedResult<VideoErrorReportDto>>()
+            .WithTags("Videos")
+            .RequireAuthorization(AuthorizationPolicies.Admin);
 
         return api;
     }

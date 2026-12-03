@@ -107,6 +107,8 @@ public static class DependencyInjection
         services.AddScoped<IOutboxMessageHandler, GrantEnrollmentsOutboxHandler>();
         services.AddScoped<IVideoRepository, VideoRepository>();
         services.AddScoped<IVideoReader, VideoDapperReader>();
+        services.AddScoped<IVideoErrorReportRepository, VideoErrorReportRepository>();
+        services.AddScoped<IVideoErrorReportReader, VideoErrorReportDapperReader>();
         services.Configure<VideoStorageOptions>(configuration.GetSection(VideoStorageOptions.SectionName));
         services.Configure<VideoEncodingOptions>(configuration.GetSection(VideoEncodingOptions.SectionName));
         services.AddSingleton<VideoFilePaths>();

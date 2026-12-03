@@ -27,6 +27,7 @@ import { InstructorProfilePage } from './routes/instructor-profile-page';
 import { InstructorProfileEditPage } from './routes/instructor-profile-edit-page';
 import { InstructorsPage } from './routes/instructors-page';
 import { PlaceholderPage } from './routes/placeholder-page';
+import { VideoErrorReportsPage } from './routes/video-error-reports-page';
 import { SignInPage } from './routes/sign-in-page';
 
 export interface AppProps {
@@ -52,6 +53,7 @@ function createAppRouter() {
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/coupons" element={<CouponsPage />} />
           <Route path="/orders" element={<OrdersPage />} />
+          <Route path="/video-error-reports" element={<VideoErrorReportsPage />} />
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/courses/new" element={<CourseFormPage />} />
           <Route path="/courses/:courseId" element={<CourseFormPage />} />
@@ -67,6 +69,7 @@ function createAppRouter() {
               item.path !== '/categories' &&
               item.path !== '/coupons' &&
               item.path !== '/orders' &&
+              item.path !== '/video-error-reports' &&
               item.path !== '/courses' &&
               item.path !== '/course-approvals',
           ).map((item) => (

@@ -618,6 +618,70 @@
         "responses": { "200": { "description": "OK" } }
       }
     },
+    "/api/v1/courses/{courseId}/lessons/{lessonId}/video-error-reports": {
+      "post": {
+        "tags": ["Videos"],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VideoErrorReportDto" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/video-error-reports": {
+      "get": {
+        "tags": ["Videos"],
+        "parameters": [
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PagedResultOfVideoErrorReportDto" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/my-courses": {
       "get": {
         "tags": ["Enrollments"],
@@ -2042,6 +2106,31 @@
           }
         }
       },
+      "PagedResultOfVideoErrorReportDto": {
+        "required": ["items", "pageNumber", "pageSize", "totalCount"],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/VideoErrorReportDto" }
+          },
+          "pageNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          }
+        }
+      },
       "PaymentHookErrorResponse": {
         "required": ["errorCode", "errorMessage"],
         "type": "object",
@@ -2414,6 +2503,32 @@
             "format": "int64"
           }
         }
+      },
+      "VideoErrorReportDto": {
+        "required": [
+          "videoErrorReportId",
+          "lessonId",
+          "lessonTitle",
+          "courseId",
+          "courseTitle",
+          "studentId",
+          "studentEmail",
+          "videoProcessingStatus",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "videoErrorReportId": { "type": "string", "format": "uuid" },
+          "lessonId": { "type": "string", "format": "uuid" },
+          "lessonTitle": { "type": "string" },
+          "courseId": { "type": "string", "format": "uuid" },
+          "courseTitle": { "type": "string" },
+          "studentId": { "type": "string", "format": "uuid" },
+          "studentEmail": { "type": ["null", "string"] },
+          "videoProcessingStatus": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Báo lỗi video kèm Bài học và Khóa học liên quan, cho Admin xem trong App quản trị (FR-50); mới nhất trước."
       }
     }
   },

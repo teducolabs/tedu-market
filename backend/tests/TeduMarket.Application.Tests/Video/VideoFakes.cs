@@ -173,3 +173,35 @@ internal sealed class EndlessMp4Stream(long totalBytes) : Stream
 
     public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }
+
+internal sealed class FakeVideoErrorReportRepository : IVideoErrorReportRepository
+{
+    public List<VideoErrorReport> Added { get; } = [];
+
+    public void Add(VideoErrorReport report) => Added.Add(report);
+}
+
+/// <summary>Reader giả: <c>Added</c> của repository giả coi như đã lưu; <see cref="Existing"/> là báo lỗi có từ trước.</summary>
+internal sealed class FakeVideoErrorReportReader(FakeVideoErrorReportRepository repository) : IVideoErrorReportReader
+{
+    public List<VideoErrorReport> Existing { get; } = [];
+
+    public int ListCalls { get; private set; }
+
+    private IEnumerable<VideoErrorReport> All => Existing.Concat(repository.Added);
+
+    public Task<bool> ExistsAsync(Guid studentId, Guid lessonId, CancellationToken cancellationToken) =>
+        Task.FromResult(All.Any(report => report.StudentId == studentId && report.LessonId == lessonId));
+
+    public Task<VideoErrorReportDto?> FindAsync(Guid studentId, Guid lessonId, CancellationToken cancellationToken) =>
+        Task.FromResult(All.Where(report => report.StudentId == studentId && report.LessonId == lessonId).Select(ToDto).FirstOrDefault());
+
+    public Task<TeduMarket.Application.Common.Paging.PagedResult<VideoErrorReportDto>> ListAsync(int pageNumber, int pageSize, CancellationToken cancellationToken)
+    {
+        ListCalls++;
+        return Task.FromResult(new TeduMarket.Application.Common.Paging.PagedResult<VideoErrorReportDto>([.. All.Select(ToDto)], pageNumber, pageSize, All.Count()));
+    }
+
+    private static VideoErrorReportDto ToDto(VideoErrorReport report) =>
+        new(report.VideoErrorReportId, report.LessonId, "Bài", Guid.NewGuid(), "Khóa", report.StudentId, null, "Failed", report.CreatedAt);
+}

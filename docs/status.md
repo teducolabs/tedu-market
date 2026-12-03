@@ -113,8 +113,8 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
 ### Phase 7 — Học và phát video
 
-- [~] T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect — epic: Learning; phụ thuộc: T30, T39, T41, T64
-- [ ] T57 Báo lỗi video: Học viên gửi, Admin nhận (backend và App quản trị) — epic: Learning; phụ thuộc: T20, T39, T41
+- [x] T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect — epic: Learning; phụ thuộc: T30, T39, T41, T64
+- [x] T57 Báo lỗi video: Học viên gửi, Admin nhận (backend và App quản trị) — epic: Learning; phụ thuộc: T20, T39, T41
 - [ ] T58 Web học viên: Trang học (player HLS, danh sách Bài học, trạng thái, Gửi báo lỗi) — epic: Learning; phụ thuộc: T54, T56, T57
 
 ### Phase 8 — Doanh thu Instructor
@@ -683,6 +683,12 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
   - Báo lỗi xuất hiện trong danh sách của Admin kèm Bài học
   - Báo lỗi mới của Học viên xuất hiện trong danh sách
   - Đủ 4 trạng thái Loading/Empty/Error/Success
+- **Trạng thái (Review):**
+  - [x] Người chưa có Enrollment gửi bị từ chối — integration `VideoErrorReportTests.Send_StudentWithoutEnrollment_IsForbiddenAndListStaysEmptyAsync`, `Send_Anonymous_IsUnauthorizedAndList_NonAdmin_IsForbiddenAsync`; unit `SendVideoErrorReportCommandHandlerTests` (`..._StudentWithoutEnrollment_ThrowsForbidden...`, `..._NotStudent_ThrowsForbidden...`)
+  - [x] Báo lỗi xuất hiện trong danh sách của Admin kèm Bài học — integration `Send_EnrolledStudentOnFailedVideo_AppearsInAdminListWithLessonAsync` (Bài học, Khóa học, Học viên, `VideoProcessingStatus`); e2e `admin-app-video-error-reports.spec.ts` (danh sách hiện Bài học, Khóa học, email Học viên)
+  - [x] Báo lỗi mới của Học viên xuất hiện trong danh sách — cùng integration trên (danh sách rỗng trước, 1 dòng sau khi gửi); gửi lại không tạo bản ghi mới (`Send_Twice_KeepsOneReportAndReturnsSameIdAsync`)
+  - [x] Đủ 4 trạng thái Loading/Empty/Error/Success — unit `VideoErrorReportsPage` (skeleton, bảng, rỗng, lỗi + Thử lại, phân trang, không quyền) và e2e (Success, Empty, Error, không quyền cho Instructor)
+  - Thêm theo thẻ: chỉ nhận khi Video đang `Failed` (400 `VIDEO_NOT_FAILED`, integration `Send_VideoNotFailed_IsBadRequestAsync`); endpoint mới `POST /api/v1/courses/{courseId}/lessons/{lessonId}/video-error-reports` (policy `Student`) và `GET /api/v1/video-error-reports` (policy `Admin`); bảng `video_error_reports` (migration `CreateVideoErrorReports`); `openapi.json` sinh từ host test tạm. Decision log `2026-12-03-bao-loi-video-mot-bao-loi-moi-hoc-vien-moi-bai-hoc-chi-khi-video-loi.md` (`Proposed`). Nút Gửi báo lỗi phía Học viên thuộc T58.
 
 ### T58 Web học viên: Trang học (player HLS, danh sách Bài học, trạng thái, Gửi báo lỗi)
 

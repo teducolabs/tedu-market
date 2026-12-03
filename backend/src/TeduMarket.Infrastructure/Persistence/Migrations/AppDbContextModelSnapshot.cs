@@ -1140,6 +1140,36 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("videos", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Video.VideoErrorReport", b =>
+                {
+                    b.Property<Guid>("VideoErrorReportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("video_error_report_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("LessonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lesson_id");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("VideoErrorReportId");
+
+                    b.HasIndex("LessonId")
+                        .HasDatabaseName("ix_video_error_reports_lesson_id");
+
+                    b.HasIndex("StudentId", "LessonId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_video_error_reports_student_id_lesson_id");
+
+                    b.ToTable("video_error_reports", (string)null);
+                });
+
             modelBuilder.Entity("TeduMarket.Infrastructure.Identity.Role", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1550,6 +1580,23 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_videos_lessons_lesson_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Video.VideoErrorReport", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Course.Lesson", null)
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_video_error_reports_lessons_lesson_id");
+
+                    b.HasOne("TeduMarket.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_video_error_reports_users_student_id");
                 });
 
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<System.Guid>", b =>
