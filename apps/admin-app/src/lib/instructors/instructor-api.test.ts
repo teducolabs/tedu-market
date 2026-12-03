@@ -2,10 +2,12 @@ import * as apiClient from '@tedu-market/api-client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   approveInstructor,
+  clearInstructorShareRate,
   deleteInstructorProfile,
   getInstructorProfile,
   getMyInstructorProfile,
   listUsers,
+  setInstructorShareRate,
   updateInstructorProfile,
 } from './instructor-api';
 
@@ -16,6 +18,8 @@ vi.mock('@tedu-market/api-client', () => ({
   getApiV1InstructorProfilesMe: vi.fn(),
   putApiV1InstructorProfilesByInstructorProfileId: vi.fn(),
   deleteApiV1InstructorProfilesByInstructorProfileId: vi.fn(),
+  putApiV1InstructorProfilesByInstructorProfileIdShareRate: vi.fn(),
+  deleteApiV1InstructorProfilesByInstructorProfileIdShareRate: vi.fn(),
 }));
 
 const ok = { ok: true, status: 200 };
@@ -119,6 +123,8 @@ describe('instructor-api', () => {
           displayName: null,
           biography: 'Hi',
           avatarUrl: null,
+          instructorShareRate: null,
+          defaultShareRate: 70,
         },
       }),
     );
@@ -129,7 +135,14 @@ describe('instructor-api', () => {
     // Assert
     expect(result).toEqual({
       isSuccess: true,
-      value: { instructorProfileId: 'p1', displayName: '', biography: 'Hi', avatarUrl: '' },
+      value: {
+        instructorProfileId: 'p1',
+        displayName: '',
+        biography: 'Hi',
+        avatarUrl: '',
+        instructorShareRate: null,
+        defaultShareRate: 70,
+      },
     });
   });
 
@@ -196,7 +209,14 @@ describe('instructor-api', () => {
     vi.mocked(apiClient.getApiV1InstructorProfilesMe).mockResolvedValue(
       asResult({
         response: ok,
-        data: { instructorProfileId: 'p1', displayName: null, biography: null, avatarUrl: null },
+        data: {
+          instructorProfileId: 'p1',
+          displayName: null,
+          biography: null,
+          avatarUrl: null,
+          instructorShareRate: null,
+          defaultShareRate: 70,
+        },
       }),
     );
 
@@ -206,7 +226,14 @@ describe('instructor-api', () => {
     // Assert
     expect(result).toEqual({
       isSuccess: true,
-      value: { instructorProfileId: 'p1', displayName: '', biography: '', avatarUrl: '' },
+      value: {
+        instructorProfileId: 'p1',
+        displayName: '',
+        biography: '',
+        avatarUrl: '',
+        instructorShareRate: null,
+        defaultShareRate: 70,
+      },
     });
   });
 
@@ -221,5 +248,120 @@ describe('instructor-api', () => {
 
     // Assert
     expect(result).toEqual({ isSuccess: false });
+  });
+
+  it('returns the profile with own rate when setting the Tỷ lệ chia riêng succeeds', async () => {
+    // Arrange
+    vi.mocked(apiClient.putApiV1InstructorProfilesByInstructorProfileIdShareRate).mockResolvedValue(
+      asResult({
+        response: ok,
+        data: {
+          instructorProfileId: 'p1',
+          displayName: 'Cô Lan',
+          biography: null,
+          avatarUrl: null,
+          instructorShareRate: 60,
+          defaultShareRate: 70,
+        },
+      }),
+    );
+
+    // Act
+    const result = await setInstructorShareRate('p1', 60);
+
+    // Assert
+    expect(apiClient.putApiV1InstructorProfilesByInstructorProfileIdShareRate).toHaveBeenCalledWith(
+      {
+        path: { instructorProfileId: 'p1' },
+        body: { shareRate: 60 },
+      },
+    );
+    expect(result).toEqual({
+      isSuccess: true,
+      value: {
+        instructorProfileId: 'p1',
+        displayName: 'Cô Lan',
+        biography: '',
+        avatarUrl: '',
+        instructorShareRate: 60,
+        defaultShareRate: 70,
+      },
+    });
+  });
+
+  it('returns the server message when the Tỷ lệ chia riêng is rejected with 400', async () => {
+    // Arrange
+    vi.mocked(apiClient.putApiV1InstructorProfilesByInstructorProfileIdShareRate).mockResolvedValue(
+      asResult({
+        response: { ok: false, status: 400 },
+        error: { errors: { shareRate: ['Phải là số nguyên từ 0 đến 100'] } },
+      }),
+    );
+
+    // Act
+    const result = await setInstructorShareRate('p1', 101);
+
+    // Assert
+    expect(result).toEqual({ isSuccess: false, message: 'Phải là số nguyên từ 0 đến 100' });
+  });
+
+  it('returns the generic message when setting the Tỷ lệ chia riêng fails otherwise', async () => {
+    // Arrange
+    vi.mocked(apiClient.putApiV1InstructorProfilesByInstructorProfileIdShareRate).mockResolvedValue(
+      asResult({ response: { ok: false, status: 500 }, error: {} }),
+    );
+
+    // Act
+    const result = await setInstructorShareRate('p1', 50);
+
+    // Assert
+    expect(result).toEqual({
+      isSuccess: false,
+      message: 'Có sự cố khi lưu Tỷ lệ chia. Bạn thử lại sau ít phút.',
+    });
+  });
+
+  it('returns the profile without own rate when clearing the Tỷ lệ chia riêng succeeds', async () => {
+    // Arrange
+    vi.mocked(
+      apiClient.deleteApiV1InstructorProfilesByInstructorProfileIdShareRate,
+    ).mockResolvedValue(
+      asResult({
+        response: ok,
+        data: {
+          instructorProfileId: 'p1',
+          displayName: null,
+          biography: null,
+          avatarUrl: null,
+          instructorShareRate: null,
+          defaultShareRate: 70,
+        },
+      }),
+    );
+
+    // Act
+    const result = await clearInstructorShareRate('p1');
+
+    // Assert
+    expect(result).toMatchObject({
+      isSuccess: true,
+      value: { instructorShareRate: null, defaultShareRate: 70 },
+    });
+  });
+
+  it('returns the generic message when clearing the Tỷ lệ chia riêng fails', async () => {
+    // Arrange
+    vi.mocked(
+      apiClient.deleteApiV1InstructorProfilesByInstructorProfileIdShareRate,
+    ).mockResolvedValue(asResult({ response: { ok: false, status: 500 } }));
+
+    // Act
+    const result = await clearInstructorShareRate('p1');
+
+    // Assert
+    expect(result).toEqual({
+      isSuccess: false,
+      message: 'Có sự cố khi lưu Tỷ lệ chia. Bạn thử lại sau ít phút.',
+    });
   });
 });

@@ -36,9 +36,9 @@ internal sealed class FakeLessonReader(IReadOnlyList<LessonListItemDto> lessons)
 /// <summary>Khóa có chủ là <see cref="OwnerProfile"/> cùng 3 Bài học xếp thứ tự 1..3.</summary>
 internal sealed class LessonScenario
 {
-    public InstructorProfileDto OwnerProfile { get; } = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+    public InstructorProfileDto OwnerProfile { get; } = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
 
-    public InstructorProfileDto OtherProfile { get; } = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+    public InstructorProfileDto OtherProfile { get; } = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
 
     public CourseAggregate Course { get; }
 

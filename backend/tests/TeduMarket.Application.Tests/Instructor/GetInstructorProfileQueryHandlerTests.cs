@@ -11,7 +11,7 @@ public sealed class GetInstructorProfileQueryHandlerTests
 {
     private readonly Guid _ownerId = Guid.NewGuid();
 
-    private InstructorProfileDto Profile => new(Guid.NewGuid(), _ownerId, "A", null, null);
+    private InstructorProfileDto Profile => new(Guid.NewGuid(), _ownerId, "A", null, null, null, 70);
 
     [Fact]
     public async Task Handle_OwnerInstructor_ReturnsProfileAsync()

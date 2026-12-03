@@ -1,17 +1,19 @@
 using Dapper;
 using Npgsql;
 using TeduMarket.Application.Instructor;
+using TeduMarket.Application.Revenue;
 
 namespace TeduMarket.Infrastructure.Instructor;
 
-internal sealed class InstructorProfileDapperReader(NpgsqlDataSource dataSource) : IInstructorProfileReader
+internal sealed class InstructorProfileDapperReader(NpgsqlDataSource dataSource, IDefaultShareRateProvider defaultShareRateProvider) : IInstructorProfileReader
 {
     private const string _findByIdSql = """
         SELECT p.instructor_profile_id AS InstructorProfileId,
                p.user_id AS UserId,
                p.display_name AS DisplayName,
                p.biography AS Biography,
-               p.avatar_url AS AvatarUrl
+               p.avatar_url AS AvatarUrl,
+               p.share_rate AS InstructorShareRate
         FROM instructor_profiles p
         WHERE p.instructor_profile_id = @Id
         """;
@@ -21,7 +23,8 @@ internal sealed class InstructorProfileDapperReader(NpgsqlDataSource dataSource)
                p.user_id AS UserId,
                p.display_name AS DisplayName,
                p.biography AS Biography,
-               p.avatar_url AS AvatarUrl
+               p.avatar_url AS AvatarUrl,
+               p.share_rate AS InstructorShareRate
         FROM instructor_profiles p
         WHERE p.user_id = @Id
         """;
@@ -36,7 +39,7 @@ internal sealed class InstructorProfileDapperReader(NpgsqlDataSource dataSource)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         var row = await connection.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(sql, new { Id = id }, cancellationToken: cancellationToken));
-        return row is null ? null : new InstructorProfileDto(row.InstructorProfileId, row.UserId, row.DisplayName, row.Biography, row.AvatarUrl);
+        return row is null ? null : new InstructorProfileDto(row.InstructorProfileId, row.UserId, row.DisplayName, row.Biography, row.AvatarUrl, row.InstructorShareRate, defaultShareRateProvider.DefaultShareRate);
     }
 
     private sealed class Row
@@ -50,5 +53,7 @@ internal sealed class InstructorProfileDapperReader(NpgsqlDataSource dataSource)
         public string? Biography { get; set; }
 
         public string? AvatarUrl { get; set; }
+
+        public int? InstructorShareRate { get; set; }
     }
 }

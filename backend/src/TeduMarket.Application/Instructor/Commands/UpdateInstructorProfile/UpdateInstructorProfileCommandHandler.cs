@@ -1,6 +1,7 @@
 using Mediator;
 using TeduMarket.Application.Common.Exceptions;
 using TeduMarket.Application.Identity;
+using TeduMarket.Application.Revenue;
 using TeduMarket.Domain.Common;
 using TeduMarket.Domain.Identity;
 using TeduMarket.Domain.Instructor;
@@ -11,6 +12,7 @@ public sealed class UpdateInstructorProfileCommandHandler(
     ICurrentUser currentUser,
     IInstructorProfileRepository instructorProfileRepository,
     IUnitOfWork unitOfWork,
+    IDefaultShareRateProvider defaultShareRateProvider,
     TimeProvider timeProvider)
     : ICommandHandler<UpdateInstructorProfileCommand, InstructorProfileDto>
 {
@@ -33,6 +35,8 @@ public sealed class UpdateInstructorProfileCommandHandler(
             instructorProfile.UserId,
             instructorProfile.DisplayName,
             instructorProfile.Biography,
-            instructorProfile.AvatarUrl);
+            instructorProfile.AvatarUrl,
+            instructorProfile.InstructorShareRate,
+            defaultShareRateProvider.DefaultShareRate);
     }
 }

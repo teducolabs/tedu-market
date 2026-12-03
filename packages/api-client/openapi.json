@@ -154,6 +154,58 @@
         "responses": { "200": { "description": "OK" } }
       }
     },
+    "/api/v1/instructor-profiles/{instructorProfileId}/share-rate": {
+      "put": {
+        "tags": ["InstructorProfiles"],
+        "parameters": [
+          {
+            "name": "instructorProfileId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SetInstructorShareRateRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InstructorProfileDto" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["InstructorProfiles"],
+        "parameters": [
+          {
+            "name": "instructorProfileId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InstructorProfileDto" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/categories": {
       "get": {
         "tags": ["Categories"],
@@ -1629,7 +1681,15 @@
         }
       },
       "InstructorProfileDto": {
-        "required": ["instructorProfileId", "userId", "displayName", "biography", "avatarUrl"],
+        "required": [
+          "instructorProfileId",
+          "userId",
+          "displayName",
+          "biography",
+          "avatarUrl",
+          "instructorShareRate",
+          "defaultShareRate"
+        ],
         "type": "object",
         "properties": {
           "instructorProfileId": {
@@ -1647,7 +1707,19 @@
             "description": "Tên hiển thị; `null` khi chưa cập nhật lần nào."
           },
           "biography": { "type": ["null", "string"], "description": "Giới thiệu." },
-          "avatarUrl": { "type": ["null", "string"], "description": "Url ảnh đại diện." }
+          "avatarUrl": { "type": ["null", "string"], "description": "Url ảnh đại diện." },
+          "instructorShareRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["null", "integer", "string"],
+            "description": "Tỷ lệ chia riêng (%); `null` khi dùng Tỷ lệ chia chung.",
+            "format": "int32"
+          },
+          "defaultShareRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "description": "Tỷ lệ chia chung (%) lấy từ cấu hình hệ thống.",
+            "format": "int32"
+          }
         }
       },
       "LearningCourseDto": {
@@ -2445,6 +2517,18 @@
         "type": "object",
         "properties": { "title": { "type": ["null", "string"] } },
         "description": "Command mẫu ghi vào PostgreSQL qua EF Core."
+      },
+      "SetInstructorShareRateRequest": {
+        "required": ["shareRate"],
+        "type": "object",
+        "properties": {
+          "shareRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["null", "integer", "string"],
+            "description": "Tỷ lệ chia riêng (%), số nguyên 0-100 (bắt buộc).",
+            "format": "int32"
+          }
+        }
       },
       "SetThumbnailRequest": {
         "required": ["objectKey"],

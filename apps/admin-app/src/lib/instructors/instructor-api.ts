@@ -1,10 +1,12 @@
 import {
   deleteApiV1InstructorProfilesByInstructorProfileId,
+  deleteApiV1InstructorProfilesByInstructorProfileIdShareRate,
   getApiV1InstructorProfilesByInstructorProfileId,
   getApiV1InstructorProfilesMe,
   getApiV1Users,
   postApiV1UsersByUserIdInstructorApproval,
   putApiV1InstructorProfilesByInstructorProfileId,
+  putApiV1InstructorProfilesByInstructorProfileIdShareRate,
   type InstructorProfileDto,
   type UserDto,
 } from '@tedu-market/api-client';
@@ -25,6 +27,10 @@ export interface InstructorProfileItem {
   displayName: string;
   biography: string;
   avatarUrl: string;
+  /** Tỷ lệ chia riêng (%); `null` khi dùng Tỷ lệ chia chung. */
+  instructorShareRate: number | null;
+  /** Tỷ lệ chia chung (%) lấy từ cấu hình hệ thống. */
+  defaultShareRate: number;
 }
 
 export interface InstructorProfileInput {
@@ -39,6 +45,9 @@ export interface InstructorProfileFieldErrors {
   avatarUrl?: string;
 }
 
+export type ShareRateResult =
+  { isSuccess: true; value: InstructorProfileItem } | { isSuccess: false; message: string };
+
 export type LoadResult<T> = { isSuccess: true; value: T } | { isSuccess: false };
 export type ActionResult = { isSuccess: true } | { isSuccess: false };
 export type SaveProfileResult =
@@ -47,6 +56,7 @@ export type SaveProfileResult =
 
 export const USERS_PAGE_SIZE = 20;
 export const USERS_MAX_PAGE_SIZE = 100;
+const SHARE_RATE_ERROR = 'Có sự cố khi lưu Tỷ lệ chia. Bạn thử lại sau ít phút.';
 const GENERIC_SAVE_ERROR = 'Có sự cố khi lưu hồ sơ. Bạn thử lại sau ít phút.';
 
 /** Gọi `GET /api/v1/users` (Admin): danh sách người dùng, lọc theo vai trò, 20 dòng mỗi trang. */
@@ -84,6 +94,9 @@ function toProfileItem(data: InstructorProfileDto): InstructorProfileItem {
     displayName: data.displayName ?? '',
     biography: data.biography ?? '',
     avatarUrl: data.avatarUrl ?? '',
+    instructorShareRate:
+      data.instructorShareRate === null ? null : Number(data.instructorShareRate),
+    defaultShareRate: Number(data.defaultShareRate),
   };
 }
 
@@ -151,4 +164,33 @@ export async function deleteInstructorProfile(instructorProfileId: string): Prom
     path: { instructorProfileId },
   });
   return { isSuccess: response?.ok === true };
+}
+
+/** Gọi `PUT /api/v1/instructor-profiles/{id}/share-rate` (Admin, FR-39); lỗi 400 trả thông điệp của ô Tỷ lệ chia riêng. */
+export async function setInstructorShareRate(
+  instructorProfileId: string,
+  shareRate: number,
+): Promise<ShareRateResult> {
+  const { data, response, error } = await putApiV1InstructorProfilesByInstructorProfileIdShareRate({
+    path: { instructorProfileId },
+    body: { shareRate },
+  });
+  if (response?.ok === true && data !== undefined) {
+    return { isSuccess: true, value: toProfileItem(data) };
+  }
+  const errors = response?.status === 400 && isRecord(error) ? error.errors : null;
+  return { isSuccess: false, message: firstMessage(errors, 'shareRate') ?? SHARE_RATE_ERROR };
+}
+
+/** Gọi `DELETE /api/v1/instructor-profiles/{id}/share-rate` (Admin, FR-39): quay về Tỷ lệ chia chung. */
+export async function clearInstructorShareRate(
+  instructorProfileId: string,
+): Promise<ShareRateResult> {
+  const { data, response } = await deleteApiV1InstructorProfilesByInstructorProfileIdShareRate({
+    path: { instructorProfileId },
+  });
+  if (response?.ok === true && data !== undefined) {
+    return { isSuccess: true, value: toProfileItem(data) };
+  }
+  return { isSuccess: false, message: SHARE_RATE_ERROR };
 }

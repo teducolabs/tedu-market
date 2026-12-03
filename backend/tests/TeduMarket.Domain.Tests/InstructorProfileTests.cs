@@ -128,4 +128,65 @@ public sealed class InstructorProfileTests
         // Assert
         Assert.Equal("INVALID_INSTRUCTOR_PROFILE", Assert.Throws<DomainException>(act).ErrorCode);
     }
+
+    [Fact]
+    public void SetShareRate_ValidRate_StoresRateAndUpdatedAt()
+    {
+        // Arrange
+        var instructorProfile = InstructorProfile.Create(Guid.NewGuid(), _now);
+
+        // Act
+        instructorProfile.SetShareRate(60, _now.AddHours(1));
+
+        // Assert
+        Assert.Equal(60, instructorProfile.InstructorShareRate);
+        Assert.Equal(_now.AddHours(1), instructorProfile.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void SetShareRate_BoundaryRate_Stores(int shareRate)
+    {
+        // Arrange
+        var instructorProfile = InstructorProfile.Create(Guid.NewGuid(), _now);
+
+        // Act
+        instructorProfile.SetShareRate(shareRate, _now);
+
+        // Assert
+        Assert.Equal(shareRate, instructorProfile.InstructorShareRate);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public void SetShareRate_OutOfRange_ThrowsDomainExceptionAndKeepsOldRate(int shareRate)
+    {
+        // Arrange
+        var instructorProfile = InstructorProfile.Create(Guid.NewGuid(), _now);
+        instructorProfile.SetShareRate(50, _now);
+
+        // Act
+        var act = () => instructorProfile.SetShareRate(shareRate, _now);
+
+        // Assert
+        Assert.Equal("INVALID_SHARE_RATE", Assert.Throws<DomainException>(act).ErrorCode);
+        Assert.Equal(50, instructorProfile.InstructorShareRate);
+    }
+
+    [Fact]
+    public void ClearShareRate_RateSet_ReturnsToNull()
+    {
+        // Arrange
+        var instructorProfile = InstructorProfile.Create(Guid.NewGuid(), _now);
+        instructorProfile.SetShareRate(50, _now);
+
+        // Act
+        instructorProfile.ClearShareRate(_now.AddHours(2));
+
+        // Assert
+        Assert.Null(instructorProfile.InstructorShareRate);
+        Assert.Equal(_now.AddHours(2), instructorProfile.UpdatedAt);
+    }
 }

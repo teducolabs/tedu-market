@@ -793,6 +793,10 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("display_name");
 
+                    b.Property<int?>("InstructorShareRate")
+                        .HasColumnType("integer")
+                        .HasColumnName("share_rate");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamptz")
                         .HasColumnName("updated_at");
@@ -807,7 +811,10 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_instructor_profiles_user_id");
 
-                    b.ToTable("instructor_profiles", (string)null);
+                    b.ToTable("instructor_profiles", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_instructor_profiles_share_rate", "share_rate IS NULL OR (share_rate >= 0 AND share_rate <= 100)");
+                        });
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Order.Order", b =>

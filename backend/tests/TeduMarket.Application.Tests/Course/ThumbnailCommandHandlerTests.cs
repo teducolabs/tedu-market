@@ -14,7 +14,7 @@ public sealed class ThumbnailCommandHandlerTests
 {
     private readonly FakeCategoryUnitOfWork _unitOfWork = new();
     private readonly FakeLastApprovedVersionRepository _versions = new();
-    private readonly InstructorProfileDto _ownerProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+    private readonly InstructorProfileDto _ownerProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
     private readonly CourseAggregate _course;
 
     public ThumbnailCommandHandlerTests() =>
@@ -65,7 +65,7 @@ public sealed class ThumbnailCommandHandlerTests
     public async Task CreateUpload_InstructorOfOtherCourse_ThrowsForbiddenAndIssuesNoUrlAsync()
     {
         // Arrange
-        var other = new InstructorProfileDto(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+        var other = new InstructorProfileDto(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
         var storage = new FakeThumbnailStorage();
         var handler = CreateUploadHandler(RoleNames.Instructor, other, storage, _course);
 
@@ -187,7 +187,7 @@ public sealed class ThumbnailCommandHandlerTests
     public async Task SetThumbnail_InstructorOfOtherCourse_ThrowsForbiddenAndKeepsCourseAsync()
     {
         // Arrange
-        var other = new InstructorProfileDto(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+        var other = new InstructorProfileDto(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
         var handler = CreateSetHandler(RoleNames.Instructor, other, new FakeThumbnailStorage(), _course);
 
         // Act

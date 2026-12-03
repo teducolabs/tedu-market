@@ -17,7 +17,14 @@ vi.mock('@tedu-market/ui', async (importOriginal) => ({
   showErrorToast: vi.fn(),
 }));
 
-const profile = { instructorProfileId: 'p1', displayName: '', biography: '', avatarUrl: '' };
+const profile = {
+  instructorProfileId: 'p1',
+  displayName: '',
+  biography: '',
+  avatarUrl: '',
+  instructorShareRate: null,
+  defaultShareRate: 70,
+};
 
 const renderPage = (role: AdminAppRole = 'Instructor') =>
   render(

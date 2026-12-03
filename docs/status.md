@@ -115,11 +115,11 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
 - [x] T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect — epic: Learning; phụ thuộc: T30, T39, T41, T64
 - [x] T57 Báo lỗi video: Học viên gửi, Admin nhận (backend và App quản trị) — epic: Learning; phụ thuộc: T20, T39, T41
-- [~] T58 Web học viên: Trang học (player HLS, danh sách Bài học, trạng thái, Gửi báo lỗi) — epic: Learning; phụ thuộc: T54, T56, T57
+- [x] T58 Web học viên: Trang học (player HLS, danh sách Bài học, trạng thái, Gửi báo lỗi) — epic: Learning; phụ thuộc: T54, T56, T57
 
 ### Phase 8 — Doanh thu Instructor
 
-- [ ] T59 Tỷ lệ chia chung và Tỷ lệ chia riêng: cấu hình, đặt/xóa và App quản trị — epic: Revenue; phụ thuộc: T21, T23
+- [x] T59 Tỷ lệ chia chung và Tỷ lệ chia riêng: cấu hình, đặt/xóa và App quản trị — epic: Revenue; phụ thuộc: T21, T23
 - [ ] T60 Khoản chia: sao chép tỷ lệ vào Đơn và ghi Khoản chia chờ duyệt khi Đã thanh toán — epic: Revenue; phụ thuộc: T47, T51, T59
 - [ ] T61 Duyệt Khoản chia, tính Số dư và App quản trị: Khoản chia chờ duyệt — epic: Revenue; phụ thuộc: T20, T60
 - [ ] T62 Phiếu chi: không vượt Số dư và App quản trị: Tạo phiếu chi — epic: Revenue; phụ thuộc: T20, T61
@@ -704,10 +704,11 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Revenue · **FR/NFR:** FR-38, FR-39 · **Phụ thuộc:** T21, T23
 - **Mô tả:** Đọc Tỷ lệ chia chung từ cấu hình; Admin đặt/xóa Tỷ lệ chia riêng cho Instructor (chỉ có tác dụng với Đơn hoàn thành sau lúc đổi) ngay trong màn hình Instructor.
 - **Acceptance criteria:**
-  - Đặt Tỷ lệ chia riêng không đổi Đơn đã Đã thanh toán
-  - Xóa thì quay về Tỷ lệ chia chung
-  - Đặt tỷ lệ riêng hiển thị trên Instructor đó
-  - Xóa thì hiển thị Tỷ lệ chia chung
+  - [ ] Đặt Tỷ lệ chia riêng không đổi Đơn đã Đã thanh toán — chưa kiểm chứng trên Đơn thật: tỷ lệ chỉ được sao chép vào Đơn ở T60; T59 chỉ đổi `instructor_profiles.share_rate` (unit `SetShareRate_ValidRate_StoresRateAndUpdatedAt`), không chạm bảng Đơn. Test trên Đơn thuộc T60
+  - [x] Xóa thì quay về Tỷ lệ chia chung — unit `ClearInstructorShareRateCommandHandlerTests`; integration `ShareRate_AdminSetsThenClears_ProfileShowsOwnRateThenDefaultRateAsync`
+  - [x] Đặt tỷ lệ riêng hiển thị trên Instructor đó — unit `InstructorShareRateSection` qua `InstructorProfileEditPage`; e2e `admin-app-instructor-share-rate.spec.ts`
+  - [x] Xóa thì hiển thị Tỷ lệ chia chung — cùng e2e và unit `shows the Tỷ lệ chia chung again when the own rate is cleared`
+  - Thêm: endpoint `PUT`/`DELETE /api/v1/instructor-profiles/{id}/share-rate` (Admin, 401/403/404/400 có integration); migration `AddInstructorShareRate`; cấu hình `Revenue:DefaultShareRate` (mặc định 70); `openapi.json` sinh từ host test tạm. Log [Proposed](decision-logs/2026-12-03-ty-le-chia-so-nguyen-phan-tram-mac-dinh-70.md). Màn hình nằm ở Sửa Hồ sơ Instructor `/instructors/:instructorProfileId`.
 
 ### T60 Khoản chia: sao chép tỷ lệ vào Đơn và ghi Khoản chia chờ duyệt khi Đã thanh toán
 

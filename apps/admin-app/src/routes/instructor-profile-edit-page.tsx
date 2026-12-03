@@ -17,6 +17,7 @@ import {
   type InstructorProfileItem,
 } from '../lib/instructors/instructor-api';
 import { InstructorProfileForm } from '../components/instructor-profile-form';
+import { InstructorShareRateSection } from '../components/instructor-share-rate-section';
 import type { AdminAppRole } from '../lib/sidebar-items';
 
 const LOAD_ERROR_MESSAGE = 'Có sự cố khi tải Hồ sơ Instructor. Bạn thử lại sau ít phút.';
@@ -107,22 +108,30 @@ export function InstructorProfileEditPage() {
       );
     }
     return (
-      <InstructorProfileForm
-        profile={state.profile}
-        errors={errors}
-        isSubmitting={isSubmitting}
-        onSubmit={handleSubmit}
-        onInvalid={setErrors}
-        secondaryAction={
-          <Button
-            tone="secondary"
-            disabled={isSubmitting}
-            onClick={() => void navigate('/instructors')}
-          >
-            Quay lại
-          </Button>
-        }
-      />
+      <div className="flex flex-col gap-8">
+        <InstructorProfileForm
+          profile={state.profile}
+          errors={errors}
+          isSubmitting={isSubmitting}
+          onSubmit={handleSubmit}
+          onInvalid={setErrors}
+          secondaryAction={
+            <Button
+              tone="secondary"
+              disabled={isSubmitting}
+              onClick={() => void navigate('/instructors')}
+            >
+              Quay lại
+            </Button>
+          }
+        />
+        <InstructorShareRateSection
+          profile={state.profile}
+          onChanged={(profile) => {
+            setState({ kind: 'Success', profile });
+          }}
+        />
+      </div>
     );
   };
 

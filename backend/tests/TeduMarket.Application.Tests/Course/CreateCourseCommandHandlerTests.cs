@@ -13,7 +13,7 @@ public sealed class CreateCourseCommandHandlerTests
     private readonly FakeCategoryUnitOfWork _unitOfWork = new();
     private readonly FakeCourseRepository _courses = new();
     private readonly Category _category = Category.Create("Lập trình", new FakeTimeProvider().GetUtcNow());
-    private readonly InstructorProfileDto _ownProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+    private readonly InstructorProfileDto _ownProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
 
     private CreateCourseCommandHandler CreateHandler(string role, InstructorProfileDto? byId = null, InstructorProfileDto? byUserId = null, bool categoryExists = true) =>
         new(

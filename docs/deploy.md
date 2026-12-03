@@ -40,6 +40,7 @@ Một VPS, Docker Compose, Nginx theo subdomain (khớp architecture.md mục 1,
 | Biến | Dùng cho |
 |---|---|
 | `ConnectionStrings__Default`, `POSTGRES_PASSWORD` | PostgreSQL |
+| `Revenue__DefaultShareRate` | Tỷ lệ chia chung (%), số nguyên 0-100, không bí mật; mặc định `70` |
 | `PaymentHook__ApiToken` | `X-API-Token` của hook (NFR-07) |
 | `VideoPlayback__SigningKey` | ký Token phát video (HMAC-SHA256, sinh bằng `openssl rand -hex 32`; đổi khóa thì mọi Token phát đang dùng mất hiệu lực; local đặt trong `.env.local`, không có giá trị mặc định) |
 | `VideoPlayback__AccelRedirectPrefix` | tiền tố vị trí nội bộ của Nginx cho X-Accel-Redirect (vd `/protected-video/`; không bí mật); để trống thì `api` tự stream file (dev) |

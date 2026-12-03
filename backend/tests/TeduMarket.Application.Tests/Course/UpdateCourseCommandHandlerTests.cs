@@ -14,7 +14,7 @@ public sealed class UpdateCourseCommandHandlerTests
 {
     private readonly FakeCategoryUnitOfWork _unitOfWork = new();
     private readonly Category _category = Category.Create("Lập trình", new FakeTimeProvider().GetUtcNow());
-    private readonly InstructorProfileDto _ownerProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+    private readonly InstructorProfileDto _ownerProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
     private readonly CourseAggregate _course;
     private readonly FakeLastApprovedVersionRepository _versions = new();
 
@@ -52,7 +52,7 @@ public sealed class UpdateCourseCommandHandlerTests
     public async Task Handle_InstructorOfOtherCourse_ThrowsForbiddenAndKeepsCourseAsync()
     {
         // Arrange
-        var other = new InstructorProfileDto(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+        var other = new InstructorProfileDto(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
         var handler = CreateHandler(RoleNames.Instructor, other, _course);
 
         // Act

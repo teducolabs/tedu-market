@@ -32,7 +32,7 @@ public sealed class UpdateInstructorProfileCommandHandlerTests
         Assert.Equal(1, _unitOfWork.SaveCount);
         Assert.Equal(
             new TeduMarket.Application.Instructor.InstructorProfileDto(
-                profile.InstructorProfileId, _ownerId, "Nguyễn Văn A", "Giới thiệu", "https://cdn.example.test/a.png"),
+                profile.InstructorProfileId, _ownerId, "Nguyễn Văn A", "Giới thiệu", "https://cdn.example.test/a.png", null, 70),
             result);
     }
 
@@ -116,5 +116,5 @@ public sealed class UpdateInstructorProfileCommandHandlerTests
     }
 
     private UpdateInstructorProfileCommandHandler CreateHandler(InstructorProfile? profile, string callerRole, Guid callerId) =>
-        new(new FakeCurrentUser(callerRole, callerId), new FakeProfileRepository(profile), _unitOfWork, _clock);
+        new(new FakeCurrentUser(callerRole, callerId), new FakeProfileRepository(profile), _unitOfWork, new FakeDefaultShareRateProvider(70), _clock);
 }

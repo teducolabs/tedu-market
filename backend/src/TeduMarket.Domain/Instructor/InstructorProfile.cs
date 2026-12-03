@@ -6,6 +6,8 @@ public sealed class InstructorProfile
     public const int DisplayNameMaxLength = 100;
     public const int BiographyMaxLength = 2000;
     public const int AvatarUrlMaxLength = 2048;
+    public const int ShareRateMinimum = 0;
+    public const int ShareRateMaximum = 100;
 
     private InstructorProfile()
     {
@@ -22,6 +24,9 @@ public sealed class InstructorProfile
     public string? Biography { get; private set; }
 
     public string? AvatarUrl { get; private set; }
+
+    /// <summary>Tỷ lệ chia riêng (%) do Admin đặt, số nguyên 0-100; <c>null</c> thì dùng Tỷ lệ chia chung (FR-39).</summary>
+    public int? InstructorShareRate { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -61,6 +66,25 @@ public sealed class InstructorProfile
         DisplayName = trimmedDisplayName;
         Biography = trimmedBiography;
         AvatarUrl = trimmedAvatarUrl;
+        UpdatedAt = updatedAt;
+    }
+
+    /// <summary>Đặt Tỷ lệ chia riêng; chỉ có tác dụng với Đơn Đã thanh toán sau lúc đổi vì tỷ lệ được sao chép vào Đơn lúc đó (FR-39).</summary>
+    public void SetShareRate(int shareRate, DateTimeOffset updatedAt)
+    {
+        if (shareRate is < ShareRateMinimum or > ShareRateMaximum)
+        {
+            throw new Common.DomainException("INVALID_SHARE_RATE", $"Tỷ lệ chia phải là số nguyên từ {ShareRateMinimum} đến {ShareRateMaximum}");
+        }
+
+        InstructorShareRate = shareRate;
+        UpdatedAt = updatedAt;
+    }
+
+    /// <summary>Xóa Tỷ lệ chia riêng để quay về Tỷ lệ chia chung (FR-39).</summary>
+    public void ClearShareRate(DateTimeOffset updatedAt)
+    {
+        InstructorShareRate = null;
         UpdatedAt = updatedAt;
     }
 

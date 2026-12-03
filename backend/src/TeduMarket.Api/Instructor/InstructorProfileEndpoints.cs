@@ -2,7 +2,9 @@ using Mediator;
 using Microsoft.AspNetCore.OutputCaching;
 using TeduMarket.Api.Common;
 using TeduMarket.Application.Instructor;
+using TeduMarket.Application.Instructor.Commands.ClearInstructorShareRate;
 using TeduMarket.Application.Instructor.Commands.DeleteInstructorProfile;
+using TeduMarket.Application.Instructor.Commands.SetInstructorShareRate;
 using TeduMarket.Application.Instructor.Commands.UpdateInstructorProfile;
 using TeduMarket.Application.Instructor.Queries.GetInstructorProfile;
 using TeduMarket.Application.Instructor.Queries.GetMyInstructorProfile;
@@ -43,6 +45,16 @@ public static class InstructorProfileEndpoints
             })
             .RequireAuthorization(AuthorizationPolicies.Admin);
 
+        group.MapPut("/{instructorProfileId:guid}/share-rate", async (Guid instructorProfileId, SetInstructorShareRateRequest request, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new SetInstructorShareRateCommand(instructorProfileId, request.ShareRate), cancellationToken)))
+            .Produces<InstructorProfileDto>()
+            .RequireAuthorization(AuthorizationPolicies.Admin);
+
+        group.MapDelete("/{instructorProfileId:guid}/share-rate", async (Guid instructorProfileId, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(new ClearInstructorShareRateCommand(instructorProfileId), cancellationToken)))
+            .Produces<InstructorProfileDto>()
+            .RequireAuthorization(AuthorizationPolicies.Admin);
+
         return api;
     }
 }
@@ -51,3 +63,6 @@ public static class InstructorProfileEndpoints
 /// <param name="Biography">Giới thiệu (tùy chọn).</param>
 /// <param name="AvatarUrl">Url ảnh đại diện http/https (tùy chọn).</param>
 public sealed record UpdateInstructorProfileRequest(string? DisplayName, string? Biography, string? AvatarUrl);
+
+/// <param name="ShareRate">Tỷ lệ chia riêng (%), số nguyên 0-100 (bắt buộc).</param>
+public sealed record SetInstructorShareRateRequest(int? ShareRate);

@@ -14,6 +14,7 @@ using TeduMarket.Application.Instructor;
 using TeduMarket.Application.Notification;
 using TeduMarket.Application.Order;
 using TeduMarket.Application.Payment;
+using TeduMarket.Application.Revenue;
 using TeduMarket.Application.Sample.Queries.GetSampleNotes;
 using TeduMarket.Application.Video;
 using TeduMarket.Domain.Cart;
@@ -38,6 +39,7 @@ using TeduMarket.Infrastructure.Order;
 using TeduMarket.Infrastructure.Outbox;
 using TeduMarket.Infrastructure.Payment;
 using TeduMarket.Infrastructure.Persistence;
+using TeduMarket.Infrastructure.Revenue;
 using TeduMarket.Infrastructure.Sample;
 using TeduMarket.Infrastructure.Video;
 
@@ -95,6 +97,8 @@ public static class DependencyInjection
         services.Configure<OrderExpirationOptions>(configuration.GetSection(OrderExpirationOptions.SectionName));
         services.AddSingleton<OrderExpirationProcessor>();
         services.AddHostedService<OrderExpirationBackgroundService>();
+        services.Configure<RevenueOptions>(configuration.GetSection(RevenueOptions.SectionName));
+        services.AddSingleton<IDefaultShareRateProvider, ConfiguredDefaultShareRateProvider>();
         services.Configure<PaymentOptions>(configuration.GetSection(PaymentOptions.SectionName));
         services.AddScoped<IPaymentAccountProvider, ConfiguredPaymentAccountProvider>();
         services.Configure<PaymentHookOptions>(configuration.GetSection(PaymentHookOptions.SectionName));

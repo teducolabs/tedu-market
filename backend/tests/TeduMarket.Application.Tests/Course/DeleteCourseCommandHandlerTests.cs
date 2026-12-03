@@ -15,7 +15,7 @@ namespace TeduMarket.Application.Tests.Course;
 public sealed class DeleteCourseCommandHandlerTests
 {
     private readonly FakeCategoryUnitOfWork _unitOfWork = new();
-    private readonly InstructorProfileDto _ownerProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+    private readonly InstructorProfileDto _ownerProfile = new(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
     private readonly CourseAggregate _course;
 
     public DeleteCourseCommandHandlerTests() =>
@@ -58,7 +58,7 @@ public sealed class DeleteCourseCommandHandlerTests
     {
         // Arrange
         var courses = new FakeCourseRepository(_course);
-        var other = new InstructorProfileDto(Guid.NewGuid(), Guid.NewGuid(), null, null, null);
+        var other = new InstructorProfileDto(Guid.NewGuid(), Guid.NewGuid(), null, null, null, null, 70);
         var handler = CreateHandler(RoleNames.Instructor, courses, other);
 
         // Act

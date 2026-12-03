@@ -257,6 +257,96 @@ public sealed class InstructorProfileTests(PostgresFixture postgres) : IAsyncLif
         Assert.Equal([RoleNames.Instructor, RoleNames.Student], await GetRolesAsync(instructor.UserId));
     }
 
+    [Fact]
+    public async Task ShareRate_AdminSetsThenClears_ProfileShowsOwnRateThenDefaultRateAsync()
+    {
+        // Arrange
+        var instructor = await CreateInstructorAsync();
+        using var admin = await CreateAuthorizedClientAsync(await Host.CreateUserAsync(RoleNames.Admin));
+
+        // Act
+        var setResponse = await admin.PutAsJsonAsync($"/api/v1/instructor-profiles/{instructor.ProfileId}/share-rate", new { shareRate = 60 });
+        var afterSet = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/instructor-profiles/{instructor.ProfileId}");
+        var clearResponse = await admin.DeleteAsync($"/api/v1/instructor-profiles/{instructor.ProfileId}/share-rate");
+        var afterClear = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/instructor-profiles/{instructor.ProfileId}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, setResponse.StatusCode);
+        Assert.Equal(60, afterSet.GetProperty("instructorShareRate").GetInt32());
+        Assert.Equal(70, afterSet.GetProperty("defaultShareRate").GetInt32());
+        Assert.Equal(HttpStatusCode.OK, clearResponse.StatusCode);
+        Assert.Equal(JsonValueKind.Null, afterClear.GetProperty("instructorShareRate").ValueKind);
+        Assert.Equal(70, afterClear.GetProperty("defaultShareRate").GetInt32());
+    }
+
+    [Fact]
+    public async Task ShareRate_OutOfRange_Returns400WithFieldErrorAndKeepsRateAsync()
+    {
+        // Arrange
+        var instructor = await CreateInstructorAsync();
+        using var admin = await CreateAuthorizedClientAsync(await Host.CreateUserAsync(RoleNames.Admin));
+        await admin.PutAsJsonAsync($"/api/v1/instructor-profiles/{instructor.ProfileId}/share-rate", new { shareRate = 60 });
+
+        // Act
+        var response = await admin.PutAsJsonAsync($"/api/v1/instructor-profiles/{instructor.ProfileId}/share-rate", new { shareRate = 101 });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(body.GetProperty("errors").TryGetProperty("shareRate", out _));
+        Assert.Equal(60, await GetShareRateAsync(instructor.ProfileId));
+    }
+
+    [Fact]
+    public async Task ShareRate_InstructorOwner_Returns403AndKeepsRateAsync()
+    {
+        // Arrange
+        var instructor = await CreateInstructorAsync();
+        using var owner = await CreateAuthorizedClientAsync(instructor.UserId);
+
+        // Act
+        var setResponse = await owner.PutAsJsonAsync($"/api/v1/instructor-profiles/{instructor.ProfileId}/share-rate", new { shareRate = 100 });
+        var clearResponse = await owner.DeleteAsync($"/api/v1/instructor-profiles/{instructor.ProfileId}/share-rate");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, setResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, clearResponse.StatusCode);
+        Assert.Null(await GetShareRateAsync(instructor.ProfileId));
+    }
+
+    [Fact]
+    public async Task ShareRate_Anonymous_Returns401Async()
+    {
+        // Arrange
+        using var client = Host.CreateClient();
+
+        // Act
+        var response = await client.PutAsJsonAsync($"/api/v1/instructor-profiles/{Guid.NewGuid()}/share-rate", new { shareRate = 50 });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ShareRate_UnknownProfile_Returns404Async()
+    {
+        // Arrange
+        using var admin = await CreateAuthorizedClientAsync(await Host.CreateUserAsync(RoleNames.Admin));
+
+        // Act
+        var response = await admin.DeleteAsync($"/api/v1/instructor-profiles/{Guid.NewGuid()}/share-rate");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    private async Task<int?> GetShareRateAsync(Guid profileId)
+    {
+        await using var scope = Host.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return dbContext.Set<InstructorProfile>().Single(profile => profile.InstructorProfileId == profileId).InstructorShareRate;
+    }
+
     private async Task<(Guid UserId, Guid ProfileId)> CreateInstructorAsync()
     {
         var userId = await Host.CreateUserAsync(RoleNames.Student);

@@ -1,5 +1,6 @@
 using TeduMarket.Application.Identity;
 using TeduMarket.Application.Instructor;
+using TeduMarket.Application.Revenue;
 using TeduMarket.Domain.Common;
 using TeduMarket.Domain.Instructor;
 
@@ -66,4 +67,9 @@ internal sealed class FakeProfileReader(InstructorProfileDto? byId, InstructorPr
     public Task<InstructorProfileDto?> FindAsync(Guid instructorProfileId, CancellationToken cancellationToken) => Task.FromResult(byId);
 
     public Task<InstructorProfileDto?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(byUserId);
+}
+
+internal sealed class FakeDefaultShareRateProvider(int defaultShareRate) : IDefaultShareRateProvider
+{
+    public int DefaultShareRate { get; } = defaultShareRate;
 }
