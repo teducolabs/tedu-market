@@ -21,6 +21,7 @@ import { CourseApprovalDetailPage } from './routes/course-approval-detail-page';
 import { CourseApprovalsPage } from './routes/course-approvals-page';
 import { CourseFormPage } from './routes/course-form-page';
 import { CoursesPage } from './routes/courses-page';
+import { OrdersPage } from './routes/orders-page';
 import { LessonsPage } from './routes/lessons-page';
 import { InstructorProfilePage } from './routes/instructor-profile-page';
 import { InstructorProfileEditPage } from './routes/instructor-profile-edit-page';
@@ -50,6 +51,7 @@ function createAppRouter() {
           <Route path="/instructor-profile" element={<InstructorProfilePage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/coupons" element={<CouponsPage />} />
+          <Route path="/orders" element={<OrdersPage />} />
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/courses/new" element={<CourseFormPage />} />
           <Route path="/courses/:courseId" element={<CourseFormPage />} />
@@ -64,6 +66,7 @@ function createAppRouter() {
               item.path !== '/instructor-profile' &&
               item.path !== '/categories' &&
               item.path !== '/coupons' &&
+              item.path !== '/orders' &&
               item.path !== '/courses' &&
               item.path !== '/course-approvals',
           ).map((item) => (

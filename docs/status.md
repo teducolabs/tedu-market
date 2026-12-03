@@ -109,7 +109,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 - [x] T52 Lịch sử đơn và danh sách Đơn cho Admin (backend) — epic: Order; phụ thuộc: T45
 - [x] T53 Web học viên: Checkout và Thanh toán (Mã QR, đếm ngược, polling, các trạng thái) — epic: Payment; phụ thuộc: T19, T44, T46
 - [x] T54 Web học viên: Khóa học của tôi và Lịch sử đơn — epic: Enrollment; phụ thuộc: T19, T41, T52
-- [ ] T55 App quản trị: Đơn (danh sách, chi tiết, Xử lý đơn) — epic: Order; phụ thuộc: T20, T51, T52
+- [x] T55 App quản trị: Đơn (danh sách, chi tiết, Xử lý đơn) — epic: Order; phụ thuộc: T20, T51, T52
 
 ### Phase 7 — Học và phát video
 
@@ -599,7 +599,7 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Mô tả:** Hook báo sai số tiền thì ghi `AmountDiscrepancy`, Đơn sang Đang chờ, trả 400 `AMOUNT_MISMATCH`. Hook báo tiền cho Đơn Hết hạn hoặc Đã hủy (hoặc Mới quá hạn) ghi Payment, đổi Đơn sang Đang chờ, trả 200, không tạo Enrollment.
 - **Acceptance criteria:**
   - [x] Số tiền thiếu hoặc thừa không tạo Enrollment — integration `PaymentHookTests.Hook_WrongAmount_RecordsDiscrepancyPutsOrderOnHoldAndReturnsAmountMismatchAsync` (thiếu 1.000, thừa 1.500: 400 `AMOUNT_MISMATCH`, Đơn `OnHold`, 0 `outbox_messages` `order.paid`, 0 `enrollments`); unit `Handle_WrongAmountOnActiveOrder_*`, domain `AmountDiscrepancyTests`
-  - [~] Đơn Đang chờ hiện Chênh lệch tiền cho Admin — backend đã ghi `amount_discrepancies` và T52 trả qua `GET /api/v1/managed-orders` (integration `OrderListTests.ListManagedOrders_OnHoldOrderFromWrongAmount_*`); màn hình Admin còn chờ T55
+  - [x] Đơn Đang chờ hiện Chênh lệch tiền cho Admin — backend đã ghi `amount_discrepancies` và T52 trả qua `GET /api/v1/managed-orders` (integration `OrderListTests.ListManagedOrders_OnHoldOrderFromWrongAmount_*`); màn hình Admin do T55 (unit `OrdersPage` › `shows order detail with student, courses, transfer content and discrepancy`; e2e `admin-app-orders.spec.ts` › `shows the detail then moves the Đang chờ order...`)
   - [x] Đơn Hết hạn nhận hook thành Đang chờ và hook trả 200 — integration `Hook_ExactAmountOnClosedOrder_RecordsPaymentPutsOrderOnHoldAndReturnsOkAsync` (Expired, Cancelled), `Hook_NewOrderPastExpiry_*`; unit `Handle_ExactAmountOnClosedOrder_*`, `Handle_NewOrderPastExpiry_*`
   - [x] Không có Enrollment nào được tạo — các integration trên khẳng định 0 `enrollments` và 0 `outbox_messages` `order.paid`; Đơn `OnHold` sau đó vẫn `Paid` được khi đủ tiền (`Hook_WrongAmountThenExactAmount_*`)
   - Thêm theo mô tả thẻ: mỗi lần Hook ghi 1 `Payment`; Đơn Hết hạn mà sai tiền vẫn 400 `AMOUNT_MISMATCH` và ghi Chênh lệch tiền (`Hook_WrongAmountOnExpiredOrder_*`, chủ dự án chốt); Đơn đã `Paid` nhận hook sai tiền chỉ trả 200, không ghi gì; 12 hook sai tiền song song giữ `OnHold`, 12 `Payment`; lỗi khi ghi Chênh lệch tiền rollback cả `Payment` và `OnHold` (500). Không có e2e: chưa có màn hình (T52/T53). Migration `CreateAmountDiscrepancies`; không đổi contract OpenAPI (hook trả thêm `orderStatus` `OnHold`). Log [Active](decision-logs/2026-12-02-hook-sai-tien-don-het-han-ghi-dang-cho.md).
@@ -657,8 +657,9 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Order · **FR/NFR:** FR-24, FR-33 · **Phụ thuộc:** T20, T51, T52
 - **Mô tả:** Bảng Đơn có lọc, chi tiết có Mã đơn, Học viên, khóa, Nội dung chuyển khoản, Chênh lệch tiền; modal nêu hệ quả trước khi chuyển trạng thái.
 - **Acceptance criteria:**
-  - Modal Đã hủy nêu việc thu hồi Enrollment
-  - Đơn vừa đổi trạng thái hiện toast "Đơn vừa được cập nhật, vui lòng xem lại"
+  - [x] Modal Đã hủy nêu việc thu hồi Enrollment — unit `OrdersPage` (`warns about revoking Enrollment before moving to Đã hủy`); e2e `shows the detail then moves the Đang chờ order to Đã hủy after the consequence modal`
+  - [x] Đơn vừa đổi trạng thái hiện toast "Đơn vừa được cập nhật, vui lòng xem lại" — unit `OrdersPage` (`shows the changed toast and reloads...`), `order-api` (`returns Changed when the API answers 400 ...`); e2e `shows the order updated toast when the order changed under the Admin`
+  - Thêm theo mô tả thẻ: `/orders` chỉ Admin (Instructor: không có quyền); bảng Mã đơn, Học viên, Khóa học, Giá cuối, Trạng thái, Ngày tạo, lọc trạng thái, phân trang 20 đơn; chi tiết mở ngay trên bảng (không có endpoint chi tiết) với Mã đơn, Học viên, Nội dung chuyển khoản, khóa, Chênh lệch tiền (Thừa/Thiếu); modal Đã thanh toán nêu việc tạo Enrollment và Khoản chia; Success toast "Đơn đã chuyển sang …"; Loading/Empty/Error đủ. Test: unit `order-api`, `OrdersPage` (17 test); e2e `admin-app-orders.spec.ts` 4 test (API giả bằng `page.route`). Không đổi backend/`openapi.json`/glossary/migration. Lưu ý: chi tiết chưa hiện "lịch sử trạng thái" (ux.md nói "badge và lịch sử trạng thái cập nhật") vì API chưa trả `order_resolutions`, xem Việc phát sinh.
 
 ### T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect
 
