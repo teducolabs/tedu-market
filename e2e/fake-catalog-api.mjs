@@ -92,8 +92,125 @@ function sendProblem(response, errorCode) {
   response.end(JSON.stringify({ status: 400, errorCode }));
 }
 
+// Đơn giả theo access token. Token chứa "slow" thì Đơn Mới trả 429 cho Mã QR. Test đổi trạng thái Đơn qua
+// POST /__test/orders/{orderId}/status (không cần token), khóa của Đơn Đã thanh toán hiện ở Khóa học của tôi.
+const orders = new Map();
+
+function toOrderDto(order) {
+  return {
+    orderId: order.orderId,
+    orderCode: order.orderCode,
+    status: order.status,
+    items: order.courses.map((course) => ({
+      courseId: course.courseId,
+      price: course.price,
+      finalPrice: course.price,
+    })),
+    couponCode: null,
+    listTotal: order.total,
+    discountAmount: 0,
+    finalPrice: order.total,
+    createdAt: order.createdAt,
+    expiresAt: order.expiresAt,
+  };
+}
+
+function handleOrdersApi(request, response, url, token) {
+  const orderMatch = /^\/api\/v1\/orders\/([^/]+?)(\/payment)?$/.exec(url.pathname);
+  if (url.pathname === '/api/v1/orders' && request.method === 'POST') {
+    const cart = readCart(token);
+    if (cart.courseIds.length === 0) {
+      sendProblem(response, 'CART_EMPTY');
+      return true;
+    }
+    const key = request.headers['idempotency-key'] ?? '';
+    const existing = [...orders.values()].find(
+      (order) => order.token === token && order.idempotencyKey === key,
+    );
+    if (existing !== undefined) {
+      sendJson(response, toOrderDto(existing));
+      return true;
+    }
+    const orderCourses = cart.courseIds.map((courseId) =>
+      courses.find((course) => course.courseId === courseId),
+    );
+    const orderId = `don-${String(orders.size + 1)}-${token}`;
+    const order = {
+      orderId,
+      token,
+      idempotencyKey: key,
+      orderCode: `E2E${String(orders.size + 1).padStart(7, '0')}`,
+      status: 'New',
+      courses: orderCourses,
+      total: orderCourses.reduce((sum, course) => sum + course.price, 0),
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+    };
+    orders.set(orderId, order);
+    cart.courseIds = [];
+    cart.couponCode = null;
+    sendJson(response, toOrderDto(order));
+    return true;
+  }
+  if (orderMatch === null) {
+    return false;
+  }
+  const order = orders.get(decodeURIComponent(orderMatch[1]));
+  if (order === undefined || order.token !== token) {
+    response.writeHead(404);
+    response.end();
+    return true;
+  }
+  if (orderMatch[2] === undefined) {
+    sendJson(response, toOrderDto(order));
+    return true;
+  }
+  if (token.includes('slow')) {
+    response.writeHead(429, { 'Content-Type': 'application/problem+json' });
+    response.end(JSON.stringify({ status: 429, errorCode: 'RATE_LIMITED' }));
+    return true;
+  }
+  if (order.status !== 'New') {
+    sendProblem(response, 'ORDER_NOT_PAYABLE');
+    return true;
+  }
+  sendJson(response, {
+    orderId: order.orderId,
+    orderCode: order.orderCode,
+    amount: order.total,
+    transferContent: order.orderCode,
+    qrPayload: '000201',
+    bankBin: '970436',
+    accountNumber: '0011223344',
+    accountName: 'TEDU MARKET',
+    expiresAt: order.expiresAt,
+  });
+  return true;
+}
+
+async function handleTestApi(request, response, url) {
+  const match = /^\/__test\/orders\/([^/]+)\/status$/.exec(url.pathname);
+  if (match === null || request.method !== 'POST') {
+    return false;
+  }
+  const order = orders.get(decodeURIComponent(match[1]));
+  const body = await readBody(request);
+  if (order === undefined) {
+    response.writeHead(404);
+    response.end();
+    return true;
+  }
+  order.status = body.status;
+  sendJson(response, toOrderDto(order));
+  return true;
+}
+
 async function handleStudentApi(request, response, url) {
-  if (url.pathname !== '/api/v1/my-courses' && !url.pathname.startsWith('/api/v1/cart')) {
+  if (
+    url.pathname !== '/api/v1/my-courses' &&
+    !url.pathname.startsWith('/api/v1/cart') &&
+    !url.pathname.startsWith('/api/v1/orders')
+  ) {
     return false;
   }
   const token = (request.headers.authorization ?? '').replace('Bearer ', '');
@@ -103,9 +220,13 @@ async function handleStudentApi(request, response, url) {
     return true;
   }
   if (url.pathname === '/api/v1/my-courses') {
-    const owned = courses.filter(
-      (course) => token.includes('owner') && course.slug === OWNED_COURSE_SLUG,
-    );
+    const paidCourses = [...orders.values()]
+      .filter((order) => order.token === token && order.status === 'Paid')
+      .flatMap((order) => order.courses);
+    const owned = [
+      ...courses.filter((course) => token.includes('owner') && course.slug === OWNED_COURSE_SLUG),
+      ...paidCourses,
+    ];
     sendJson(
       response,
       owned.map((course) => ({
@@ -116,8 +237,8 @@ async function handleStudentApi(request, response, url) {
     );
     return true;
   }
-  if (!url.pathname.startsWith('/api/v1/cart')) {
-    return false;
+  if (url.pathname.startsWith('/api/v1/orders')) {
+    return handleOrdersApi(request, response, url, token);
   }
   const cart = readCart(token);
   const itemMatch = /^\/api\/v1\/cart\/items\/([^/]+)$/.exec(url.pathname);
@@ -150,7 +271,10 @@ async function handleStudentApi(request, response, url) {
 http
   .createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', `http://127.0.0.1:${String(PORT)}`);
-    if (await handleStudentApi(request, response, url)) {
+    if (
+      (await handleTestApi(request, response, url)) ||
+      (await handleStudentApi(request, response, url))
+    ) {
       return;
     }
     if (url.pathname === '/api/v1/categories') {

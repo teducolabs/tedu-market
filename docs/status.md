@@ -107,7 +107,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 - [x] T50 Enrollment từ Outbox (idempotent), email hoàn thành đơn và integration test race — epic: Enrollment; phụ thuộc: T18, T41, T47, T49
 - [~] T51 Xử lý đơn (OrderResolution): Admin chuyển sang Đã thanh toán/Đã hủy, thu hồi Enrollment — epic: Order; phụ thuộc: T47, T50
 - [~] T52 Lịch sử đơn và danh sách Đơn cho Admin (backend) — epic: Order; phụ thuộc: T45
-- [ ] T53 Web học viên: Checkout và Thanh toán (Mã QR, đếm ngược, polling, các trạng thái) — epic: Payment; phụ thuộc: T19, T44, T46
+- [~] T53 Web học viên: Checkout và Thanh toán (Mã QR, đếm ngược, polling, các trạng thái) — epic: Payment; phụ thuộc: T19, T44, T46
 - [ ] T54 Web học viên: Khóa học của tôi và Lịch sử đơn — epic: Enrollment; phụ thuộc: T19, T41, T52
 - [ ] T55 App quản trị: Đơn (danh sách, chi tiết, Xử lý đơn) — epic: Order; phụ thuộc: T20, T51, T52
 
@@ -638,8 +638,9 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Payment · **FR/NFR:** FR-08, FR-09, FR-10, FR-11, FR-13, FR-32, FR-53 · **Phụ thuộc:** T19, T44, T46
 - **Mô tả:** Màn hình Thanh toán chỉ có Mã QR, số tiền, Nội dung chuyển khoản (nút sao chép), Mã đơn, đếm ngược 15 phút, polling ~3 giây; xử lý Đã thanh toán, Hết hạn, Đang chờ, lỗi 429.
 - **Acceptance criteria:**
-  - Đơn Đã thanh toán hiện "Thanh toán thành công" rồi nút Vào học
-  - Hết hạn và Đang chờ hiện đúng thông điệp ở ux.md
+  - [x] Đơn Đã thanh toán hiện "Thanh toán thành công" rồi nút Vào học — unit `PaymentView` (`shows Thanh toán thành công and a disabled button until the Enrollment exists...`, `shows the Vào học link...`, `opens Vào học after about 30 seconds...`); e2e `student-web-checkout.spec.ts` › `shows Thanh toán thành công then Vào học after the order is Paid`
+  - [x] Hết hạn và Đang chờ hiện đúng thông điệp ở ux.md — unit `shows Hết hạn with the Đang chờ hint...`, `switches to Hết hạn when the countdown reaches zero`, `shows the Đang chờ message when polling returns OnHold`; e2e `...goes OnHold`, `...Expired`
+  - Thêm theo mô tả thẻ: nút Checkout ở Giỏ hàng (Server Action `checkoutCart`, `Idempotency-Key` giữ qua "Thử lại", 409 thử lại 1 lần); Mã QR là ảnh `vietqr.co` (chỉ định của chủ dự án), Nội dung chuyển khoản có nút sao chép, Mã đơn, đếm ngược (thông báo ở còn 5 phút và 1 phút), polling 3 giây, dải "Chưa cập nhật được trạng thái, đang thử lại" khi hỏi lỗi, 429, không có Đơn → về Giỏ hàng, Đã hủy ("Đơn đã bị hủy", thêm vào ux.md). Không đổi backend/`openapi.json`/glossary. Test: unit `order-actions`, `fetch-payment-page`, `qr-image-url`, `payment-view`, `cart-view`; e2e 6 test với `e2e/fake-catalog-api.mjs` (thêm Đơn giả và `POST /__test/orders/{id}/status`). Log [Proposed](decision-logs/2026-12-03-web-ve-ma-qr-bang-anh-dich-vu-vietqr-co.md). Luồng e2e bắt buộc "Checkout → hook → Vào học → phát Video" chưa trọn: chưa có Trang học/Video.
 
 ### T54 Web học viên: Khóa học của tôi và Lịch sử đơn
 

@@ -1,12 +1,12 @@
 'use client';
 
 import type { CartDto, CartItemDto } from '@tedu-market/api-client';
-import { Button, EmptyState, FormField, Input, showErrorToast } from '@tedu-market/ui';
+import { Banner, Button, EmptyState, FormField, Input, showErrorToast } from '@tedu-market/ui';
 import { Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition, type SyntheticEvent } from 'react';
+import { useRef, useState, useTransition, type SyntheticEvent } from 'react';
 import {
   applyCartCoupon,
   removeCartCoupon,
@@ -15,6 +15,7 @@ import {
 } from '../../lib/cart/cart-actions';
 import { getCartErrorMessage } from '../../lib/cart/cart-error-messages';
 import { formatPrice } from '../../lib/courses/format-price';
+import { checkoutCart } from '../../lib/order/order-actions';
 
 export const COUPON_REQUIRED_MESSAGE = 'Nhập Mã Coupon để áp dụng.';
 
@@ -70,6 +71,10 @@ export function CartView({ cart }: { cart: CartDto }) {
   const [isApplying, startApplying] = useTransition();
   const [, startRemoving] = useTransition();
   const [isRemovingCoupon, startRemovingCoupon] = useTransition();
+  const [checkoutError, setCheckoutError] = useState<string | undefined>(undefined);
+  const [isCheckingOut, startCheckout] = useTransition();
+  // Giữ cùng khóa cho tới khi Checkout thành công: bấm lại hay "Thử lại" vẫn chỉ tạo 1 Đơn (FR-09).
+  const idempotencyKey = useRef<string | null>(null);
 
   if (cart.items.length === 0) {
     return (
@@ -128,6 +133,22 @@ export function CartView({ cart }: { cart: CartDto }) {
       const result = await removeCartCoupon();
       if (!result.isSuccess) {
         handleFailure(result);
+      }
+    });
+  };
+
+  const checkout = () => {
+    idempotencyKey.current ??= crypto.randomUUID();
+    const key = idempotencyKey.current;
+    setCheckoutError(undefined);
+    startCheckout(async () => {
+      const result = await checkoutCart(key);
+      if (result.isSuccess) {
+        router.push(`/checkout/${result.orderId}`);
+      } else if (result.isSignInRequired) {
+        window.location.assign('/sign-in?returnTo=%2Fcart');
+      } else {
+        setCheckoutError(result.message);
       }
     });
   };
@@ -203,6 +224,11 @@ export function CartView({ cart }: { cart: CartDto }) {
             <dd className="text-primary">{formatPrice(cart.finalPrice)}</dd>
           </div>
         </dl>
+
+        {checkoutError === undefined ? null : <Banner tone="error">{checkoutError}</Banner>}
+        <Button isLoading={isCheckingOut} onClick={checkout}>
+          {checkoutError === undefined ? 'Checkout' : 'Thử lại'}
+        </Button>
       </aside>
     </div>
   );
