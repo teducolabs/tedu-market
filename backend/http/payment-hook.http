@@ -1,0 +1,60 @@
+### Test Hook thanh toán (T47, T49) — dùng với extension REST Client (VS Code) hoặc HTTP Client (JetBrains).
+### Chỉ dùng cho môi trường dev/staging; KHÔNG ghi token thật vào file này.
+### Đặt `PaymentHook__ApiToken` cho API (xem .env.example) rồi điền cùng giá trị vào `hookToken` bên dưới khi chạy, đừng commit.
+
+@baseUrl = http://localhost:5000
+@hookToken = xxx
+# Lấy từ màn hình Thanh toán (Nội dung chuyển khoản = Mã đơn) và số tiền của Đơn
+@transferContent = xxx
+@amount = 0
+
+### 1. Tiền về đủ → Đơn Đã thanh toán (200). Gọi lại vẫn 200, chỉ Paid một lần.
+POST {{baseUrl}}/api/v1/payments/hook
+Content-Type: application/json
+X-API-Token: {{hookToken}}
+
+{
+  "transferContent": "{{transferContent}}",
+  "amount": {{amount}},
+  "transactionReference": "TEST-0001"
+}
+
+### 2. Thiếu số tiền (khác tổng Đơn) → 400 AMOUNT_MISMATCH, Đơn sang Đang chờ
+POST {{baseUrl}}/api/v1/payments/hook
+Content-Type: application/json
+X-API-Token: {{hookToken}}
+
+{
+  "transferContent": "{{transferContent}}",
+  "amount": 1000,
+  "transactionReference": "TEST-0002"
+}
+
+### 3. Không tìm thấy Đơn → 400 ORDER_NOT_FOUND
+POST {{baseUrl}}/api/v1/payments/hook
+Content-Type: application/json
+X-API-Token: {{hookToken}}
+
+{
+  "transferContent": "KHONGCODON",
+  "amount": {{amount}}
+}
+
+### 4. Sai token → 400 INVALID_TOKEN, không đổi dữ liệu
+POST {{baseUrl}}/api/v1/payments/hook
+Content-Type: application/json
+X-API-Token: sai-token
+
+{
+  "transferContent": "{{transferContent}}",
+  "amount": {{amount}}
+}
+
+### 5. Thiếu token → 400 INVALID_TOKEN
+POST {{baseUrl}}/api/v1/payments/hook
+Content-Type: application/json
+
+{
+  "transferContent": "{{transferContent}}",
+  "amount": {{amount}}
+}
