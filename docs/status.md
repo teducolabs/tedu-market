@@ -131,7 +131,8 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 
 - [ ] T64 Dựng VPS: Docker, user deploy, Nginx 3 subdomain, TLS, volume Video — epic: Hạ tầng/CI-CD; phụ thuộc: —
 - [ ] T65 docker-compose.prod.yml, `.env.example`, secrets, project `tedu-prod` và ghim image MinIO — epic: Hạ tầng/CI-CD; phụ thuộc: T12, T64
-- [ ] T67 Job `deploy-prod` có người duyệt và script rollback — epic: Hạ tầng/CI-CD; phụ thuộc: T65
+- [ ] T66 Script deploy production: pre-check, dump trước migration, migration bundle, `up --wait`, smoke test — epic: Hạ tầng/CI-CD; phụ thuộc: T65
+- [ ] T67 Job `deploy-prod` có người duyệt và script rollback — epic: Hạ tầng/CI-CD; phụ thuộc: T66
 - [ ] T68 Backup và restore: pg_dump hằng ngày, đồng bộ Video và MinIO ra ngoài VPS — epic: Hạ tầng/CI-CD; phụ thuộc: T65
 - [ ] T69 Bộ test phân quyền API: vai trò, IDOR, URL file video — epic: Chất lượng & vận hành; phụ thuộc: T51, T56, T62
 - [ ] T70 Go-live production lần đầu — epic: Chất lượng & vận hành; phụ thuộc: T67, T68, T69
@@ -770,10 +771,19 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
   - Image MinIO của production ghim tag hoặc digest cụ thể, ghi lý do chọn trong decision log
   - Compose dev dùng cùng image đã ghim (hoặc ghi rõ lý do khác)
 
+### T66 Script deploy production: pre-check, dump trước migration, migration bundle, `up --wait`, smoke test
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-09, NFR-14, NFR-20, NFR-21 · **Phụ thuộc:** T65
+- **Mô tả:** Viết `scripts/deploy.sh <SHA>` và `scripts/smoke.sh` chạy trên VPS tại `/srv/tedu-market`, làm đúng deploy.md mục 6 cho môi trường duy nhất `prod`: pre-check (image `SHA` có trên GHCR, ổ đĩa trống ≥ 20%), lưu `.tag-prod.prev`, `pg_dump` trước migration (dùng `scripts/backup.sh` khi T68 xong), `run --rm migrator`, `pull` + `up -d --remove-orphans --wait`, smoke test 11–15. Lần đầu chạy tay để xác nhận quy trình trước khi đưa vào pipeline ở T67. Bỏ các bước chỉ dành cho staging trong deploy.md mục 1 và 6 (staging đã bỏ khỏi backlog).
+- **Acceptance criteria:**
+  - Chạy `scripts/deploy.sh <SHA>` trên VPS: migrator xong, mọi service healthy, smoke 11–15 pass, script thoát 0
+  - Migrator lỗi hoặc smoke fail thì script dừng, thoát khác 0 và không đổi `.tag-prod`
+  - deploy.md không còn bước phụ thuộc staging
+
 ### T67 Job `deploy-prod` có người duyệt và script rollback
 
-- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** T65
-- **Mô tả:** `workflow_dispatch` với Environment `production` bắt buộc reviewer; lưu `.tag-prod.prev`; script rollback quay image trong ≤ 15 phút theo deploy.md mục 7.
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** T66
+- **Mô tả:** `workflow_dispatch` với Environment `production` bắt buộc reviewer, gọi `scripts/deploy.sh` của T66 qua SSH; lưu `.tag-prod.prev`; script rollback quay image trong ≤ 15 phút theo deploy.md mục 7.
 - **Acceptance criteria:**
   - Job không tự chạy, chỉ chạy sau khi reviewer duyệt
   - Chạy thử rollback quay về SHA trước và health check pass
@@ -796,7 +806,7 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 
 ### T70 Go-live production lần đầu
 
-- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-09, NFR-14, NFR-22 · **Phụ thuộc:** T67, T69, T73, T76
+- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-09, NFR-14, NFR-22 · **Phụ thuộc:** T67, T68, T69
 - **Mô tả:** Deploy production khi người dùng xác nhận rõ ràng: nạp secret thật, token hook production, đổi mật khẩu Admin seed, kiểm tra uptime.
 - **Acceptance criteria:**
   - Smoke test production pass, HTTPS hợp lệ
