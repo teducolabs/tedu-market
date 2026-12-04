@@ -88,3 +88,26 @@ internal sealed class FakePayoutReader : IPayoutReader
         return Task.FromResult(new PagedResult<PayoutDto>([.. Payouts], pageNumber, pageSize, Payouts.Count));
     }
 }
+
+internal sealed class FakeRevenueReader : IRevenueReader
+{
+    public List<InstructorRevenueDto> Items { get; } = [];
+
+    public int Calls { get; private set; }
+
+    public DateTimeOffset? LastFrom { get; private set; }
+
+    public DateTimeOffset? LastTo { get; private set; }
+
+    public Guid? LastInstructorUserId { get; private set; }
+
+    public Task<IReadOnlyList<InstructorRevenueDto>> ListByInstructorAsync(
+        DateTimeOffset? fromInclusive, DateTimeOffset? toExclusive, Guid? instructorUserId, CancellationToken cancellationToken)
+    {
+        Calls++;
+        LastFrom = fromInclusive;
+        LastTo = toExclusive;
+        LastInstructorUserId = instructorUserId;
+        return Task.FromResult<IReadOnlyList<InstructorRevenueDto>>([.. Items]);
+    }
+}

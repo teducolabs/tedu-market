@@ -93,6 +93,7 @@ api.MapPaymentHookEndpoints();
 api.MapCourseEndpoints();
 api.MapRevenueShareEndpoints();
 api.MapPayoutEndpoints();
+api.MapRevenueEndpoints();
 api.MapVideoEndpoints();
 api.MapEnrollmentEndpoints();
 if (app.Environment.IsDevelopment())

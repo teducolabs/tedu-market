@@ -123,7 +123,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 - [x] T60 Khoản chia: sao chép tỷ lệ vào Đơn và ghi Khoản chia chờ duyệt khi Đã thanh toán — epic: Revenue; phụ thuộc: T47, T51, T59
 - [x] T61 Duyệt Khoản chia, tính Số dư và App quản trị: Khoản chia chờ duyệt — epic: Revenue; phụ thuộc: T20, T60
 - [x] T62 Phiếu chi: không vượt Số dư và App quản trị: Tạo phiếu chi — epic: Revenue; phụ thuộc: T20, T61
-- [ ] T63 Doanh thu: truy vấn dashboard theo Instructor, khoảng thời gian và App quản trị — epic: Revenue; phụ thuộc: T20, T60, T61
+- [x] T63 Doanh thu: truy vấn dashboard theo Instructor, khoảng thời gian và App quản trị — epic: Revenue; phụ thuộc: T20, T60, T61
 
 ### Phase 9 — Hạ tầng và CI/CD
 
@@ -746,10 +746,11 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Revenue · **FR/NFR:** FR-25 · **Phụ thuộc:** T20, T60, T61
 - **Mô tả:** Admin thấy mọi Instructor; Instructor chỉ thấy của mình kèm Khoản chia và Số dư; màn hình Doanh thu với bộ lọc thời gian và bảng theo Instructor.
 - **Acceptance criteria:**
-  - Instructor gọi dữ liệu của người khác bị từ chối
-  - Số liệu khớp tổng Đơn Đã thanh toán trong khoảng chọn
-  - Admin chọn khoảng thời gian thấy số liệu đúng
-  - Instructor chỉ thấy phần của mình, kèm Khoản chia và Số dư
+  - [x] Instructor gọi dữ liệu của người khác bị từ chối — endpoint không nhận mã Instructor; integration `RevenueDashboardTests` › `Get_InstructorAskingOtherInstructorByQuery_StillSeesOnlyOwnAsync`, `Get_Student_IsForbiddenAsync`, `Get_Anonymous_IsUnauthorizedAsync`; unit `GetRevenueDashboardQueryTests` › `Handle_NotAdminOrInstructor_ThrowsForbiddenAsync`
+  - [x] Số liệu khớp tổng Đơn Đã thanh toán trong khoảng chọn — integration `Get_Admin_TotalEqualsSumOfPaidOrdersAndRowsSplitByInstructorAsync`, `Get_Admin_CancelledOrderIsNotCountedAsync`
+  - [x] Admin chọn khoảng thời gian thấy số liệu đúng — integration `Get_Admin_RangeKeepsOnlyOrdersPaidInsideIncludingFromExcludingToAsync`, `Get_ToNotAfterFrom_IsBadRequestAsync`; unit `RevenuePage`, `revenue-api`; e2e `admin-app-revenue.spec.ts`
+  - [x] Instructor chỉ thấy phần của mình, kèm Khoản chia và Số dư — integration `Get_Instructor_SeesOnlyOwnRowWithShareAndBalanceAsync`; unit `GetRevenueDashboardQueryTests` › `Handle_Instructor_ReadsOnlyOwnDataAsync`, `RevenuePage` (`shows only the own row...`); e2e `admin-app-revenue.spec.ts`
+  - Thêm: endpoint `GET /api/v1/revenue`; màn hình `/revenue` thay placeholder; không có migration; `openapi.json` sinh từ host test tạm. Log [Proposed](decision-logs/2026-12-04-doanh-thu-theo-thoi-diem-ghi-khoan-chia-cua-don-da-thanh-toan.md) (mốc thời gian = lúc ghi Khoản chia).
 
 ### T64 Dựng VPS: Docker, user deploy, Nginx 3 subdomain, TLS, volume Video
 

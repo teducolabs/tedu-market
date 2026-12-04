@@ -651,6 +651,25 @@
         }
       }
     },
+    "/api/v1/revenue": {
+      "get": {
+        "tags": ["Revenue"],
+        "parameters": [
+          { "name": "from", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "to", "in": "query", "schema": { "type": "string", "format": "date-time" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RevenueDashboardDto" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses/{courseId}/lessons/{lessonId}/playback-token": {
       "post": {
         "tags": ["Videos"],
@@ -1876,6 +1895,42 @@
           }
         }
       },
+      "InstructorRevenueDto": {
+        "required": [
+          "instructorProfileId",
+          "instructorDisplayName",
+          "revenue",
+          "orderCount",
+          "shareAmount",
+          "balance"
+        ],
+        "type": "object",
+        "properties": {
+          "instructorProfileId": { "type": "string", "format": "uuid" },
+          "instructorDisplayName": { "type": ["null", "string"] },
+          "revenue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "orderCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "shareAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          }
+        },
+        "description": "Doanh thu của một Instructor trong khoảng chọn kèm Khoản chia trong khoảng và Số dư hiện tại (FR-25)."
+      },
       "LearningCourseDto": {
         "required": ["courseId", "title", "slug", "hasEnrollment", "lessons"],
         "type": "object",
@@ -2756,6 +2811,22 @@
         "properties": { "status": { "type": ["null", "string"] } },
         "description": "Body Xử lý đơn: Status là `Paid` hoặc `Cancelled`."
       },
+      "RevenueDashboardDto": {
+        "required": ["items", "totalRevenue"],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/InstructorRevenueDto" }
+          },
+          "totalRevenue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          }
+        },
+        "description": "Dashboard Doanh thu: bảng theo Instructor và tổng Doanh thu của các dòng trả về (FR-25)."
+      },
       "RevenueShareApprovalDto": {
         "required": ["revenueShareId", "instructorProfileId", "amount", "balance", "approvedAt"],
         "type": "object",
@@ -3004,6 +3075,7 @@
     { "name": "Order" },
     { "name": "Payment" },
     { "name": "Payouts" },
+    { "name": "Revenue" },
     { "name": "Videos" },
     { "name": "Enrollments" },
     { "name": "Courses" },

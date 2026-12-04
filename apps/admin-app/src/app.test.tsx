@@ -10,6 +10,10 @@ vi.mock('react-oidc-context', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+vi.mock('./lib/revenue-shares/revenue-api', () => ({
+  getRevenueDashboard: vi.fn(() => new Promise(() => undefined)),
+}));
+
 describe('App', () => {
   beforeEach(() => {
     window.history.pushState({}, '', '/');
