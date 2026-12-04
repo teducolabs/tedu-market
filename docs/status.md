@@ -113,7 +113,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
 ### Phase 7 — Học và phát video
 
-- [x] T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect — epic: Learning; phụ thuộc: T30, T39, T41, T64
+- [x] T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect — epic: Learning; phụ thuộc: T30, T39, T41, T69
 - [x] T57 Báo lỗi video: Học viên gửi, Admin nhận (backend và App quản trị) — epic: Learning; phụ thuộc: T20, T39, T41
 - [x] T58 Web học viên: Trang học (player HLS, danh sách Bài học, trạng thái, Gửi báo lỗi) — epic: Learning; phụ thuộc: T54, T56, T57
 
@@ -129,13 +129,21 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
 _Làm sau khi code các phase trước chạy ổn; chỉ có production, không có staging. T11, T12 đã làm sớm nên nằm ở Phase 0. Ít người mua nên làm gọn, bổ sung sau khi cần._
 
-- [ ] T64 Dựng VPS: Docker, user deploy, Nginx 3 subdomain, TLS, volume Video — epic: Hạ tầng/CI-CD; phụ thuộc: —
-- [ ] T65 docker-compose.prod.yml, `.env.example`, secrets, project `tedu-prod` và ghim image MinIO — epic: Hạ tầng/CI-CD; phụ thuộc: T12, T64
-- [ ] T66 Script deploy production: pre-check, dump trước migration, migration bundle, `up --wait`, smoke test — epic: Hạ tầng/CI-CD; phụ thuộc: T65
-- [ ] T67 Job `deploy-prod` có người duyệt và script rollback — epic: Hạ tầng/CI-CD; phụ thuộc: T66
-- [ ] T68 Backup và restore: pg_dump hằng ngày, đồng bộ Video và MinIO ra ngoài VPS — epic: Hạ tầng/CI-CD; phụ thuộc: T65
-- [ ] T69 Bộ test phân quyền API: vai trò, IDOR, URL file video — epic: Chất lượng & vận hành; phụ thuộc: T51, T56, T62
-- [ ] T70 Go-live production lần đầu — epic: Chất lượng & vận hành; phụ thuộc: T67, T68, T69
+_Từ 2026-12-04: T65–T76 quay chung với khóa TEDU-69 (Linux cho .NET developer). Mỗi thẻ là một bài: T65–T70 = chương 7 (M07-L01…L06, deploy bằng Docker), T71–T76 = chương 8 (M08-L01…L06, CI/CD và go-live). Video của TEDU-69 dùng lại làm bài 65–76 của TEDU-67, nên acceptance criteria của thẻ cũng là tiêu chí đạt của bài. T64 chỉ thuộc TEDU-67 (code test). Hạ tầng quay trên EC2 `m7i-flex.large` (Ubuntu 24.04), Nginx chạy trên host (không trong compose), domain mẫu `market.example.com`._
+
+- [ ] T64 Bộ test phân quyền API: vai trò, IDOR, URL file video — epic: Chất lượng & vận hành; phụ thuộc: T51, T56, T62
+- [ ] T65 Chuẩn bị server cho container: nâng cấu hình VPS, Docker Engine, user `deploy`, fork và clone repo vào `/srv/tedu-market` — epic: Hạ tầng/CI-CD; phụ thuộc: —
+- [ ] T66 Image có sẵn: đọc 3 Dockerfile, image GHCR theo commit SHA, pull và chạy thử — epic: Hạ tầng/CI-CD; phụ thuộc: T65
+- [ ] T67 Cấu hình production: `.env.example` đủ biến, `.env.prod` và secret, volume, quyền thư mục Video — epic: Hạ tầng/CI-CD; phụ thuộc: T66
+- [ ] T68 `docker-compose.prod.yml`: healthcheck, bind 127.0.0.1, migrator, ghim image MinIO, project `tedu-prod` — epic: Hạ tầng/CI-CD; phụ thuộc: T12, T67
+- [ ] T69 Nginx trên host: 4 subdomain, TLS, X-Accel-Redirect cho Video, upload 1 GB, firewall — epic: Hạ tầng/CI-CD; phụ thuộc: T68
+- [ ] T70 Vận hành container: log, debug, Seq qua SSH tunnel, `scripts/smoke.sh` và smoke test lần đầu — epic: Hạ tầng/CI-CD; phụ thuộc: T69
+- [ ] T71 `scripts/deploy.sh <SHA>`: pre-check, dump trước migration, migration bundle, `up --wait`, smoke test — epic: Hạ tầng/CI-CD; phụ thuộc: T70
+- [ ] T72 CI trên fork: build 4 image, push GHCR theo SHA, quyền package — epic: Hạ tầng/CI-CD; phụ thuộc: T71
+- [ ] T73 Job `deploy-prod`: `workflow_dispatch`, Environment có người duyệt, SSH bằng user `ci` — epic: Hạ tầng/CI-CD; phụ thuộc: T72
+- [ ] T74 Backup và restore: pg_dump hằng ngày, đồng bộ Video và MinIO ra ngoài VPS, diễn tập restore — epic: Hạ tầng/CI-CD; phụ thuộc: T70
+- [ ] T75 Rollback: `scripts/rollback.sh`, quay về SHA trước trong ≤ 15 phút, diễn tập — epic: Hạ tầng/CI-CD; phụ thuộc: T73, T74
+- [ ] T76 Go-live production lần đầu — epic: Chất lượng & vận hành; phụ thuộc: T64, T73, T74, T75
 
 ## Chi tiết thẻ
 
@@ -664,15 +672,15 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 
 ### T56 Phát video: token phát, manifest/segment/key qua API, Nginx X-Accel-Redirect
 
-- **Epic:** Learning · **FR/NFR:** FR-16, FR-34, FR-46, NFR-08, NFR-20, NFR-21 · **Phụ thuộc:** T30, T39, T41, T64
+- **Epic:** Learning · **FR/NFR:** FR-16, FR-34, FR-46, NFR-08, NFR-20, NFR-21 · **Phụ thuộc:** T30, T39, T41, T69
 - **Mô tả:** API cấp token phát sau khi kiểm tra Enrollment (bản LastApprovedVersion), Bài học xem thử hoặc chủ khóa/Admin; mọi request manifest/segment/key qua API rồi Nginx phục vụ file.
 - **Acceptance criteria:**
   - Chưa có Enrollment gọi thẳng API hoặc URL file video bị từ chối
   - Bài học xem thử phát được cho Khách; video bắt đầu ≤ 3 giây p95
 - **Trạng thái (Review):**
-  - [x] Chưa có Enrollment gọi thẳng API hoặc URL file video bị từ chối — integration `VideoPlaybackTests` (`Playback_GuestOnNonPreviewLesson_IsForbidden`, `Playback_StudentWithoutEnrollmentOnPaidLesson_IsForbiddenButPreviewIsAllowed`, `Playback_OwnerAndAdminOnPaidLesson_AreAllowedAndOtherInstructorIsNot`, `File_ForgedOrMissingToken_IsForbidden`, `File_TokenAfterLifetime_IsForbidden`, `File_NotInAllowListOrMissing_IsNotFound` gồm `key.info` và `..%2F`, `File_TokenOfOneLesson_CannotReadAnotherLessonDirectory`); unit `CreateLessonPlaybackQueryHandlerTests`, `GetPlaybackFileQueryHandlerTests`, `PlaybackFileRulesTests`, `HmacPlaybackTokenServiceTests`. Phía Nginx (`location internal` trả 404 cho URL trực tiếp) chưa kiểm chứng được vì chưa có Nginx (T64): kiểm ở smoke bước 15 trên staging
+  - [x] Chưa có Enrollment gọi thẳng API hoặc URL file video bị từ chối — integration `VideoPlaybackTests` (`Playback_GuestOnNonPreviewLesson_IsForbidden`, `Playback_StudentWithoutEnrollmentOnPaidLesson_IsForbiddenButPreviewIsAllowed`, `Playback_OwnerAndAdminOnPaidLesson_AreAllowedAndOtherInstructorIsNot`, `File_ForgedOrMissingToken_IsForbidden`, `File_TokenAfterLifetime_IsForbidden`, `File_NotInAllowListOrMissing_IsNotFound` gồm `key.info` và `..%2F`, `File_TokenOfOneLesson_CannotReadAnotherLessonDirectory`); unit `CreateLessonPlaybackQueryHandlerTests`, `GetPlaybackFileQueryHandlerTests`, `PlaybackFileRulesTests`, `HmacPlaybackTokenServiceTests`. Phía Nginx (`location internal` trả 404 cho URL trực tiếp) chưa kiểm chứng được vì chưa có Nginx (T69): kiểm ở smoke bước 15 trên VPS (T70)
   - [x] Bài học xem thử phát được cho Khách — integration `Playback_GuestOnPreviewLesson_ServesPlaylistKeyAndSegmentWithoutAuthorization` (token → playlist, `key.bin`, segment), `Playback_StudentWithEnrollment_PlaysPaidLesson`, `File_WithAccelRedirectPrefix_ReturnsInternalRedirectInsteadOfBody`
-  - [ ] Video bắt đầu ≤ 3 giây p95 — chưa đo được: máy dev không có ffmpeg, Nginx và video thật; thiết kế để mỗi request file chỉ tính HMAC (không truy vấn DB). Cần đo trên staging sau T64
+  - [ ] Video bắt đầu ≤ 3 giây p95 — chưa đo được: máy dev không có ffmpeg, Nginx và video thật; thiết kế để mỗi request file chỉ tính HMAC (không truy vấn DB). Cần đo trên VPS ở T70
   - Thêm theo mô tả thẻ: Học viên có Enrollment vẫn phát khi khóa bị ẩn nhưng chỉ Bài học có trong `LastApprovedVersion` (unit `Handle_EnrolledStudentOnHiddenCourse_StillReturnsPlaylistUrl`, `..._LessonAddedAfterApproval_ThrowsNotFound`); Video chưa `Ready` → 400 `VIDEO_NOT_READY`. Endpoint mới `POST /api/v1/courses/{courseId}/lessons/{lessonId}/playback-token` và `GET /api/v1/video-playback/{token}/{fileName}`; `openapi.json` sinh từ host test tạm. Thuật ngữ mới `VideoPlayback`, `PlaybackToken` thêm vào glossary. Decision log `2026-12-03-token-phat-nam-trong-duong-dan-ky-hmac.md` (`Proposed`). Không có e2e: chưa có UI phát (T58) và e2e cần Nginx/ffmpeg thật; e2e "Khách xem PreviewLesson" thuộc T58. Không có migration.
 
 ### T57 Báo lỗi video: Học viên gửi, Admin nhận (backend và App quản trị)
@@ -753,64 +761,135 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
   - [x] Instructor chỉ thấy phần của mình, kèm Khoản chia và Số dư — integration `Get_Instructor_SeesOnlyOwnRowWithShareAndBalanceAsync`; unit `GetRevenueDashboardQueryTests` › `Handle_Instructor_ReadsOnlyOwnDataAsync`, `RevenuePage` (`shows only the own row...`); e2e `admin-app-revenue.spec.ts`
   - Thêm: endpoint `GET /api/v1/revenue`; màn hình `/revenue` thay placeholder; không có migration; `openapi.json` sinh từ host test tạm. Log [Proposed](decision-logs/2026-12-04-doanh-thu-theo-thoi-diem-ghi-khoan-chia-cua-don-da-thanh-toan.md) (mốc thời gian = lúc ghi Khoản chia).
 
-### T64 Dựng VPS: Docker, user deploy, Nginx 3 subdomain, TLS, volume Video
-
-- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-09, NFR-14 · **Phụ thuộc:** —
-- **Mô tả:** Cài Docker, tạo user `deploy` không sudo, thư mục `/srv/tedu-market`, Nginx cho www/admin/api, chứng chỉ TLS, chuyển HTTP sang HTTPS, location `internal` cho thư mục Video (X-Accel-Redirect), giới hạn upload 1 GB, firewall.
-- **Acceptance criteria:**
-  - Cả 3 domain trả HTTPS hợp lệ, HTTP chuyển hướng sang HTTPS
-  - Truy cập trực tiếp đường dẫn thư mục Video từ ngoài trả 404/403
-
-### T65 docker-compose.prod.yml, `.env.example`, secrets, project `tedu-prod` và ghim image MinIO
-
-- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14, NFR-22 · **Phụ thuộc:** T12, T64
-- **Mô tả:** Viết compose production, healthcheck mỗi service, volume riêng, Seq/MinIO console chỉ bind 127.0.0.1, `.env.example` chỉ chứa tên biến, `.env.prod` đặt trên VPS (`chmod 600`). Gộp từ thẻ MinIO: `minio/minio` và `quay.io/minio/minio` không còn pull được; compose dev tạm dùng `chainguard/minio:latest` (chưa ghim, bên thứ ba duy trì, xem decision log 2026-11-13). Chọn nguồn image chính thức, ghim tag hoặc digest, cập nhật compose và decision log.
-- **Acceptance criteria:**
-  - `docker compose -p tedu-prod ... up -d --wait` lên xanh với image SHA
-  - Repo không chứa giá trị secret
-  - Image MinIO của production ghim tag hoặc digest cụ thể, ghi lý do chọn trong decision log
-  - Compose dev dùng cùng image đã ghim (hoặc ghi rõ lý do khác)
-
-### T66 Script deploy production: pre-check, dump trước migration, migration bundle, `up --wait`, smoke test
-
-- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-09, NFR-14, NFR-20, NFR-21 · **Phụ thuộc:** T65
-- **Mô tả:** Viết `scripts/deploy.sh <SHA>` và `scripts/smoke.sh` chạy trên VPS tại `/srv/tedu-market`, làm đúng deploy.md mục 6 cho môi trường duy nhất `prod`: pre-check (image `SHA` có trên GHCR, ổ đĩa trống ≥ 20%), lưu `.tag-prod.prev`, `pg_dump` trước migration (dùng `scripts/backup.sh` khi T68 xong), `run --rm migrator`, `pull` + `up -d --remove-orphans --wait`, smoke test 11–15. Lần đầu chạy tay để xác nhận quy trình trước khi đưa vào pipeline ở T67. Bỏ các bước chỉ dành cho staging trong deploy.md mục 1 và 6 (staging đã bỏ khỏi backlog).
-- **Acceptance criteria:**
-  - Chạy `scripts/deploy.sh <SHA>` trên VPS: migrator xong, mọi service healthy, smoke 11–15 pass, script thoát 0
-  - Migrator lỗi hoặc smoke fail thì script dừng, thoát khác 0 và không đổi `.tag-prod`
-  - deploy.md không còn bước phụ thuộc staging
-
-### T67 Job `deploy-prod` có người duyệt và script rollback
-
-- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** T66
-- **Mô tả:** `workflow_dispatch` với Environment `production` bắt buộc reviewer, gọi `scripts/deploy.sh` của T66 qua SSH; lưu `.tag-prod.prev`; script rollback quay image trong ≤ 15 phút theo deploy.md mục 7.
-- **Acceptance criteria:**
-  - Job không tự chạy, chỉ chạy sau khi reviewer duyệt
-  - Chạy thử rollback quay về SHA trước và health check pass
-
-### T68 Backup và restore: pg_dump hằng ngày, đồng bộ Video và MinIO ra ngoài VPS
-
-- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-19 · **Phụ thuộc:** T65
-- **Mô tả:** Viết `scripts/backup.sh` và `scripts/restore.sh` (kiểm tra `pg_restore --list`), lịch chạy hằng ngày, đồng bộ thư mục Video và MinIO tới `BACKUP_REMOTE`.
-- **Acceptance criteria:**
-  - Backup hằng ngày chạy xong và có bản trên nơi lưu ngoài VPS
-  - Restore vào DB/thư mục tạm khôi phục đúng dữ liệu mẫu
-
-### T69 Bộ test phân quyền API: vai trò, IDOR, URL file video
+### T64 Bộ test phân quyền API: vai trò, IDOR, URL file video
 
 - **Epic:** Chất lượng & vận hành · **FR/NFR:** FR-05, NFR-08, NFR-21 · **Phụ thuộc:** T51, T56, T62
-- **Mô tả:** Integration test theo ma trận quyền trong architecture.md mục 4, gọi thẳng API và URL file video.
+- **Mô tả:** Integration test theo ma trận quyền trong architecture.md mục 4, gọi thẳng API và URL file video. Thẻ code, chỉ quay cho TEDU-67.
 - **Acceptance criteria:**
   - Mọi ô "—" trong ma trận đều bị từ chối
   - 0 lần xem video không xem thử khi chưa có Enrollment
 
-### T70 Go-live production lần đầu
+### T65 Chuẩn bị server cho container: nâng cấu hình VPS, Docker Engine, user `deploy`, fork và clone repo vào `/srv/tedu-market`
 
-- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-09, NFR-14, NFR-22 · **Phụ thuộc:** T67, T68, T69
-- **Mô tả:** Deploy production khi người dùng xác nhận rõ ràng: nạp secret thật, token hook production, đổi mật khẩu Admin seed, kiểm tra uptime.
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** —
+- **Bài:** TEDU-69 M07-L01 (dùng lại làm bài 65 của TEDU-67).
+- **Mô tả:** Container khác VM ở đâu (namespace, cgroup). Nâng EC2 từ `t3.small` lên `m7i-flex.large` (2 vCPU, 8 GB) và nới EBS lên 40 GB (`growpart`, `resize2fs`); VPS khác cần tối thiểu 4 GB RAM, 40 GB đĩa. Cài Docker Engine và plugin compose từ kho chính thức của Docker (không dùng `docker.io` của Ubuntu), bật `systemctl enable docker`, cấu hình log driver `local` có giới hạn dung lượng trong `/etc/docker/daemon.json`. User `deploy` (đã có từ trước, có sudo) vào nhóm `docker`, nói rõ nhóm `docker` tương đương root. Fork repo về tài khoản GitHub của học viên, clone vào `/srv/tedu-market` (chủ `deploy:deploy`, 750).
+- **Acceptance criteria:**
+  - `free -h` thấy khoảng 8 GB RAM, `df -h /` thấy khoảng 40 GB
+  - `docker run --rm hello-world` chạy được bằng user `deploy` không cần `sudo`; `docker compose version` có kết quả
+  - `/srv/tedu-market` là bản clone của fork, `git remote -v` trỏ về fork
+
+### T66 Image có sẵn: đọc 3 Dockerfile, image GHCR theo commit SHA, pull và chạy thử
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** T65
+- **Bài:** TEDU-69 M07-L02 (dùng lại làm bài 66 của TEDU-67).
+- **Mô tả:** Đọc (không viết) `backend/Dockerfile` (target `api` có ffmpeg, target `migrator` chứa `efbundle`), `apps/student-web/Dockerfile`, `apps/admin-app/Dockerfile`: multi-stage, image runtime, user không phải root, cổng nghe. Image production lấy từ GHCR, tag = commit SHA, không dùng `latest`. Chương 7 pull image công khai của repo gốc `ghcr.io/teducolabs/tedu-market-<image>:<SHA>`; chương 8 (T72) chuyển sang image do CI của fork build. Chạy thử `api` bằng `docker run --rm` để thấy nó dừng vì thiếu cấu hình (dẫn sang T67).
+- **Acceptance criteria:**
+  - `docker manifest inspect` thấy đủ 4 image (`api`, `migrator`, `web`, `admin`) ở cùng một SHA
+  - `docker image ls` liệt kê 4 image đã pull; giải thích được user chạy và cổng nghe của từng image
+  - Package GHCR của repo gốc để công khai, học viên pull không cần đăng nhập
+
+### T67 Cấu hình production: `.env.example` đủ biến, `.env.prod` và secret, volume, quyền thư mục Video
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14, NFR-22 · **Phụ thuộc:** T66
+- **Bài:** TEDU-69 M07-L03 (dùng lại làm bài 67 của TEDU-67).
+- **Mô tả:** Bổ sung `.env.example` cho đủ biến production trong deploy.md mục 3 (chỉ tên biến). Trên VPS tạo `/srv/tedu-market/.env.prod` (`600 deploy`), sinh secret bằng `openssl rand`, không dán secret vào lệnh có lưu history. Phân biệt named volume (PostgreSQL, MinIO, Seq, secrets) với bind mount thư mục Video `/srv/tedu-market/video-data`: `api` ghi bằng UID của image, Nginx trên host đọc để phục vụ X-Accel-Redirect, nên đặt chủ và nhóm, quyền `2750`.
+- **Acceptance criteria:**
+  - `.env.example` có mọi biến production của deploy.md mục 3, không có giá trị secret
+  - `.env.prod` quyền `600`, chủ `deploy`; `git status` không thấy file này
+  - User của `api` ghi được và user của Nginx đọc được `video-data`, user khác không đọc được
+
+### T68 `docker-compose.prod.yml`: healthcheck, bind 127.0.0.1, migrator, ghim image MinIO, project `tedu-prod`
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14, NFR-22 · **Phụ thuộc:** T12, T67
+- **Bài:** TEDU-69 M07-L04 (dùng lại làm bài 68 của TEDU-67).
+- **Mô tả:** Viết compose production: service `postgres` (18), `minio`, `seq`, `migrator` (profile chạy một lần), `api`, `web`, `admin`; image `ghcr.io/${IMAGE_OWNER}/tedu-market-<image>:${IMAGE_TAG}`; healthcheck mỗi service; mọi cổng publish chỉ bind `127.0.0.1` (Nginx trên host gọi vào), PostgreSQL không publish; volume riêng; `restart: unless-stopped`. Tạo bucket MinIO và quyền đọc ẩn danh như deploy.md mục 3. Gộp từ thẻ MinIO: `minio/minio` và `quay.io/minio/minio` không còn pull được; compose dev tạm dùng `chainguard/minio:latest` (chưa ghim, bên thứ ba duy trì, xem decision log 2026-11-13). Chọn nguồn image chính thức, ghim tag hoặc digest, cập nhật compose và decision log.
+- **Acceptance criteria:**
+  - `docker compose -p tedu-prod -f docker-compose.prod.yml --env-file .env.prod run --rm migrator` áp migration xong
+  - `docker compose -p tedu-prod ... up -d --wait` lên xanh với image SHA
+  - `ss -tlnp` không có cổng container nào nghe trên `0.0.0.0`
+  - Repo không chứa giá trị secret
+  - Image MinIO của production ghim tag hoặc digest cụ thể, ghi lý do chọn trong decision log
+  - Compose dev dùng cùng image đã ghim (hoặc ghi rõ lý do khác)
+
+### T69 Nginx trên host: 4 subdomain, TLS, X-Accel-Redirect cho Video, upload 1 GB, firewall
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-09, NFR-14, NFR-20, NFR-21 · **Phụ thuộc:** T68
+- **Bài:** TEDU-69 M07-L05 (dùng lại làm bài 69 của TEDU-67).
+- **Mô tả:** Nginx cài trên host (không chạy trong compose) làm reverse proxy cho `www.` (web), `admin.` (admin), `api.` (api) và `s3.` (MinIO, để trình duyệt tải và xem thumbnail qua `Minio__PublicEndpoint`) của domain. Gửi `X-Forwarded-For`, `X-Forwarded-Proto`, `Host`; API tin header này từ mọi nguồn nên cổng `api` chỉ bind `127.0.0.1`. Chứng chỉ TLS bằng certbot, HTTP chuyển sang HTTPS. `location /protected-video/ { internal; alias /srv/tedu-market/video-data/; }` cho X-Accel-Redirect (T56); `client_max_body_size 1100m` và `proxy_request_buffering off` cho location upload Video. Firewall chỉ mở 22, 80, 443. Cập nhật deploy.md mục 2 theo cách chạy Nginx trên host.
+- **Acceptance criteria:**
+  - Cả 4 domain trả HTTPS hợp lệ, HTTP chuyển hướng sang HTTPS
+  - Truy cập trực tiếp đường dẫn thư mục Video từ ngoài trả 404/403
+  - Upload một file mp4 khoảng 500 MB qua App quản trị thành công
+  - Admin upload thumbnail và web học viên hiện được ảnh
+
+### T70 Vận hành container: log, debug, Seq qua SSH tunnel, `scripts/smoke.sh` và smoke test lần đầu
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14, NFR-15, NFR-20, NFR-21 · **Phụ thuộc:** T69
+- **Bài:** TEDU-69 M07-L06 (dùng lại làm bài 70 của TEDU-67).
+- **Mô tả:** `docker compose ps`, `logs -f`, `exec`, `docker stats`, `inspect` để debug; xem Seq qua `ssh -L 5340:127.0.0.1:5340`, truy vết bằng `CorrelationId`. Đọc mật khẩu Admin seed một lần từ volume secrets. Viết `scripts/smoke.sh <domain>` chạy smoke 11–15 của deploy.md mục 6 (phần tự động hóa được), thoát khác 0 khi một bước fail. Lab: hệ thống chạy đủ, tạo một khóa học có video, học viên mua và xem được.
+- **Acceptance criteria:**
+  - `scripts/smoke.sh` pass trên VPS; sửa sai một biến trong `.env.prod` thì smoke fail và chỉ ra được nguyên nhân từ log
+  - Seq mở được qua SSH tunnel, cổng Seq không mở ra Internet
+  - Video phát trong ≤ 3 giây trên VPS (đo tay, ghi kết quả vào thẻ T56)
+
+### T71 `scripts/deploy.sh <SHA>`: pre-check, dump trước migration, migration bundle, `up --wait`, smoke test
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-09, NFR-14, NFR-20, NFR-21 · **Phụ thuộc:** T70
+- **Bài:** TEDU-69 M08-L01 (dùng lại làm bài 71 của TEDU-67).
+- **Mô tả:** Viết `scripts/deploy.sh <SHA>` chạy trên VPS tại `/srv/tedu-market`, làm đúng deploy.md mục 6 cho môi trường duy nhất `prod`: `set -euo pipefail`, pre-check (image `SHA` có trên GHCR, ổ đĩa trống ≥ 20%), lưu `.tag-prod.prev`, `pg_dump` trước migration vào `/srv/tedu-market/backups/` (gọi `scripts/backup.sh` khi T74 xong), `run --rm migrator`, `pull` + `up -d --remove-orphans --wait`, rồi `scripts/smoke.sh`. Chạy tay để xác nhận quy trình trước khi đưa vào pipeline ở T73. Bỏ mọi bước staging trong deploy.md mục 1, 4, 6, 7 (staging đã bỏ khỏi backlog); ghi user `deploy` có sudo và nằm trong nhóm `docker`.
+- **Acceptance criteria:**
+  - Chạy `scripts/deploy.sh <SHA>` trên VPS: migrator xong, mọi service healthy, smoke pass, script thoát 0
+  - Migrator lỗi hoặc smoke fail thì script dừng, thoát khác 0 và không đổi `.tag-prod`
+  - deploy.md không còn bước phụ thuộc staging
+
+### T72 CI trên fork: build 4 image, push GHCR theo SHA, quyền package
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** T71
+- **Bài:** TEDU-69 M08-L02 (dùng lại làm bài 72 của TEDU-67).
+- **Mô tả:** Đọc `.github/workflows/ci.yml`: các job nối bằng `needs`, job `build` chỉ chạy khi push `master`, quyền `packages: write`, tag `${{ github.sha }}`. Bật Actions trên fork, push một commit đúng quy ước `T<số>: …`, xem image xuất hiện trong GHCR của fork. `IMAGE_OWNER` lấy theo chủ repo để fork không cần sửa workflow. Trên VPS đổi `IMAGE_OWNER` trong `.env.prod` sang chủ fork, đăng nhập GHCR bằng token chỉ có quyền `read:packages` nếu package để riêng tư.
+- **Acceptance criteria:**
+  - Push lên `master` của fork: pipeline xanh, 4 image tag bằng SHA có trong GHCR của fork
+  - Pipeline fail ở một tầng thì job `build` bị skipped
+  - `scripts/deploy.sh <SHA>` chạy được với image của fork
+
+### T73 Job `deploy-prod`: `workflow_dispatch`, Environment có người duyệt, SSH bằng user `ci`
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** T72
+- **Bài:** TEDU-69 M08-L03 (dùng lại làm bài 73 của TEDU-67).
+- **Mô tả:** Thêm job `deploy-prod` (`workflow_dispatch`, input `sha`) dùng GitHub Environment `production` có required reviewer. Trên VPS tạo user `ci` (không sudo chung, không vào nhóm `docker`), SSH key riêng cho CI, sudoers chỉ cho chạy `scripts/deploy.sh` và `scripts/rollback.sh` dưới quyền `deploy`. GitHub Secrets `VPS_HOST`, `VPS_USERNAME`, `VPS_SSH_KEY`, thêm `known_hosts` để không tắt kiểm tra host key. Security Group mở cổng 22 cho runner của GitHub hoặc dùng cách khác được ghi rõ.
+- **Acceptance criteria:**
+  - Job không tự chạy, chỉ chạy sau khi reviewer duyệt
+  - Deploy qua job thành công, smoke pass; log job không in secret
+  - User `ci` không chạy được `docker` và lệnh sudo nào khác ngoài 2 script
+
+### T74 Backup và restore: pg_dump hằng ngày, đồng bộ Video và MinIO ra ngoài VPS, diễn tập restore
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-19 · **Phụ thuộc:** T70
+- **Bài:** TEDU-69 M08-L04 (dùng lại làm bài 74 của TEDU-67).
+- **Mô tả:** Viết `scripts/backup.sh <env> <tên>` (pg_dump từ container, kiểm tra `pg_restore --list`, giữ N bản) và `scripts/restore.sh`, lịch chạy hằng ngày (cron hoặc systemd timer), đồng bộ dump, thư mục Video và dữ liệu MinIO tới `BACKUP_REMOTE` ngoài VPS (trên EC2: bucket S3 với IAM role gắn vào máy, không lưu access key trên VPS). `scripts/deploy.sh` chuyển sang gọi `scripts/backup.sh`.
+- **Acceptance criteria:**
+  - Backup hằng ngày chạy xong và có bản trên nơi lưu ngoài VPS
+  - Restore vào DB/thư mục tạm khôi phục đúng dữ liệu mẫu
+
+### T75 Rollback: `scripts/rollback.sh`, quay về SHA trước trong ≤ 15 phút, diễn tập
+
+- **Epic:** Hạ tầng/CI-CD · **FR/NFR:** NFR-14 · **Phụ thuộc:** T73, T74
+- **Bài:** TEDU-69 M08-L05 (dùng lại làm bài 75 của TEDU-67).
+- **Mô tả:** Viết `scripts/rollback.sh` theo deploy.md mục 7: quay image về `.tag-prod.prev`, `up -d --wait`, chạy lại smoke; nhánh schema (expand/contract, `Down`, restore dump) chỉ in hướng dẫn và cần người xác nhận. Thêm input `rollback` cho job `deploy-prod`. Diễn tập: deploy một SHA cố tình làm smoke fail, rollback, đo thời gian.
+- **Acceptance criteria:**
+  - Chạy thử rollback quay về SHA trước và health check pass
+  - Thời gian từ lúc phát hiện tới lúc smoke pass lại ≤ 15 phút, ghi vào decision log hoặc PR
+
+### T76 Go-live production lần đầu
+
+- **Epic:** Chất lượng & vận hành · **FR/NFR:** NFR-09, NFR-14, NFR-22 · **Phụ thuộc:** T64, T73, T74, T75
+- **Bài:** TEDU-69 M08-L06, đồ án cuối khóa (dùng lại làm bài 76 của TEDU-67).
+- **Mô tả:** Deploy production khi người dùng xác nhận rõ ràng: nạp secret thật, token hook production, đổi mật khẩu Admin seed, probe uptime từ ngoài VPS, quan sát 30 phút theo deploy.md mục 8. Checklist go-live là bài nộp cuối khóa TEDU-69.
 - **Acceptance criteria:**
   - Smoke test production pass, HTTPS hợp lệ
   - Mật khẩu Admin seed đã được đổi; không có secret trong repo
+  - Có bản backup đầu tiên ngoài VPS và một lần diễn tập rollback đã ghi lại
 
 ### T98 Khai báo kiểu phản hồi OpenAPI cho API người dùng và Hồ sơ Instructor
 
@@ -901,7 +980,7 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 | FR-02 | T31, T37 |
 | FR-03 | T16, T19, T104 |
 | FR-04 | T13, T15, T20 |
-| FR-05 | T13, T20, T69 |
+| FR-05 | T13, T20, T64 |
 | FR-06 | T43, T44 |
 | FR-07 | T42, T43, T44 |
 | FR-08 | T45, T53 |
@@ -957,21 +1036,21 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 | NFR-05 | T17, T47, T50 |
 | NFR-06 | T13, T19, T20, T104 |
 | NFR-07 | T47 |
-| NFR-08 | T13, T26, T56, T69 |
-| NFR-09 | T06, T64, T70 |
+| NFR-08 | T13, T26, T56, T64 |
+| NFR-09 | T06, T69, T71, T76 |
 | NFR-10 | T06, T45, T47 |
 | NFR-11 | T09, T36, T37 |
 | NFR-12 | T02, T03 |
 | NFR-13 | T01, T02, T08 |
-| NFR-14 | T04, T64, T65, T67, T69, T70 |
-| NFR-15 | T04, T69 |
+| NFR-14 | T04, T64, T65, T66, T67, T68, T69, T70, T71, T72, T73, T75, T76 |
+| NFR-15 | T04, T64, T70 |
 | NFR-16 | T05, T11, T12 |
 | NFR-17 | T01, T02, T03, T09, T10 |
 | NFR-18 | T18 |
-| NFR-19 | T68 |
+| NFR-19 | T74 |
 | NFR-20 | T39, T56, T58 |
-| NFR-21 | T38, T39, T56, T69 |
-| NFR-22 | T14, T47, T65, T70 |
+| NFR-21 | T38, T39, T56, T64 |
+| NFR-22 | T14, T47, T67, T68, T76 |
 | NFR-23 | T07, T10, T24, T33, T34, T40 |
 
 ### FR/NFR chưa có thẻ
