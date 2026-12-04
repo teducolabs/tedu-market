@@ -103,6 +103,7 @@ public static class DependencyInjection
         services.AddScoped<IPaymentAccountProvider, ConfiguredPaymentAccountProvider>();
         services.Configure<PaymentHookOptions>(configuration.GetSection(PaymentHookOptions.SectionName));
         services.AddScoped<IPaymentHookAuthenticator, ConfiguredPaymentHookAuthenticator>();
+        services.AddScoped<IRevenueShareRecorder, RevenueShareRecorder>();
         services.AddScoped<IOrderPaidRecorder, OrderPaidRecorder>();
         services.AddScoped<IOrderOnHoldRecorder, OrderOnHoldRecorder>();
         services.AddScoped<IOrderResolutionRecorder, OrderResolutionRecorder>();

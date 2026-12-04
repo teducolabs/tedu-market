@@ -120,7 +120,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 ### Phase 8 — Doanh thu Instructor
 
 - [x] T59 Tỷ lệ chia chung và Tỷ lệ chia riêng: cấu hình, đặt/xóa và App quản trị — epic: Revenue; phụ thuộc: T21, T23
-- [ ] T60 Khoản chia: sao chép tỷ lệ vào Đơn và ghi Khoản chia chờ duyệt khi Đã thanh toán — epic: Revenue; phụ thuộc: T47, T51, T59
+- [x] T60 Khoản chia: sao chép tỷ lệ vào Đơn và ghi Khoản chia chờ duyệt khi Đã thanh toán — epic: Revenue; phụ thuộc: T47, T51, T59
 - [ ] T61 Duyệt Khoản chia, tính Số dư và App quản trị: Khoản chia chờ duyệt — epic: Revenue; phụ thuộc: T20, T60
 - [ ] T62 Phiếu chi: không vượt Số dư và App quản trị: Tạo phiếu chi — epic: Revenue; phụ thuộc: T20, T61
 - [ ] T63 Doanh thu: truy vấn dashboard theo Instructor, khoảng thời gian và App quản trị — epic: Revenue; phụ thuộc: T20, T60, T61
@@ -704,7 +704,7 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Revenue · **FR/NFR:** FR-38, FR-39 · **Phụ thuộc:** T21, T23
 - **Mô tả:** Đọc Tỷ lệ chia chung từ cấu hình; Admin đặt/xóa Tỷ lệ chia riêng cho Instructor (chỉ có tác dụng với Đơn hoàn thành sau lúc đổi) ngay trong màn hình Instructor.
 - **Acceptance criteria:**
-  - [ ] Đặt Tỷ lệ chia riêng không đổi Đơn đã Đã thanh toán — chưa kiểm chứng trên Đơn thật: tỷ lệ chỉ được sao chép vào Đơn ở T60; T59 chỉ đổi `instructor_profiles.share_rate` (unit `SetShareRate_ValidRate_StoresRateAndUpdatedAt`), không chạm bảng Đơn. Test trên Đơn thuộc T60
+  - [x] Đặt Tỷ lệ chia riêng không đổi Đơn đã Đã thanh toán — chưa kiểm chứng trên Đơn thật: tỷ lệ chỉ được sao chép vào Đơn ở T60; T59 chỉ đổi `instructor_profiles.share_rate` (unit `SetShareRate_ValidRate_StoresRateAndUpdatedAt`), không chạm bảng Đơn. Test trên Đơn thuộc T60 — đã phủ ở T60 (`RevenueShareTests` › `Hook_ShareRateChangedAfterPaid_KeepsCopiedRateOnOrderAndShareAsync`)
   - [x] Xóa thì quay về Tỷ lệ chia chung — unit `ClearInstructorShareRateCommandHandlerTests`; integration `ShareRate_AdminSetsThenClears_ProfileShowsOwnRateThenDefaultRateAsync`
   - [x] Đặt tỷ lệ riêng hiển thị trên Instructor đó — unit `InstructorShareRateSection` qua `InstructorProfileEditPage`; e2e `admin-app-instructor-share-rate.spec.ts`
   - [x] Xóa thì hiển thị Tỷ lệ chia chung — cùng e2e và unit `shows the Tỷ lệ chia chung again when the own rate is cleared`
@@ -715,8 +715,9 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Revenue · **FR/NFR:** FR-38 · **Phụ thuộc:** T47, T51, T59
 - **Mô tả:** Khi Đơn Đã thanh toán (từ hook hoặc Admin), cùng transaction sao chép tỷ lệ vào Order và ghi `RevenueShare` PendingShare cho từng khóa.
 - **Acceptance criteria:**
-  - Mỗi khóa trong Đơn Đã thanh toán sinh đúng 1 Khoản chia chờ duyệt
-  - Đổi tỷ lệ sau đó không thay đổi Đơn cũ
+  - [x] Mỗi khóa trong Đơn Đã thanh toán sinh đúng 1 Khoản chia chờ duyệt — integration `RevenueShareTests` › `Hook_OrderWithTwoCourses_WritesOnePendingShareEachWithDefaultAndOwnRateAsync`, `Hook_TwelveParallelCalls_WritesExactlyOneShareAsync`, `Resolve_OnHoldOrderToPaid_WritesPendingSharesAsync`, `Resolve_PaidOrderCancelledThenPaidAgain_KeepsSingleShareWithOriginalRateAsync`; domain `RevenueShareTests`
+  - [x] Đổi tỷ lệ sau đó không thay đổi Đơn cũ — integration `Hook_ShareRateChangedAfterPaid_KeepsCopiedRateOnOrderAndShareAsync` (cũng phủ AC còn treo của T59), `Hook_ShareRateChangedBeforePaid_UsesRateAtPaidTimeAsync`
+  - Thêm: Khoản chia ghi cùng transaction với Đơn `Paid` (rollback khi lỗi: `Hook_FailureWhileWritingShare_RollsBackOrderPaidPaymentAndOutboxAsync`); sai số tiền và Đơn `Cancelled` không ghi Khoản chia. Migration `CreateRevenueSharesAndOrderItemShareRate` (bảng `revenue_shares`, cột `order_items.share_rate`). Log [Proposed](decision-logs/2026-12-04-khoan-chia-ghi-trong-recorder-don-paid-va-sao-chep-ty-le-vao-order-items.md). Không có API/UI/`openapi.json` đổi. Chưa xử lý Đơn `Paid` bị hủy (vấn đề mở FR-33). Không có e2e: không có luồng user-facing mới.
 
 ### T61 Duyệt Khoản chia, tính Số dư và App quản trị: Khoản chia chờ duyệt
 

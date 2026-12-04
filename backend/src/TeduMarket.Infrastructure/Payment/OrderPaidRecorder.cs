@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TeduMarket.Application.Payment;
+using TeduMarket.Application.Revenue;
 using TeduMarket.Domain.Order;
 using TeduMarket.Domain.Outbox;
 using TeduMarket.Infrastructure.Persistence;
@@ -8,7 +9,7 @@ using PaymentAggregate = TeduMarket.Domain.Payment.Payment;
 
 namespace TeduMarket.Infrastructure.Payment;
 
-internal sealed class OrderPaidRecorder(AppDbContext dbContext) : IOrderPaidRecorder
+internal sealed class OrderPaidRecorder(AppDbContext dbContext, IRevenueShareRecorder revenueShareRecorder) : IOrderPaidRecorder
 {
     public async Task<bool> TryRecordPaidAsync(
         Guid orderId, PaymentAggregate payment, OutboxMessage message, DateTimeOffset now, CancellationToken cancellationToken)
@@ -25,6 +26,7 @@ internal sealed class OrderPaidRecorder(AppDbContext dbContext) : IOrderPaidReco
             return false;
         }
 
+        await revenueShareRecorder.RecordAsync(orderId, now, cancellationToken);
         dbContext.Set<PaymentAggregate>().Add(payment);
         dbContext.Set<OutboxMessage>().Add(message);
         await dbContext.SaveChangesAsync(cancellationToken);

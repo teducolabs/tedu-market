@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
 using TeduMarket.Application.Common.Exceptions;
-using TeduMarket.Application.Tests.Instructor;
 using TeduMarket.Application.Order;
 using TeduMarket.Application.Order.Commands.ResolveOrder;
+using TeduMarket.Application.Tests.Instructor;
 using TeduMarket.Domain.Common;
 using TeduMarket.Domain.Identity;
 using TeduMarket.Domain.Order;

@@ -1,9 +1,9 @@
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
 using TeduMarket.Api.Common;
+using TeduMarket.Application.Common.Paging;
 using TeduMarket.Application.Order;
 using TeduMarket.Application.Order.Commands.Checkout;
-using TeduMarket.Application.Common.Paging;
 using TeduMarket.Application.Order.Queries.GetOrder;
 using TeduMarket.Application.Order.Queries.ListManagedOrders;
 using TeduMarket.Application.Order.Queries.ListOrderHistory;

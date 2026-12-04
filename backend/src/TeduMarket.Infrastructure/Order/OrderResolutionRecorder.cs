@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TeduMarket.Application.Order;
+using TeduMarket.Application.Revenue;
 using TeduMarket.Domain.Order;
 using TeduMarket.Domain.Outbox;
 using TeduMarket.Infrastructure.Persistence;
@@ -8,7 +9,7 @@ using OrderAggregate = TeduMarket.Domain.Order.Order;
 
 namespace TeduMarket.Infrastructure.Order;
 
-internal sealed class OrderResolutionRecorder(AppDbContext dbContext) : IOrderResolutionRecorder
+internal sealed class OrderResolutionRecorder(AppDbContext dbContext, IRevenueShareRecorder revenueShareRecorder) : IOrderResolutionRecorder
 {
     public async Task<bool> TryRecordAsync(
         OrderAggregate order, OrderResolution resolution, OutboxMessage? paidMessage, CancellationToken cancellationToken)
@@ -27,6 +28,11 @@ internal sealed class OrderResolutionRecorder(AppDbContext dbContext) : IOrderRe
         if (resolution.Status == OrderStatus.Cancelled && resolution.PreviousStatus == OrderStatus.Paid)
         {
             await RevokeEnrollmentsAsync(order, cancellationToken);
+        }
+
+        if (resolution.Status == OrderStatus.Paid)
+        {
+            await revenueShareRecorder.RecordAsync(order.OrderId, resolution.ResolvedAt, cancellationToken);
         }
 
         dbContext.Set<OrderResolution>().Add(resolution);

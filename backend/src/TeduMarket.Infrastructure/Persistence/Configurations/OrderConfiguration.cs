@@ -45,6 +45,8 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
         builder.Property(item => item.CourseId).HasColumnName("course_id");
         builder.Property(item => item.Price).HasColumnName("price").HasColumnType("numeric(18,0)");
         builder.Property(item => item.FinalPrice).HasColumnName("final_price").HasColumnType("numeric(18,0)");
+        builder.Property(item => item.ShareRate).HasColumnName("share_rate");
+        builder.ToTable(table => table.HasCheckConstraint("ck_order_items_share_rate", "share_rate IS NULL OR (share_rate >= 0 AND share_rate <= 100)"));
         builder.HasIndex(item => item.CourseId).HasDatabaseName("ix_order_items_course_id");
         builder.HasOne<CourseAggregate>().WithMany().HasForeignKey(item => item.CourseId).OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_order_items_courses_course_id");

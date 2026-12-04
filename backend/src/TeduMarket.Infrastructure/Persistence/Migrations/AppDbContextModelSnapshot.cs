@@ -904,12 +904,19 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,0)")
                         .HasColumnName("price");
 
+                    b.Property<int?>("ShareRate")
+                        .HasColumnType("integer")
+                        .HasColumnName("share_rate");
+
                     b.HasKey("OrderId", "CourseId");
 
                     b.HasIndex("CourseId")
                         .HasDatabaseName("ix_order_items_course_id");
 
-                    b.ToTable("order_items", (string)null);
+                    b.ToTable("order_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_order_items_share_rate", "share_rate IS NULL OR (share_rate >= 0 AND share_rate <= 100)");
+                        });
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Order.OrderResolution", b =>
@@ -1081,6 +1088,59 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_payments_order_id");
 
                     b.ToTable("payments", (string)null);
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Revenue.RevenueShare", b =>
+                {
+                    b.Property<Guid>("RevenueShareId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revenue_share_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instructor_profile_id");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<int>("ShareRate")
+                        .HasColumnType("integer")
+                        .HasColumnName("share_rate");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("RevenueShareId");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("InstructorProfileId", "Status")
+                        .HasDatabaseName("ix_revenue_shares_instructor_profile_id_status");
+
+                    b.HasIndex("OrderId", "CourseId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_revenue_shares_order_id_course_id");
+
+                    b.ToTable("revenue_shares", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_revenue_shares_share_rate", "share_rate >= 0 AND share_rate <= 100");
+                        });
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Sample.SampleNote", b =>
@@ -1577,6 +1637,30 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_payments_orders_order_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Revenue.RevenueShare", b =>
+                {
+                    b.HasOne("TeduMarket.Domain.Course.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_revenue_shares_courses_course_id");
+
+                    b.HasOne("TeduMarket.Domain.Instructor.InstructorProfile", null)
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_revenue_shares_instructor_profiles_instructor_profile_id");
+
+                    b.HasOne("TeduMarket.Domain.Order.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_revenue_shares_orders_order_id");
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Video.Video", b =>

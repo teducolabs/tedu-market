@@ -24,4 +24,7 @@ public sealed class OrderItem
 
     /// <summary>Giá cuối của khóa sau Coupon lúc Checkout (đồng).</summary>
     public decimal FinalPrice { get; private set; }
+
+    /// <summary>Tỷ lệ chia (%) sao chép vào dòng lúc Đơn Đã thanh toán lần đầu, số nguyên 0-100; <c>null</c> khi Đơn chưa Đã thanh toán và không đổi về sau (FR-38).</summary>
+    public int? ShareRate { get; private set; }
 }

@@ -1,8 +1,8 @@
 using Mediator;
 using Microsoft.AspNetCore.Http.Features;
 using TeduMarket.Api.Common;
-using TeduMarket.Application.Video;
 using TeduMarket.Application.Common.Paging;
+using TeduMarket.Application.Video;
 using TeduMarket.Application.Video.Commands.SendVideoErrorReport;
 using TeduMarket.Application.Video.Commands.UploadVideo;
 using TeduMarket.Application.Video.Queries.CreateLessonPlayback;
