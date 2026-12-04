@@ -633,6 +633,24 @@
         }
       }
     },
+    "/api/v1/instructor-balances": {
+      "get": {
+        "tags": ["Payouts"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/InstructorBalanceDto" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses/{courseId}/lessons/{lessonId}/playback-token": {
       "post": {
         "tags": ["Videos"],
@@ -1342,6 +1360,58 @@
         }
       }
     },
+    "/api/v1/payouts": {
+      "get": {
+        "tags": ["Payouts"],
+        "parameters": [
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PagedResultOfPayoutDto" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Payouts"],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CreatePayoutRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PayoutCreationDto" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses/{courseId}/lessons/{lessonId}/video": {
       "put": {
         "tags": ["Videos"],
@@ -1724,6 +1794,18 @@
           }
         }
       },
+      "CreatePayoutRequest": {
+        "required": ["instructorProfileId", "amount"],
+        "type": "object",
+        "properties": {
+          "instructorProfileId": { "type": "string", "format": "uuid" },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["null", "number", "string"],
+            "format": "double"
+          }
+        }
+      },
       "CreateSampleCommand": {
         "required": ["title"],
         "type": "object",
@@ -1737,6 +1819,20 @@
           "userId": { "type": "string", "format": "uuid" },
           "instructorProfileId": { "type": "string", "format": "uuid" }
         }
+      },
+      "InstructorBalanceDto": {
+        "required": ["instructorProfileId", "instructorDisplayName", "balance"],
+        "type": "object",
+        "properties": {
+          "instructorProfileId": { "type": "string", "format": "uuid" },
+          "instructorDisplayName": { "type": ["null", "string"] },
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          }
+        },
+        "description": "Instructor kèm Số dư hiện tại, cho Admin chọn khi Tạo phiếu chi (FR-48)."
       },
       "InstructorProfileDto": {
         "required": [
@@ -2263,6 +2359,28 @@
           }
         }
       },
+      "PagedResultOfPayoutDto": {
+        "required": ["items", "pageNumber", "pageSize", "totalCount"],
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PayoutDto" } },
+          "pageNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          }
+        }
+      },
       "PagedResultOfPendingShareDto": {
         "required": ["items", "pageNumber", "pageSize", "totalCount"],
         "type": "object",
@@ -2382,6 +2500,58 @@
         "type": "object",
         "properties": { "orderStatus": { "type": "string" } },
         "description": "Body 200 của Hook: trạng thái Đơn sau khi xử lý."
+      },
+      "PayoutCreationDto": {
+        "required": [
+          "payoutId",
+          "instructorProfileId",
+          "amount",
+          "balance",
+          "createdByUserId",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "payoutId": { "type": "string", "format": "uuid" },
+          "instructorProfileId": { "type": "string", "format": "uuid" },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "createdByUserId": { "type": "string", "format": "uuid" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Kết quả Tạo phiếu chi: Phiếu chi vừa tạo và Số dư mới của Instructor sau khi trừ Phiếu chi (FR-48)."
+      },
+      "PayoutDto": {
+        "required": [
+          "payoutId",
+          "instructorProfileId",
+          "instructorDisplayName",
+          "amount",
+          "createdByUserId",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "payoutId": { "type": "string", "format": "uuid" },
+          "instructorProfileId": { "type": "string", "format": "uuid" },
+          "instructorDisplayName": { "type": ["null", "string"] },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "createdByUserId": { "type": "string", "format": "uuid" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Phiếu chi kèm Tên hiển thị của Instructor, cho Admin xem trong App quản trị (FR-48); mới nhất trước."
       },
       "PendingShareDto": {
         "required": [
@@ -2833,6 +3003,7 @@
     { "name": "Coupons" },
     { "name": "Order" },
     { "name": "Payment" },
+    { "name": "Payouts" },
     { "name": "Videos" },
     { "name": "Enrollments" },
     { "name": "Courses" },

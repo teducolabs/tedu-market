@@ -122,7 +122,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 - [x] T59 Tỷ lệ chia chung và Tỷ lệ chia riêng: cấu hình, đặt/xóa và App quản trị — epic: Revenue; phụ thuộc: T21, T23
 - [x] T60 Khoản chia: sao chép tỷ lệ vào Đơn và ghi Khoản chia chờ duyệt khi Đã thanh toán — epic: Revenue; phụ thuộc: T47, T51, T59
 - [x] T61 Duyệt Khoản chia, tính Số dư và App quản trị: Khoản chia chờ duyệt — epic: Revenue; phụ thuộc: T20, T60
-- [ ] T62 Phiếu chi: không vượt Số dư và App quản trị: Tạo phiếu chi — epic: Revenue; phụ thuộc: T20, T61
+- [x] T62 Phiếu chi: không vượt Số dư và App quản trị: Tạo phiếu chi — epic: Revenue; phụ thuộc: T20, T61
 - [ ] T63 Doanh thu: truy vấn dashboard theo Instructor, khoảng thời gian và App quản trị — epic: Revenue; phụ thuộc: T20, T60, T61
 
 ### Phase 9 — Hạ tầng và CI/CD
@@ -735,10 +735,11 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Revenue · **FR/NFR:** FR-48 · **Phụ thuộc:** T20, T61
 - **Mô tả:** Tạo Phiếu chi (Instructor, số tiền, thời điểm, người tạo); vượt Số dư bị từ chối. Màn hình: chọn Instructor (hiện Số dư), nhập số tiền, modal xác nhận, ghi chú "Kế toán chuyển khoản ngoài hệ thống".
 - **Acceptance criteria:**
-  - Số tiền vượt Số dư bị từ chối
-  - Phiếu chi hợp lệ trừ vào Số dư và lưu người tạo
-  - Số tiền vượt Số dư hiện lỗi dưới ô và chặn gửi
-  - Tạo xong Số dư cập nhật tại chỗ
+  - [x] Số tiền vượt Số dư bị từ chối — integration `PayoutTests` › `Create_AmountExceedsBalance_IsBadRequestAndStoresNothingAsync`, `Create_SecondPayoutExceedsRemainingBalance_IsBadRequestAsync`, `Create_PendingShareDoesNotCountTowardBalanceAsync`, `Create_TwelveParallelPayoutsOfHalfBalance_ExactlyTwoSucceedAsync` (song song, NFR-04); unit `CreatePayoutCommandHandlerTests` › `Handle_AmountExceedsBalance_...`
+  - [x] Phiếu chi hợp lệ trừ vào Số dư và lưu người tạo — integration `Create_AmountWithinBalance_StoresPayoutWithCreatorAndReducesBalanceAsync`, `Create_AmountEqualToBalance_IsAllowedAndBalanceBecomesZeroAsync`, `Approve_AfterPayout_BalanceIsApprovedMinusPayoutsAsync`; unit `CreatePayoutCommandHandlerTests`, domain `PayoutTests`
+  - [x] Số tiền vượt Số dư hiện lỗi dưới ô và chặn gửi — unit `PayoutsPage` (`shows the error under the amount and blocks submit...`); e2e `admin-app-payouts.spec.ts`
+  - [x] Tạo xong Số dư cập nhật tại chỗ — unit `PayoutsPage` (`confirms in a modal, creates the payout and updates the balance in place`); e2e `admin-app-payouts.spec.ts`
+  - Thêm: endpoint `POST /api/v1/payouts`, `GET /api/v1/payouts`, `GET /api/v1/instructor-balances` (Admin; 401/403/404/400 có integration); migration `CreatePayouts` (bảng `payouts`); Số dư giờ trừ Phiếu chi; màn hình `/payouts` có form, modal xác nhận và danh sách Phiếu chi; `openapi.json` sinh từ host test tạm. Log [Proposed](decision-logs/2026-12-04-phieu-chi-khoa-dong-instructor-de-kiem-so-du-va-man-hinh-so-du-instructor.md). Màn hình Khoản chia chờ duyệt vẫn chưa hiện Số dư (không thuộc AC T62).
 
 ### T63 Doanh thu: truy vấn dashboard theo Instructor, khoảng thời gian và App quản trị
 

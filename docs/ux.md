@@ -141,7 +141,7 @@ Mỗi luồng ghi bốn trạng thái bắt buộc: **Loading / Empty / Error / 
 
 ### Luồng: Admin duyệt Khoản chia và Tạo phiếu chi
 1. Khoản chia chờ duyệt → Duyệt → cộng vào Số dư của Instructor (FR-47).
-2. Phiếu chi → Tạo phiếu chi: chọn Instructor (hiện Số dư), nhập số tiền → xác nhận; ghi chú cố định "Kế toán chuyển khoản ngoài hệ thống" (FR-48).
+2. Phiếu chi (`/payouts`): form ở đầu trang — chọn Instructor (mỗi lựa chọn hiện Số dư), nhập số tiền → "Tạo phiếu chi" → modal xác nhận; ghi chú cố định "Kế toán chuyển khoản ngoài hệ thống" dưới ô số tiền; bên dưới là danh sách Phiếu chi, mới nhất trước (FR-48).
 - **Loading:** skeleton bảng; nút spinner.
 - **Empty:** "Không có Khoản chia chờ duyệt"; "Chưa có Phiếu chi nào".
 - **Error:** số tiền > Số dư → lỗi dưới ô "Số tiền vượt Số dư (1.200.000 ₫)", chặn gửi.

@@ -37,6 +37,16 @@ internal sealed class FakeRevenueShareReader(decimal balance = 0) : IRevenueShar
         return Task.FromResult(new PagedResult<PendingShareDto>([.. Pending], pageNumber, pageSize, Pending.Count));
     }
 
+    public List<InstructorBalanceDto> Balances { get; } = [];
+
+    public int ListBalancesCalls { get; private set; }
+
+    public Task<IReadOnlyList<InstructorBalanceDto>> ListInstructorBalancesAsync(CancellationToken cancellationToken)
+    {
+        ListBalancesCalls++;
+        return Task.FromResult<IReadOnlyList<InstructorBalanceDto>>([.. Balances]);
+    }
+
     public Task<decimal> GetBalanceAsync(Guid instructorProfileId, CancellationToken cancellationToken)
     {
         BalanceCalls++;
@@ -50,4 +60,31 @@ internal sealed class ShareUser(string? role) : ICurrentUser
     public Guid? UserId { get; } = Guid.NewGuid();
 
     public bool IsInRole(string roleName) => role is not null && roleName == role;
+}
+
+internal sealed class FakePayoutCreator(PayoutCreationOutcome outcome) : IPayoutCreator
+{
+    public int Calls { get; private set; }
+
+    public TeduMarket.Domain.Revenue.Payout? LastPayout { get; private set; }
+
+    public Task<PayoutCreationOutcome> TryCreateAsync(TeduMarket.Domain.Revenue.Payout payout, CancellationToken cancellationToken)
+    {
+        Calls++;
+        LastPayout = payout;
+        return Task.FromResult(outcome);
+    }
+}
+
+internal sealed class FakePayoutReader : IPayoutReader
+{
+    public List<PayoutDto> Payouts { get; } = [];
+
+    public int ListCalls { get; private set; }
+
+    public Task<PagedResult<PayoutDto>> ListAsync(int pageNumber, int pageSize, CancellationToken cancellationToken)
+    {
+        ListCalls++;
+        return Task.FromResult(new PagedResult<PayoutDto>([.. Payouts], pageNumber, pageSize, Payouts.Count));
+    }
 }

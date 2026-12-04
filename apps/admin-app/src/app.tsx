@@ -26,6 +26,7 @@ import { LessonsPage } from './routes/lessons-page';
 import { InstructorProfilePage } from './routes/instructor-profile-page';
 import { InstructorProfileEditPage } from './routes/instructor-profile-edit-page';
 import { InstructorsPage } from './routes/instructors-page';
+import { PayoutsPage } from './routes/payouts-page';
 import { PendingSharesPage } from './routes/pending-shares-page';
 import { PlaceholderPage } from './routes/placeholder-page';
 import { VideoErrorReportsPage } from './routes/video-error-reports-page';
@@ -56,6 +57,7 @@ function createAppRouter() {
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/video-error-reports" element={<VideoErrorReportsPage />} />
           <Route path="/pending-shares" element={<PendingSharesPage />} />
+          <Route path="/payouts" element={<PayoutsPage />} />
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/courses/new" element={<CourseFormPage />} />
           <Route path="/courses/:courseId" element={<CourseFormPage />} />
@@ -73,6 +75,7 @@ function createAppRouter() {
               item.path !== '/orders' &&
               item.path !== '/video-error-reports' &&
               item.path !== '/pending-shares' &&
+              item.path !== '/payouts' &&
               item.path !== '/courses' &&
               item.path !== '/course-approvals',
           ).map((item) => (

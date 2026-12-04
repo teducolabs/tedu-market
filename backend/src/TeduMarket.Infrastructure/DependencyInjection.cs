@@ -106,6 +106,8 @@ public static class DependencyInjection
         services.AddScoped<IRevenueShareRecorder, RevenueShareRecorder>();
         services.AddScoped<IRevenueShareApprover, RevenueShareApprover>();
         services.AddScoped<IRevenueShareReader, RevenueShareDapperReader>();
+        services.AddScoped<IPayoutCreator, PayoutCreator>();
+        services.AddScoped<IPayoutReader, PayoutDapperReader>();
         services.AddScoped<IOrderPaidRecorder, OrderPaidRecorder>();
         services.AddScoped<IOrderOnHoldRecorder, OrderOnHoldRecorder>();
         services.AddScoped<IOrderResolutionRecorder, OrderResolutionRecorder>();

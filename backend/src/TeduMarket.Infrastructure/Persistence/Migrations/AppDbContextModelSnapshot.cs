@@ -1090,6 +1090,41 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("payments", (string)null);
                 });
 
+            modelBuilder.Entity("TeduMarket.Domain.Revenue.Payout", b =>
+                {
+                    b.Property<Guid>("PayoutId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payout_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instructor_profile_id");
+
+                    b.HasKey("PayoutId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("InstructorProfileId", "CreatedAt")
+                        .HasDatabaseName("ix_payouts_instructor_profile_id_created_at");
+
+                    b.ToTable("payouts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payouts_amount", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("TeduMarket.Domain.Revenue.RevenueShare", b =>
                 {
                     b.Property<Guid>("RevenueShareId")
@@ -1647,6 +1682,23 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_payments_orders_order_id");
+                });
+
+            modelBuilder.Entity("TeduMarket.Domain.Revenue.Payout", b =>
+                {
+                    b.HasOne("TeduMarket.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payouts_users_created_by_user_id");
+
+                    b.HasOne("TeduMarket.Domain.Instructor.InstructorProfile", null)
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payouts_instructor_profiles_instructor_profile_id");
                 });
 
             modelBuilder.Entity("TeduMarket.Domain.Revenue.RevenueShare", b =>
