@@ -11,6 +11,7 @@ using TeduMarket.Api.Identity;
 using TeduMarket.Api.Instructor;
 using TeduMarket.Api.Order;
 using TeduMarket.Api.Payment;
+using TeduMarket.Api.Revenue;
 using TeduMarket.Api.Sample;
 using TeduMarket.Api.Video;
 using TeduMarket.Application;
@@ -90,6 +91,7 @@ api.MapOrderEndpoints();
 api.MapOrderResolutionEndpoints();
 api.MapPaymentHookEndpoints();
 api.MapCourseEndpoints();
+api.MapRevenueShareEndpoints();
 api.MapVideoEndpoints();
 api.MapEnrollmentEndpoints();
 if (app.Environment.IsDevelopment())

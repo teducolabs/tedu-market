@@ -1100,6 +1100,14 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,0)")
                         .HasColumnName("amount");
 
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uuid")
                         .HasColumnName("course_id");
@@ -1127,6 +1135,8 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
                         .HasColumnName("status");
 
                     b.HasKey("RevenueShareId");
+
+                    b.HasIndex("ApprovedByUserId");
 
                     b.HasIndex("CourseId");
 
@@ -1641,6 +1651,12 @@ namespace TeduMarket.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("TeduMarket.Domain.Revenue.RevenueShare", b =>
                 {
+                    b.HasOne("TeduMarket.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_revenue_shares_users_approved_by_user_id");
+
                     b.HasOne("TeduMarket.Domain.Course.Course", null)
                         .WithMany()
                         .HasForeignKey("CourseId")

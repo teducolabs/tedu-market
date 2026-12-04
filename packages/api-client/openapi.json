@@ -1284,6 +1284,64 @@
         }
       }
     },
+    "/api/v1/revenue-shares/pending": {
+      "get": {
+        "tags": ["RevenueShares"],
+        "parameters": [
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": ["integer", "string"],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PagedResultOfPendingShareDto" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/revenue-shares/{revenueShareId}/approval": {
+      "post": {
+        "tags": ["RevenueShares"],
+        "parameters": [
+          {
+            "name": "revenueShareId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RevenueShareApprovalDto" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses/{courseId}/lessons/{lessonId}/video": {
       "put": {
         "tags": ["Videos"],
@@ -2205,6 +2263,28 @@
           }
         }
       },
+      "PagedResultOfPendingShareDto": {
+        "required": ["items", "pageNumber", "pageSize", "totalCount"],
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PendingShareDto" } },
+          "pageNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          }
+        }
+      },
       "PagedResultOfPublishedCourseSummaryDto": {
         "required": ["items", "pageNumber", "pageSize", "totalCount"],
         "type": "object",
@@ -2302,6 +2382,40 @@
         "type": "object",
         "properties": { "orderStatus": { "type": "string" } },
         "description": "Body 200 của Hook: trạng thái Đơn sau khi xử lý."
+      },
+      "PendingShareDto": {
+        "required": [
+          "revenueShareId",
+          "orderCode",
+          "courseId",
+          "courseTitle",
+          "instructorProfileId",
+          "instructorDisplayName",
+          "amount",
+          "shareRate",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revenueShareId": { "type": "string", "format": "uuid" },
+          "orderCode": { "type": "string" },
+          "courseId": { "type": "string", "format": "uuid" },
+          "courseTitle": { "type": "string" },
+          "instructorProfileId": { "type": "string", "format": "uuid" },
+          "instructorDisplayName": { "type": ["null", "string"] },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "shareRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Khoản chia chờ duyệt kèm Đơn, Khóa học và Instructor liên quan, cho Admin xem trong App quản trị (FR-47); cũ nhất trước."
       },
       "PlaybackDto": {
         "required": ["playlistUrl", "expiresAt"],
@@ -2471,6 +2585,26 @@
         "type": "object",
         "properties": { "status": { "type": ["null", "string"] } },
         "description": "Body Xử lý đơn: Status là `Paid` hoặc `Cancelled`."
+      },
+      "RevenueShareApprovalDto": {
+        "required": ["revenueShareId", "instructorProfileId", "amount", "balance", "approvedAt"],
+        "type": "object",
+        "properties": {
+          "revenueShareId": { "type": "string", "format": "uuid" },
+          "instructorProfileId": { "type": "string", "format": "uuid" },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["number", "string"],
+            "format": "double"
+          },
+          "approvedAt": { "type": "string", "format": "date-time" }
+        },
+        "description": "Kết quả Duyệt Khoản chia: Số dư mới của Instructor sau khi cộng Khoản chia đã duyệt (FR-47)."
       },
       "SaveCategoryRequest": {
         "required": ["name"],
@@ -2702,6 +2836,7 @@
     { "name": "Videos" },
     { "name": "Enrollments" },
     { "name": "Courses" },
+    { "name": "RevenueShares" },
     { "name": "Sample" }
   ]
 }

@@ -44,7 +44,7 @@ Sidebar trái; mục hiển thị theo vai trò (API vẫn kiểm quyền, FR-05
 | Duyệt khóa học | Admin | Hàng đợi `/course-approvals` (khóa chờ lâu nhất lên đầu; bảng Tiêu đề, Instructor, Category, Giá, Cập nhật; nút Duyệt / Từ chối ở từng dòng, modal Từ chối bắt buộc Lý do từ chối); bấm Tiêu đề mở `/course-approvals/:courseId` xem đủ thông tin và Bài học rồi Duyệt / Từ chối | FR-36, FR-49 |
 | Đơn | Admin | Danh sách, chi tiết, Xử lý đơn | FR-24, FR-33 |
 | Instructor | Admin | Danh sách `/instructors` (bảng Email, Tên hiển thị, Vai trò, Hồ sơ Instructor; lọc theo vai trò; 20 dòng/trang); Duyệt Instructor (modal xác nhận); Sửa hồ sơ `/instructors/:instructorProfileId` (form Tên hiển thị, Giới thiệu, Ảnh đại diện); Xóa hồ sơ (modal xác nhận); đặt/xóa Tỷ lệ chia riêng | FR-40, FR-18, FR-39 |
-| Khoản chia chờ duyệt | Admin | Duyệt Khoản chia | FR-47 |
+| Khoản chia chờ duyệt | Admin | `/pending-shares`: bảng Instructor, Khóa học, Mã đơn, Số tiền, Tỷ lệ chia, Ghi nhận lúc (cũ nhất trước; 20 dòng/trang); nút Duyệt ở từng dòng (không modal), duyệt xong hàng rời khỏi danh sách | FR-47 |
 | Phiếu chi | Admin | Danh sách; Tạo phiếu chi | FR-48 |
 | Category | Admin | `/categories`: bảng Tên; Tạo/Sửa bằng form một ô Tên ngay trên bảng; Xóa bằng modal xác nhận | FR-17 |
 | Coupon | Admin | `/coupons`: bảng Mã Coupon, Phần trăm giảm, Hạn dùng (kèm badge Hết hạn khi quá hạn), Khóa học áp dụng; Tạo/Sửa bằng form ngay trên bảng (Mã Coupon, Phần trăm giảm chỉ nhận số, Hạn dùng giờ GMT+7, chọn "Mọi khóa học" hoặc "Một số khóa học" kèm ô tìm và tick các khóa Đã đăng); Xóa bằng modal xác nhận | FR-31 |

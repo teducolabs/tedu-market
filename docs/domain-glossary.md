@@ -96,6 +96,8 @@ Nơi chốt DUY NHẤT 1 tên cho mỗi khái niệm nghiệp vụ, và là bả
 | Tỷ lệ chia riêng | `InstructorShareRate` | Tỷ lệ Admin đặt cho 1 Instructor; chỉ áp cho đơn Đã thanh toán sau lúc đổi. | tỷ lệ riêng lẻ, commission riêng | Tỷ lệ chia chung, Khoản chia |
 | Khoản chia | `RevenueShare` | Phần doanh thu của Instructor tính cho từng khóa trong đơn; tỷ lệ được sao chép vào đơn lúc Đã thanh toán. | phần chia, chia sẻ doanh thu, hoa hồng | Đơn, Số dư |
 | Khoản chia chờ duyệt | `PendingShare` | Trạng thái khoản chia mới ghi nhận, chờ Admin duyệt. Khác "Chờ duyệt (khóa học)". | pending share | Khoản chia, Số dư |
+| Khoản chia đã duyệt | `ApprovedShare` | Trạng thái Khoản chia sau khi Admin Duyệt Khoản chia; được tính vào Số dư. Khác "Khoản chia chờ duyệt". | đã chia, approved share | Khoản chia, Số dư |
+| Duyệt Khoản chia | `RevenueShareApproval` | Admin duyệt một Khoản chia chờ duyệt để cộng vào Số dư của Instructor; mỗi Khoản chia chỉ duyệt được một lần. | phê duyệt khoản chia, xác nhận khoản chia | Khoản chia chờ duyệt, Số dư |
 | Số dư | `Balance` | Tổng khoản chia đã duyệt trừ tổng phiếu chi của Instructor, tính trong hệ thống. | tài khoản Instructor, ví | Khoản chia, Phiếu chi |
 | Phiếu chi | `Payout` | Bản ghi Admin tạo (Instructor, số tiền, thời điểm, người tạo) để kế toán chuyển khoản ngoài hệ thống; không vượt số dư. | lệnh chi, chuyển tiền, rút tiền | Số dư, Admin |
 

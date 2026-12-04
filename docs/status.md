@@ -121,7 +121,7 @@ _T45 → T46/T48/T52 → T47 → T49/T50 → T51; UI T53-T55 sau backend._
 
 - [x] T59 Tỷ lệ chia chung và Tỷ lệ chia riêng: cấu hình, đặt/xóa và App quản trị — epic: Revenue; phụ thuộc: T21, T23
 - [x] T60 Khoản chia: sao chép tỷ lệ vào Đơn và ghi Khoản chia chờ duyệt khi Đã thanh toán — epic: Revenue; phụ thuộc: T47, T51, T59
-- [ ] T61 Duyệt Khoản chia, tính Số dư và App quản trị: Khoản chia chờ duyệt — epic: Revenue; phụ thuộc: T20, T60
+- [x] T61 Duyệt Khoản chia, tính Số dư và App quản trị: Khoản chia chờ duyệt — epic: Revenue; phụ thuộc: T20, T60
 - [ ] T62 Phiếu chi: không vượt Số dư và App quản trị: Tạo phiếu chi — epic: Revenue; phụ thuộc: T20, T61
 - [ ] T63 Doanh thu: truy vấn dashboard theo Instructor, khoảng thời gian và App quản trị — epic: Revenue; phụ thuộc: T20, T60, T61
 
@@ -724,10 +724,11 @@ _Làm sau khi code các phase trước chạy ổn; chỉ có production, không
 - **Epic:** Revenue · **FR/NFR:** FR-47 · **Phụ thuộc:** T20, T60
 - **Mô tả:** Admin duyệt Khoản chia thì cộng vào Số dư (tổng khoản chia đã duyệt trừ Phiếu chi); màn hình danh sách và nút Duyệt Khoản chia.
 - **Acceptance criteria:**
-  - Duyệt xong Số dư Instructor tăng đúng số tiền
-  - Khoản chia không thể duyệt hai lần
-  - Duyệt xong hàng rời khỏi danh sách, toast "Đã duyệt Khoản chia"
-  - Không có khoản chờ hiện "Không có Khoản chia chờ duyệt"
+  - [x] Duyệt xong Số dư Instructor tăng đúng số tiền — integration `RevenueShareApprovalTests` › `Approve_PendingShare_IncreasesBalanceByShareAmountAndLeavesListAsync`, `Approve_TwoSharesOfSameInstructor_BalanceIsSumOfApprovedAmountsAsync`; unit `ApproveRevenueShareCommandHandlerTests`. Số dư trả trong `RevenueShareApprovalDto.balance`; màn hình chưa hiện Số dư (T62/T63)
+  - [x] Khoản chia không thể duyệt hai lần — integration `Approve_SameShareTwice_SecondIsBadRequestAndBalanceUnchangedAsync`, `Approve_TwelveParallelCalls_ExactlyOneSucceedsAsync`; unit `Handle_ShareAlreadyApproved_ThrowsDomainErrorWithoutReadingBalanceAsync`
+  - [x] Duyệt xong hàng rời khỏi danh sách, toast "Đã duyệt Khoản chia" — unit `PendingSharesPage` (`approves the share, shows the toast and removes the row...`); e2e `admin-app-pending-shares.spec.ts`; integration `Approve_PendingShare_...AndLeavesListAsync`
+  - [x] Không có khoản chờ hiện "Không có Khoản chia chờ duyệt" — unit `PendingSharesPage`; e2e `admin-app-pending-shares.spec.ts`
+  - Thêm: endpoint `GET /api/v1/revenue-shares/pending` và `POST /api/v1/revenue-shares/{id}/approval` (Admin; 401/403/404/400 có integration); migration `AddRevenueShareApproval` (`approved_at`, `approved_by_user_id`); glossary thêm `ApprovedShare`, `RevenueShareApproval`; `openapi.json` sinh từ host test tạm. Log [Proposed](decision-logs/2026-12-04-duyet-khoan-chia-bang-update-co-dieu-kien-va-so-du-tinh-tu-khoan-chia-da-duyet.md). Số dư tính `SUM` Khoản chia đã duyệt, chưa trừ Phiếu chi (T62).
 
 ### T62 Phiếu chi: không vượt Số dư và App quản trị: Tạo phiếu chi
 

@@ -31,6 +31,12 @@ public sealed class RevenueShare
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>Thời điểm Admin Duyệt Khoản chia; trống khi còn chờ duyệt.</summary>
+    public DateTimeOffset? ApprovedAt { get; private set; }
+
+    /// <summary>Admin đã Duyệt Khoản chia; trống khi còn chờ duyệt.</summary>
+    public Guid? ApprovedByUserId { get; private set; }
+
     public static RevenueShare Create(
         Guid orderId, Guid courseId, Guid instructorProfileId, decimal finalPrice, int shareRate, DateTimeOffset createdAt)
     {

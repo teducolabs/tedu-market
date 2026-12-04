@@ -1,0 +1,53 @@
+using TeduMarket.Application.Common.Paging;
+using TeduMarket.Application.Identity;
+using TeduMarket.Application.Revenue;
+
+namespace TeduMarket.Application.Tests.Revenue;
+
+internal sealed class FakeRevenueShareApprover(RevenueShareApprovalResult result) : IRevenueShareApprover
+{
+    public int Calls { get; private set; }
+
+    public Guid? LastAdminId { get; private set; }
+
+    public DateTimeOffset? LastNow { get; private set; }
+
+    public Task<RevenueShareApprovalResult> TryApproveAsync(Guid revenueShareId, Guid adminId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        Calls++;
+        LastAdminId = adminId;
+        LastNow = now;
+        return Task.FromResult(result);
+    }
+}
+
+internal sealed class FakeRevenueShareReader(decimal balance = 0) : IRevenueShareReader
+{
+    public List<PendingShareDto> Pending { get; } = [];
+
+    public int ListCalls { get; private set; }
+
+    public int BalanceCalls { get; private set; }
+
+    public Guid? LastBalanceInstructorProfileId { get; private set; }
+
+    public Task<PagedResult<PendingShareDto>> ListPendingAsync(int pageNumber, int pageSize, CancellationToken cancellationToken)
+    {
+        ListCalls++;
+        return Task.FromResult(new PagedResult<PendingShareDto>([.. Pending], pageNumber, pageSize, Pending.Count));
+    }
+
+    public Task<decimal> GetBalanceAsync(Guid instructorProfileId, CancellationToken cancellationToken)
+    {
+        BalanceCalls++;
+        LastBalanceInstructorProfileId = instructorProfileId;
+        return Task.FromResult(balance);
+    }
+}
+
+internal sealed class ShareUser(string? role) : ICurrentUser
+{
+    public Guid? UserId { get; } = Guid.NewGuid();
+
+    public bool IsInRole(string roleName) => role is not null && roleName == role;
+}
