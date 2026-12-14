@@ -88,6 +88,7 @@ test.describe('Luồng: Lịch sử đơn (Học viên)', () => {
 
   test('shows Đã thanh toán once the order is Paid and hides other students orders', async ({
     page,
+    browser,
   }) => {
     // Arrange
     await signInAs(page, 'e2e-order-history-paid');
@@ -103,10 +104,18 @@ test.describe('Luồng: Lịch sử đơn (Học viên)', () => {
     // Assert
     await expect(page.getByRole('table')).toContainText('Đã thanh toán');
     await expect(page.getByRole('link', { name: 'Thanh toán' })).toHaveCount(0);
-    await page.context().clearCookies();
-    await signInAs(page, 'e2e-order-history-other');
-    await page.goto('/orders');
-    await expect(page.getByText('Bạn chưa có đơn nào')).toBeVisible();
+    // Học viên khác dùng context riêng để không dính cookie/request còn bay của phiên trước.
+    const otherContext = await browser.newContext({
+      baseURL: test.info().project.use.baseURL ?? '',
+    });
+    try {
+      const otherPage = await otherContext.newPage();
+      await signInAs(otherPage, 'e2e-order-history-other');
+      await otherPage.goto('/orders');
+      await expect(otherPage.getByText('Bạn chưa có đơn nào')).toBeVisible();
+    } finally {
+      await otherContext.close();
+    }
   });
 
   test('shows the empty state with Xem khóa học when there is no order', async ({ page }) => {

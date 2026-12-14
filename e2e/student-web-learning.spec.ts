@@ -43,7 +43,9 @@ test.describe('Luồng: Học (Học viên, Khách xem thử)', () => {
     await expect(page.getByLabel('Video bài học')).toBeVisible();
     await playlistRequest;
     await page.getByRole('link', { name: /Bài chính/ }).click();
-    await expect(page.getByRole('button', { name: 'Đăng nhập bằng Google' })).toBeVisible();
+    await expect(
+      page.getByRole('main').getByRole('button', { name: 'Đăng nhập bằng Google' }),
+    ).toBeVisible();
     await expect(page.getByLabel('Video bài học')).toHaveCount(0);
   });
 
