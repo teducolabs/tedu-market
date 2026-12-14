@@ -209,8 +209,8 @@ test.describe('Luồng: Instructor tạo và sửa Khóa học', () => {
     await page.getByRole('columnheader', { name: /Giá/ }).getByRole('button').click();
 
     // Assert
-    await expect.poll(() => requests.at(-1)?.searchParams.toString()).toContain('status=Published');
+    await expect.poll(() => requests.at(-1)?.searchParams.get('sort')).toBe('priceAsc');
+    expect(requests.at(-1)?.searchParams.get('status')).toBe('Published');
     expect(requests.at(-1)?.searchParams.get('q')).toBe('c#');
-    expect(requests.at(-1)?.searchParams.get('sort')).toBe('priceAsc');
   });
 });
