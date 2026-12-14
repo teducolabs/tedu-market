@@ -76,8 +76,11 @@ test.describe('Luồng: Admin Duyệt Instructor', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await signInAs(page, 'Instructor');
 
-    // Act
-    await page.goto('/instructors');
+    // Act: đổi URL trong app (không tải lại trang) vì token chỉ giữ trong bộ nhớ
+    await page.evaluate(() => {
+      window.history.pushState({}, '', '/instructors');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
 
     // Assert
     await expect(page.getByText('Bạn không có quyền vào mục này.')).toBeVisible();
