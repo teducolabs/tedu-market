@@ -65,7 +65,7 @@ Muốn thử đăng nhập Google và email thật, điền thêm các biến t�
 | `StudentWeb__OidcClientSecret`, `StudentWeb__SessionSecret`, `API_URL` | Đăng nhập của Web học viên: secret client OIDC `student-web` (dùng chung với API), khóa mã hóa cookie phiên (≥ 32 ký tự, `openssl rand -hex 32`), URL API (`http://localhost:5000`) |
 | `Resend__ApiKey`, `Resend__FromAddress`                                | Email chào mừng; `FromAddress` bọc dấu nháy, ví dụ `"TEDU Market <no-reply@domain>"`                                                                                                |
 
-`.env.local` nằm trong `.gitignore` (`.env.*`), chỉ `.env.example` (tên biến, không có giá trị) được commit. Không điền secret thật vào `.env.example`, `appsettings*.json` hay docker-compose. Rồi chạy:
+`.env.example` chia 4 khối: bắt buộc mọi môi trường, bắt buộc ở staging/production (local để trống được), tùy chọn, có mặc định (để dạng comment). Biến để trống trong `.env.local` được coi như chưa đặt, nên không đè mặc định dev. `.env.local` nằm trong `.gitignore` (`.env.*`), chỉ `.env.example` (tên biến và mặc định không bí mật) được commit. Không điền secret thật vào `.env.example`, `appsettings*.json` hay docker-compose. Rồi chạy:
 
 ```bash
 docker compose --env-file .env.local -f docker-compose.dev.yml up -d
@@ -83,7 +83,7 @@ Dừng: `docker compose --env-file .env.local -f docker-compose.dev.yml down` (t
 ### 2. Backend
 
 ```bash
-set -a; . ./.env.local; set +a   # nạp biến vào shell (xử lý đúng giá trị có khoảng trắng)
+. scripts/env-local.sh   # nạp .env.local vào shell: bỏ biến rỗng, Minio__AccessKey/SecretKey lấy từ MINIO_*
 cd backend
 dotnet tool restore
 dotnet ef database update --project src/TeduMarket.Infrastructure --startup-project src/TeduMarket.Api

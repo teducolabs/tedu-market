@@ -32,8 +32,9 @@ Một VPS, Docker Compose, Nginx theo subdomain (khớp architecture.md mục 1,
 
 ## 3. Biến môi trường / secret
 
-- Lưu: `.env.stg`, `.env.prod` trên VPS (`chmod 600`, owner `deploy`) và GitHub Actions Secrets. **Không commit** (`.env*`, `secret.json` đã trong `.gitignore`). Repo chỉ có `.env.example` chứa tên biến, không chứa giá trị.
-- Local: `cp .env.example .env.local`, tự sinh giá trị giả (`openssl rand -hex 32`). Không xin secret staging/production để chạy local.
+- Lưu: `.env.stg`, `.env.prod` trên VPS (`chmod 600`, owner `deploy`) và GitHub Actions Secrets. **Không commit** (`.env*`, `secret.json` đã trong `.gitignore`). Repo chỉ có `.env.example` chứa tên biến và giá trị mặc định không bí mật, chia 4 khối: (1) bắt buộc mọi môi trường, (2) bắt buộc ở staging/production, (3) tùy chọn, để trống thì tắt tính năng, (4) có mặc định, để dạng comment, bỏ `#` để ghi đè. `.env.stg`/`.env.prod` chỉ cần khối 1 và 2 (cộng khối 3 nếu bật tính năng).
+- Local: `cp .env.example .env.local`, tự sinh giá trị giả (`openssl rand -hex 32`). Không xin secret staging/production để chạy local. `scripts/env-local.sh` (dùng trong `pnpm dev`) bỏ các biến để trống để không đè mặc định của `appsettings.Development.json`.
+- Giá trị cố định trong container (khối 4: `Minio__Endpoint`, `Seq__ServerUrl`, `VideoStorage__RootPath`, `VideoPlayback__AccelRedirectPrefix`, `Minio__AccessKey`/`SecretKey` = `MINIO_*`) đặt trong `environment:` của `api` ở `docker-compose.prod.yml` dạng `${VAR:-mặc định}`: không cần khai trong `.env.prod`, khai thì ghi đè.
 - Mật khẩu Admin seed (NFR-22): sinh ngẫu nhiên khi `api` khởi động lần đầu (sau khi migrator đã áp migration), ghi `secret.json` trong volume secrets; đường dẫn đổi được bằng `AdminSeed__SecretFilePath`. Đọc 1 lần: `docker compose -p tedu-prod exec api cat /app/secrets/secret.json`, cất vào trình quản lý mật khẩu, đổi mật khẩu khi đăng nhập lần đầu.
 - Log và output của agent không được in giá trị secret.
 
@@ -46,7 +47,7 @@ Một VPS, Docker Compose, Nginx theo subdomain (khớp architecture.md mục 1,
 | `VideoPlayback__AccelRedirectPrefix` | tiền tố vị trí nội bộ của Nginx cho X-Accel-Redirect (vd `/protected-video/`; không bí mật); để trống thì `api` tự stream file (dev) |
 | `VideoPlayback__TokenLifetime` | hạn Token phát, dạng `hh:mm:ss` (không bí mật; mặc định `04:00:00`) |
 | `VideoStorage__RootPath` | thư mục Video trên đĩa của container `api` (mặc định `video-data` tính từ thư mục chạy); production trỏ vào volume Video ngoài wwwroot. File mp4 gốc vừa upload nằm ở `sources/`, kết quả HLS AES-128 ở `hls/` (cùng volume, T39) |
-| `Minio__AccessKey`, `Minio__SecretKey` | thumbnail: ký presigned URL và kiểm tra ảnh đã tải lên |
+| `Minio__AccessKey`, `Minio__SecretKey` | thumbnail: ký presigned URL và kiểm tra ảnh đã tải lên; mặc định bằng `MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY` (compose prod, `scripts/env-local.sh`) |
 | `Minio__Endpoint` | URL MinIO mà API gọi tới (`/health/ready`, kiểm tra ảnh; không bí mật; mặc định `http://localhost:9000`) |
 | `Minio__PublicEndpoint`, `Minio__Bucket` | URL MinIO mà trình duyệt gọi tới để tải/xem thumbnail (bỏ trống thì dùng `Minio__Endpoint`) và tên bucket (mặc định `thumbnails`); bucket phải tồn tại và cho phép đọc ẩn danh (dev: `docker-compose.dev.yml` tự tạo qua `minio-bucket`/`minio-policy`; prod: làm tương tự bằng `mc mb` và `mc anonymous set download`), CORS cho phép `PUT` từ origin AdminApp |
 | `Google__ClientId`, `Google__ClientSecret` | đăng nhập Google; trong Google Cloud Console đăng ký redirect URI `https://<domain API>/signin-google`; thiếu 1 trong 2 thì tắt đăng nhập Google |

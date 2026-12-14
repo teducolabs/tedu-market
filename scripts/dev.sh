@@ -10,10 +10,8 @@ if [ ! -f .env.local ]; then
   exit 1
 fi
 
-set -a
-# shellcheck disable=SC1091
-. ./.env.local
-set +a
+# shellcheck source=scripts/env-local.sh
+. scripts/env-local.sh
 
 : "${ConnectionStrings__Default:?Thiếu ConnectionStrings__Default trong .env.local}"
 
