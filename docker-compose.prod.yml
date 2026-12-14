@@ -1,0 +1,112 @@
+# docker-compose.prod.yml — chạy: docker compose -p tedu-prod -f docker-compose.prod.yml --env-file .env.prod ...
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tedu
+      POSTGRES_DB: tedu_market
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thiếu}
+    volumes: [postgres-data:/var/lib/postgresql]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tedu -d tedu_market']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: chainguard/minio@sha256:f6ecf956e424c4c2e1fc441a1066a49bf6fc941712572799185bc9670a595990 # cùng image với compose dev, ghim bằng digest (mục 2.1)
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?thiếu}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?thiếu}
+    ports: ['127.0.0.1:9000:9000', '127.0.0.1:9001:9001']
+    volumes: [minio-data:/data]
+    # Không healthcheck: image tối giản, không có shell, curl hay mc. /health/ready của api đã kiểm MinIO.
+
+  minio-bucket: # chạy một lần: tạo bucket (tên phải khớp Minio__Bucket, mặc định thumbnails)
+    image: chainguard/minio-client@sha256:fac24f2b3ba950ce47bf3a8987c30458463eaccfe3b87e6878f9e54e92f9099e # ghim bằng digest (mục 2.1)
+    profiles: [init]
+    depends_on: [minio]
+    environment:
+      MC_HOST_local: http://${MINIO_ACCESS_KEY}:${MINIO_SECRET_KEY}@minio:9000
+    command: ['mb', '--ignore-existing', 'local/thumbnails']
+
+  minio-policy: # chạy một lần: cho đọc ẩn danh
+    image: chainguard/minio-client@sha256:fac24f2b3ba950ce47bf3a8987c30458463eaccfe3b87e6878f9e54e92f9099e # ghim bằng digest (mục 2.1)
+    profiles: [init]
+    environment:
+      MC_HOST_local: http://${MINIO_ACCESS_KEY}:${MINIO_SECRET_KEY}@minio:9000
+    command: ['anonymous', 'set', 'download', 'local/thumbnails']
+
+  seq:
+    image: datalust/seq:2026.2.17886 # mục 2.1
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: 'Y'
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_FIRSTRUN_ADMINPASSWORD:?thiếu} # thiếu thì Seq không khởi động
+    ports: ['127.0.0.1:5340:80']
+    volumes: [seq-data:/data]
+    # Không healthcheck: không service nào chờ Seq; `--wait` chỉ chờ Seq ở trạng thái running.
+
+  migrator:
+    image: ghcr.io/${IMAGE_OWNER:?thiếu IMAGE_OWNER}/tedu-market-migrator:${IMAGE_TAG:?thiếu IMAGE_TAG}
+    profiles: [migrate] # `up` bỏ qua, chỉ chạy bằng `run --rm migrator`
+    env_file: [.env.prod]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    image: ghcr.io/${IMAGE_OWNER:?thiếu IMAGE_OWNER}/tedu-market-api:${IMAGE_TAG:?thiếu IMAGE_TAG}
+    restart: unless-stopped
+    env_file: [.env.prod] # chỉ api (và migrator) nhận cả file
+    environment: # khối 4 của .env.example: mặc định cố định, .env.prod khai thì ghi đè
+      Minio__AccessKey: ${Minio__AccessKey:-${MINIO_ACCESS_KEY:?thiếu}}
+      Minio__SecretKey: ${Minio__SecretKey:-${MINIO_SECRET_KEY:?thiếu}}
+      Minio__Endpoint: ${Minio__Endpoint:-http://minio:9000}
+      Seq__ServerUrl: ${Seq__ServerUrl:-http://seq:5341}
+      VideoStorage__RootPath: ${VideoStorage__RootPath:-/app/video-data}
+      VideoPlayback__AccelRedirectPrefix: ${VideoPlayback__AccelRedirectPrefix:-/protected-video/}
+    ports: ['127.0.0.1:5100:8080']
+    volumes:
+      - ./video-data:/app/video-data
+      - ./secrets:/app/secrets
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_started }
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8080/health/live'] # curl thêm vào image ở T68, xem ghi chú dưới
+      interval: 15s
+      start_period: 30s
+
+  web:
+    image: ghcr.io/${IMAGE_OWNER:?thiếu IMAGE_OWNER}/tedu-market-web:${IMAGE_TAG:?thiếu IMAGE_TAG}
+    restart: unless-stopped
+    environment: # chỉ 4 biến web đọc, không env_file: web không cần secret DB, OpenIddict, MinIO
+      API_URL: ${API_URL:?thiếu}
+      SITE_URL: ${SITE_URL:?thiếu}
+      StudentWeb__OidcClientSecret: ${StudentWeb__OidcClientSecret:?thiếu}
+      StudentWeb__SessionSecret: ${StudentWeb__SessionSecret:?thiếu}
+    ports: ['127.0.0.1:3000:3000']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+
+  admin:
+    image: ghcr.io/${IMAGE_OWNER:?thiếu IMAGE_OWNER}/tedu-market-admin:${IMAGE_TAG:?thiếu IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['127.0.0.1:8081:8080']
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:8080/']
+      interval: 15s
+
+volumes:
+  postgres-data:
+  minio-data:
+  seq-data:
