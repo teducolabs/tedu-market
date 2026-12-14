@@ -38,20 +38,21 @@ public sealed class CorrelationIdTests : IDisposable
         Assert.Equal("abc-123", response.Headers.GetValues("X-Correlation-Id").Single());
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("abc-123", json.RootElement.GetProperty("correlationId").GetString());
-        // Log request của Serilog ghi sau khi response đã gửi nên chờ có hạn cho đến khi nó xuất hiện.
-        var requestLogs = await WaitForLogsAsync("abc-123", e => e.MessageTemplate.Text.Contains("HTTP", StringComparison.Ordinal));
+        // Log request của Serilog ghi sau khi response đã gửi nên chờ có hạn cho đến khi cả log request lẫn log lỗi xuất hiện.
+        var requestLogs = await WaitForLogsAsync("abc-123", logs =>
+            logs.Exists(e => e.MessageTemplate.Text.Contains("HTTP", StringComparison.Ordinal)) && logs.Exists(e => e.Exception is not null));
         Assert.Contains(requestLogs, e => e.Exception is not null);
         Assert.Contains(requestLogs, e => e.MessageTemplate.Text.Contains("HTTP", StringComparison.Ordinal));
     }
 
-    private async Task<List<LogEvent>> WaitForLogsAsync(string correlationId, Func<LogEvent, bool> expected)
+    private async Task<List<LogEvent>> WaitForLogsAsync(string correlationId, Func<List<LogEvent>, bool> expected)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         List<LogEvent> logs;
         do
         {
             logs = [.. _sink.Events.Where(e => e.Properties.TryGetValue("CorrelationId", out var value) && value.ToString() == $"\"{correlationId}\"")];
-            if (logs.Exists(e => expected(e)))
+            if (expected(logs))
             {
                 break;
             }
