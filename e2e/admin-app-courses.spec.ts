@@ -116,10 +116,11 @@ test.describe('Luồng: Instructor tạo và sửa Khóa học', () => {
 
     // Act
     await page.getByRole('button', { name: 'Tạo khóa học' }).first().click();
-    await page.getByLabel(/Tiêu đề khóa học/).fill('Docker thực chiến');
-    await page.getByLabel(/Category/).selectOption('cat-1');
-    await page.getByLabel(/Giá/).fill('1200000');
-    await expect(page.getByLabel(/Giá/)).toHaveValue('1.200.000');
+    const form = page.getByRole('form', { name: 'Tạo Khóa học' });
+    await form.getByLabel(/Tiêu đề khóa học/).fill('Docker thực chiến');
+    await form.getByLabel(/Category/).selectOption('cat-1');
+    await form.getByLabel(/Giá/).fill('1200000');
+    await expect(form.getByLabel(/Giá/)).toHaveValue('1.200.000');
     await page.getByRole('button', { name: 'Lưu' }).click();
 
     // Assert
@@ -137,7 +138,11 @@ test.describe('Luồng: Instructor tạo và sửa Khóa học', () => {
     await mockCourseApi(page, [{ ...publishedCourse }]);
     await page.getByRole('link', { name: 'Khóa học', exact: true }).click();
     await page.getByRole('button', { name: 'Sửa Khóa học C# cơ bản' }).click();
-    await page.getByLabel(/Tiêu đề khóa học/).fill('C# nâng cao');
+    // Chờ form hiện rồi mới nhập: màn Danh sách cũng có ô cùng nhãn "Tiêu đề khóa học".
+    await page
+      .getByRole('form', { name: 'Sửa Khóa học' })
+      .getByLabel(/Tiêu đề khóa học/)
+      .fill('C# nâng cao');
 
     // Act
     await page.getByRole('button', { name: 'Lưu' }).click();
@@ -176,7 +181,11 @@ test.describe('Luồng: Instructor tạo và sửa Khóa học', () => {
     await mockCourseApi(page, []);
     await page.getByRole('link', { name: 'Khóa học', exact: true }).click();
     await page.getByRole('button', { name: 'Tạo khóa học' }).first().click();
-    await page.getByLabel(/Tiêu đề khóa học/).fill('Chưa lưu');
+    // Chờ form hiện rồi mới nhập: màn Danh sách cũng có ô cùng nhãn "Tiêu đề khóa học".
+    await page
+      .getByRole('form', { name: 'Tạo Khóa học' })
+      .getByLabel(/Tiêu đề khóa học/)
+      .fill('Chưa lưu');
 
     // Act
     await page.getByRole('link', { name: 'Khóa học', exact: true }).click();
