@@ -30,6 +30,25 @@ public sealed class CheckoutCommandHandler(
             return OrderMapper.ToDto(replayed);
         }
 
+        try
+        {
+            return await CreateOrderAsync(studentId, idempotencyKey, cancellationToken);
+        }
+        catch (DomainException)
+        {
+            // Yêu cầu song song cùng idempotency key: yêu cầu thắng đã tạo Đơn và xóa giỏ nên yêu cầu thua thấy giỏ trống/khóa đang trong Đơn; trả lại Đơn đó thay vì báo lỗi.
+            replayed = await orderRepository.FindByIdempotencyKeyAsync(studentId, idempotencyKey, cancellationToken);
+            if (replayed is null)
+            {
+                throw;
+            }
+
+            return OrderMapper.ToDto(replayed);
+        }
+    }
+
+    private async Task<OrderDto> CreateOrderAsync(Guid studentId, string idempotencyKey, CancellationToken cancellationToken)
+    {
         var now = timeProvider.GetUtcNow();
         var cart = await cartRepository.FindByStudentAsync(studentId, cancellationToken);
         var view = await CartViewBuilder.BuildAsync(studentId, cart, cartReader, couponRepository, now, cancellationToken);
