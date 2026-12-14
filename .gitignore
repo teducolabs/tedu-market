@@ -35,3 +35,8 @@ playwright-report/
 
 # Thư mục Video chạy cục bộ (T38)
 video-data/
+
+# Trên VPS: file mật khẩu Admin seed, dump, tag đang chạy (T67)
+/secrets/
+/backups/
+.tag-*
