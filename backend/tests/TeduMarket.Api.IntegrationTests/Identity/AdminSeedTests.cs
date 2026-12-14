@@ -144,7 +144,7 @@ public sealed class AdminSeedTests(PostgresFixture postgres) : IAsyncLifetime, I
 
     private async Task<(string Email, string Password)> ReadSecretFileAsync()
     {
-        var json = JsonDocument.Parse(await File.ReadAllTextAsync(SecretFilePath)).RootElement.GetProperty("AdminSeed");
+        var json = JsonElement.Parse(await File.ReadAllTextAsync(SecretFilePath)).GetProperty("AdminSeed");
         return (json.GetProperty("Email").GetString()!, json.GetProperty("Password").GetString()!);
     }
 }

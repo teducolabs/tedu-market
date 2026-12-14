@@ -21,7 +21,7 @@ internal sealed class FakeResendBackchannel : HttpMessageHandler
             request.RequestUri!.AbsolutePath,
             request.Headers.Authorization?.ToString(),
             request.Headers.TryGetValues("Idempotency-Key", out var keys) ? keys.Single() : null,
-            JsonDocument.Parse(body).RootElement.Clone(),
+            JsonElement.Parse(body),
             StatusCode));
         return new HttpResponseMessage(StatusCode)
         {

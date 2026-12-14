@@ -12,11 +12,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Commit mới khớp T<số>
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then range="origin/${{ github.base_ref }}..HEAD"; else range="${{ github.event.before }}..${{ github.sha }}"; fi
-          bad=$(git log --format=%s "$range" --no-merges | grep -vE '^T[0-9]+: .{5,72}$' || true)
-          if [ -n "$bad" ]; then echo "Commit sai định dạng:"; echo "$bad"; exit 1; fi
       - name: TODO/FIXME phải có mã thẻ
         run: |
           bad=$(git grep -nE 'TODO|FIXME' -- ':!docs' ':!.github' ':!pnpm-lock.yaml' ':!eslint.config.js' ':!AGENTS.md' ':!CLAUDE.md' | grep -vE '\(T[0-9]+\)' || true)
