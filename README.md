@@ -6,13 +6,13 @@ Tài liệu chi tiết nằm trong [docs/](docs/): [prd.md](docs/prd.md), [archi
 
 ## Yêu cầu
 
-| Công cụ | Phiên bản |
-|---|---|
-| Docker + Docker Compose | bản mới |
-| .NET SDK | 10 |
-| Node.js | ≥ 24 |
-| pnpm | 10.22.0 (`corepack enable`) |
-| openssl | để sinh giá trị giả |
+| Công cụ                 | Phiên bản                   |
+| ----------------------- | --------------------------- |
+| Docker + Docker Compose | bản mới                     |
+| .NET SDK                | 10                          |
+| Node.js                 | ≥ 24                        |
+| pnpm                    | 10.22.0 (`corepack enable`) |
+| openssl                 | để sinh giá trị giả         |
 
 ## Cấu trúc
 
@@ -59,11 +59,11 @@ ConnectionStrings__Default="Host=localhost;Port=5432;Database=tedu_market;Userna
 
 Muốn thử đăng nhập Google và email thật, điền thêm các biến tùy chọn trong `.env.local` (để trống thì API tắt tính năng đó):
 
-| Biến | Dùng cho |
-|---|---|
-| `Google__ClientId`, `Google__ClientSecret` | Đăng nhập bằng Google; redirect URI đăng ký ở Google Cloud Console: `http://localhost:5000/signin-google` |
+| Biến                                                                   | Dùng cho                                                                                                                                                                            |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Google__ClientId`, `Google__ClientSecret`                             | Đăng nhập bằng Google; redirect URI đăng ký ở Google Cloud Console: `http://localhost:5000/signin-google`                                                                           |
 | `StudentWeb__OidcClientSecret`, `StudentWeb__SessionSecret`, `API_URL` | Đăng nhập của Web học viên: secret client OIDC `student-web` (dùng chung với API), khóa mã hóa cookie phiên (≥ 32 ký tự, `openssl rand -hex 32`), URL API (`http://localhost:5000`) |
-| `Resend__ApiKey`, `Resend__FromAddress` | Email chào mừng; `FromAddress` bọc dấu nháy, ví dụ `"TEDU Market <no-reply@domain>"` |
+| `Resend__ApiKey`, `Resend__FromAddress`                                | Email chào mừng; `FromAddress` bọc dấu nháy, ví dụ `"TEDU Market <no-reply@domain>"`                                                                                                |
 
 `.env.local` nằm trong `.gitignore` (`.env.*`), chỉ `.env.example` (tên biến, không có giá trị) được commit. Không điền secret thật vào `.env.example`, `appsettings*.json` hay docker-compose. Rồi chạy:
 
@@ -72,11 +72,11 @@ docker compose --env-file .env.local -f docker-compose.dev.yml up -d
 docker compose --env-file .env.local -f docker-compose.dev.yml ps   # chờ postgres "healthy"
 ```
 
-| Dịch vụ | Địa chỉ |
-|---|---|
-| PostgreSQL | `localhost:5432` (user `tedu`, DB `tedu_market`) |
-| MinIO API / console | http://localhost:9000 / http://localhost:9001 |
-| Seq (log) | http://localhost:5340 |
+| Dịch vụ             | Địa chỉ                                          |
+| ------------------- | ------------------------------------------------ |
+| PostgreSQL          | `localhost:5432` (user `tedu`, DB `tedu_market`) |
+| MinIO API / console | http://localhost:9000 / http://localhost:9001    |
+| Seq (log)           | http://localhost:5340                            |
 
 Dừng: `docker compose --env-file .env.local -f docker-compose.dev.yml down` (thêm `-v` để xóa cả dữ liệu).
 
