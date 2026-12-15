@@ -2,9 +2,14 @@ name: deploy-prod
 on:
   workflow_dispatch:
     inputs:
+      action:
+        description: 'Hành động muốn thực hiện'
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
       sha:
-        description: 'Commit SHA (40 ký tự) đã build xong ở ci'
-        required: true
+        description: 'Commit SHA (40 ký tự) đã build xong ở ci; bỏ trống khi rollback'
+        required: false
 concurrency: deploy-prod # không cho 2 lần deploy chạy chồng nhau
 jobs:
   deploy-prod:
@@ -13,15 +18,20 @@ jobs:
     steps:
       - name: Deploy qua SSH
         env:
+          ACTION: ${{ inputs.action }}
           SHA: ${{ inputs.sha }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USERNAME: ${{ secrets.VPS_USERNAME }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
-          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA không hợp lệ"; exit 1; }
           install -d -m 700 ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ci && chmod 600 ~/.ssh/id_ci
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/id_ci "$VPS_USERNAME@$VPS_HOST" \
-            "sudo -n -H -u deploy /srv/tedu-market/scripts/deploy.sh $SHA"
+          if [ "$ACTION" = rollback ]; then
+            CMD="sudo -n -H -u deploy /srv/tedu-market/scripts/rollback.sh"
+          else
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA không hợp lệ"; exit 1; }
+            CMD="sudo -n -H -u deploy /srv/tedu-market/scripts/deploy.sh $SHA"
+          fi
+          ssh -i ~/.ssh/id_ci "$VPS_USERNAME@$VPS_HOST" "$CMD"
