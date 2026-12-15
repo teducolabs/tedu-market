@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: "Commit SHA (40 ký tự) đã build xong ở ci"
+        description: 'Commit SHA (40 ký tự) đã build xong ở ci'
         required: true
-concurrency: deploy-prod          # không cho 2 lần deploy chạy chồng nhau
+concurrency: deploy-prod # không cho 2 lần deploy chạy chồng nhau
 jobs:
   deploy-prod:
     runs-on: ubuntu-latest
-    environment: production       # dừng ở đây chờ reviewer duyệt
+    environment: production # dừng ở đây chờ reviewer duyệt
     steps:
       - name: Deploy qua SSH
         env:
